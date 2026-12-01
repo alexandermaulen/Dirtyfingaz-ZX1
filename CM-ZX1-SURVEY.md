@@ -1425,7 +1425,7 @@ Conservar e integrar el Creator ZX1 y su motor, nueve PADs, PATTERN EDIT/Piano R
 ### Verificación y límites
 - Parseo JavaScript externo de `dj-mix.js` y script inline de `index.html`: correcto mediante compilación estática.
 - IDs requeridos presentes, sin IDs duplicados; exactamente dos modos declarados; referencias locales a `dj-mix.css` y `dj-mix.js` presentes.
-- Commit de implementación en main: `c13d16ac5dd3a158f33984e6a3e345f89d34dc69`.
+- Commit de interfaz/audio DJ en main: `2c7b88ef824540931ebb7ac76db06af7223be434`. Validador DJ reforzado: `c17745fc12f75d19c08ebb3c320eeb2ca2ca6456`.
 - El validador ahora incorpora contratos DJ, pero no se ha ejecutado localmente en un checkout completo. GitHub no devolvió status checks ni workflow runs para el commit consultado; CI no se declara verde.
 - El enlace P2P usa STUN público y no incluye servidor TURN propio. Algunas redes móviles/NAT/firewalls pueden impedir una conexión directa; para robustez general se necesitará un relay TURN.
 - QA real de audio, latencia y fader compartido en dos iPhone sigue pendiente. No se ha desplegado producción y no se ha actualizado auxiliary.
