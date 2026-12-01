@@ -1,0 +1,51 @@
+/* DJ MIX · two-phone vinyl deck module */
+#djMix{color:var(--lime);font-family:"Courier New",monospace}
+.dj-heading{display:flex;align-items:end;justify-content:space-between;margin:8px 0 12px}
+.dj-heading h2{margin:0;font-size:22px;letter-spacing:-.08em;text-shadow:0 0 10px #a8ff3555}
+.dj-heading small{font-size:8px;color:#8dbd78;letter-spacing:.12em}
+.dj-modes{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 12px}
+.dj-modes button,.dj-role button,.dj-action{min-height:38px;border:1px solid #477c32;border-radius:2px;background:#071407;color:var(--lime);font: bold 11px "Courier New",monospace;letter-spacing:.08em}
+.dj-modes button.active,.dj-role button.active{background:var(--lime);color:#061006;box-shadow:0 0 12px #a8ff3566}
+.dj-decks{display:grid;grid-template-columns:1.18fr .82fr;gap:10px;align-items:center}
+.dj-deck{min-width:0;text-align:center;padding:8px 4px 10px;background:linear-gradient(180deg,#0a1b08,#030903);border-top:1px solid #477c32;border-bottom:1px solid #477c32}
+.dj-deck-head{display:flex;justify-content:space-between;align-items:center;padding:0 5px 8px;font-size:10px;color:#d7ffad;letter-spacing:.12em}
+.dj-deck-head small{font-size:8px;color:#8dbd78}
+.dj-platter{width:min(43vw,184px);aspect-ratio:1;margin:0 auto 8px;border-radius:50%;border:3px solid #080b06;position:relative;display:grid;place-items:center;background:repeating-radial-gradient(circle,#151b12 0 2px,#080b07 3px 5px,#1a2116 6px 7px);box-shadow:0 0 0 2px #67a93d,0 0 16px #8dff3755,inset 0 0 16px #000}
+.dj-platter:before{content:"";position:absolute;inset:10%;border-radius:50%;border:1px solid #8dbd7855;background:repeating-radial-gradient(circle,transparent 0 8px,#a8ff3514 9px 10px)}
+.dj-platter:after{content:"";position:absolute;top:7%;left:50%;width:2px;height:12%;background:#d8ff8c;box-shadow:0 0 6px #c5ff45;transform:translateX(-50%)}
+.dj-label{width:34%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#c5ff45 0 4%,#355a20 6% 55%,#10170d 58%);border:2px solid #050805;color:#dfff9d;font-size:9px;font-weight:bold;box-shadow:0 0 10px #a8ff3555}
+.dj-platter.playing{animation:dj-spin 2.1s linear infinite}
+@keyframes dj-spin{to{transform:rotate(360deg)}}
+.dj-deck[data-deck="B"] .dj-platter{width:min(31vw,132px)}
+.dj-track-name{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px;color:#e0ffc4;padding:0 4px}
+.dj-track-time{display:block;font-size:8px;color:#8dbd78;margin:3px 0 7px}
+.dj-controls{display:flex;justify-content:center;gap:5px;flex-wrap:wrap}
+.dj-controls button{min-height:31px;padding:0 8px;border:1px solid #477c32;background:#071407;color:var(--lime);border-radius:2px;font:bold 9px "Courier New",monospace}
+.dj-controls button:active,.dj-action:active{background:var(--lime);color:#061006}
+.dj-file{display:none}
+.dj-crossfader{margin:16px 0 12px;padding:10px 4px 8px;border-top:1px solid #477c32;border-bottom:1px solid #477c32}
+.dj-fader-labels{display:flex;justify-content:space-between;align-items:center;font-size:10px;letter-spacing:.12em}
+.dj-fader-labels output{font-size:9px;color:#e0ffc4}
+#djFader{display:block;width:100%;margin:12px 0 4px;accent-color:var(--lime);height:26px;touch-action:pan-x}
+#djFader:disabled{opacity:.35}
+.dj-fader-caption{text-align:center;font-size:8px;color:#8dbd78;letter-spacing:.08em}
+.dj-peer{padding:8px 0;border-top:1px dashed #477c32}
+.dj-peer[hidden]{display:none!important}
+.dj-peer-title{display:flex;justify-content:space-between;align-items:center;font-size:10px;letter-spacing:.1em;margin-bottom:8px}
+.dj-peer-title output{font-size:8px;color:#a8ff35}
+.dj-role{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.dj-peer p{font-size:9px;line-height:1.5;color:#9fbd91}
+.dj-peer textarea{display:block;width:100%;min-height:68px;resize:vertical;border:1px solid #477c32;border-radius:2px;background:#020802;color:#dfffbd;padding:7px;font:9px/1.4 "Courier New",monospace;user-select:text;-webkit-user-select:text}
+.dj-peer-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:7px 0}
+.dj-peer-actions button{min-height:34px;border:1px solid #477c32;background:#071407;color:var(--lime);font:bold 9px "Courier New",monospace}
+.dj-peer-actions button.primary{background:var(--lime);color:#061006}
+.dj-peer-status{min-height:16px;font-size:8px;color:#a8ff35;padding-top:5px}
+.dj-decks.amigo{grid-template-columns:1fr}
+.dj-decks.amigo .dj-deck{display:none}
+.dj-decks.amigo[data-local-role="A"] .dj-deck[data-deck="A"],.dj-decks.amigo[data-local-role="B"] .dj-deck[data-deck="B"]{display:block;max-width:100%}
+.dj-decks.amigo .dj-platter,.dj-decks.amigo .dj-deck[data-deck="B"] .dj-platter{width:min(62vw,270px)}
+.dj-decks.amigo .dj-deck{padding:14px 8px}
+.dj-decks.amigo .dj-track-name{font-size:13px}
+.dj-decks.amigo .dj-controls button{min-height:38px;padding:0 15px;font-size:10px}
+@media(min-width:560px){.dj-deck[data-deck="B"] .dj-platter{width:132px}.dj-decks.amigo .dj-platter{width:270px}}
+@media(max-width:360px){.dj-decks{gap:5px;grid-template-columns:1.1fr .9fr}.dj-platter{width:min(42vw,150px)}.dj-deck[data-deck="B"] .dj-platter{width:min(29vw,108px)}.dj-controls button{padding:0 5px}}
