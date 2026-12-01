@@ -71,7 +71,7 @@
   dataChannel=null;peer=null;connected=false;document.querySelectorAll("[data-dj-role]").forEach(b=>b.disabled=false);
   if(remoteSource){try{remoteSource.disconnect()}catch(e){}remoteSource=null}
   if(remoteGain&&audioContext)remoteGain.gain.setTargetAtTime(0,audioContext.currentTime,.02);
-  faderInput.disabled=false;setPeerState("DESCONECTADO");$("djFaderCaption").textContent="MEZCLA LOCAL · A Y B EN ESTE TELÉFONO";
+  faderInput.disabled=mode==="AMIGO";setPeerState("DESCONECTADO");$("djFaderCaption").textContent=mode==="AMIGO"?"CONECTA EL OTRO TELÉFONO PARA HABILITAR EL FADER":"MEZCLA LOCAL · A Y B EN ESTE TELÉFONO";
  }
  function setConnected(value){
   connected=value;faderInput.disabled=mode==="AMIGO"&&!connected;
@@ -122,6 +122,7 @@
  }
  async function createInvite(){
   try{
+   if(!decks[role].audio.src)throw new Error("Carga una pista en el deck asignado antes de crear el enlace");
    await resumeAudio();disconnectPeer();peer=newPeer();dataChannel=peer.createDataChannel("zx1-dj-control");setupDataChannel(dataChannel);addLocalAudioTrack(peer);
    const offer=await peer.createOffer();await peer.setLocalDescription(offer);await waitForIce(peer);
    $("djCodeOutput").value=encode({kind:"ZX1-DJ-OFFER",role,sdp:peer.localDescription});
@@ -132,6 +133,7 @@
   try{
    await resumeAudio();const invite=decode($("djCodeInput").value);
    if(invite.kind!=="ZX1-DJ-OFFER"||!invite.sdp)throw new Error("El código no es una invitación ZX1 válida");
+   if(!decks[invite.role==="A"?"B":"A"].audio.src)throw new Error("Carga una pista en el deck asignado antes de aceptar la invitación");
    disconnectPeer();setRole(invite.role==="A"?"B":"A");peer=newPeer();addLocalAudioTrack(peer);
    await peer.setRemoteDescription(invite.sdp);const answer=await peer.createAnswer();await peer.setLocalDescription(answer);await waitForIce(peer);
    $("djCodeOutput").value=encode({kind:"ZX1-DJ-ANSWER",sdp:peer.localDescription});
