@@ -655,7 +655,7 @@ check(gui.includes('const corner=mk(\'em\',\'grid-corner\',\'PAD\')') &&
   gui.includes('for(let s=1;s<=16;s++)') && gui.includes('for(let pad=1;pad<=9;pad++)') &&
   gui.includes('for(let step=0;step<16;step++)'),
   "The LCD Step Sequencer must preserve one 9 PAD × 16 step grid");
-check(gui.includes('noteCommand("creator.pattern.step.toggle",{step,padId})') &&
+check(gui.includes("noteCommand('creator.pattern.step.toggle',{step,padId})") &&
   engine.includes('runtime.register("creator.pattern.step.toggle"') &&
   engine.includes('parent.postMessage({type:"zp-engine-pattern-state"'),
   "The 9×16 LCD grid must toggle and render the real engine pattern state");
