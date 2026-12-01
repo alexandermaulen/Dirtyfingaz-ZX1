@@ -444,6 +444,8 @@ body{background:#041a06;touch-action:none}html,body{overscroll-behavior:none;ove
 .l2 .lcd-action{font:12px/14px VT323,monospace;appearance:none;-webkit-appearance:none;white-space:nowrap}
 .scr.pr>.ph{left:7px;right:7px}
 @media(max-width:430px){.scr>.ph .transport-control{font-size:10px}.scr>.ph .bpm-wheel{min-width:54px}}
+.scr>.ph .wav-edit-shortcut{display:none;flex:0 0 29px;max-width:29px;font-size:9px!important;padding:0!important;border-color:#b5ff62;background:#102b08;color:#d9ff9c}
+.scr.pr>.ph .wav-edit-shortcut{display:block}
 </style>
 <style id="zx1-zp-visual-pass">
 /* ZX1 visual pass: composición compacta y acabado industrial inspirado en ZP.
@@ -480,7 +482,7 @@ body{background:#041a06;touch-action:none}html,body{overscroll-behavior:none;ove
  <div class="hd"><button id="creator-home" class="home-arrow" type="button" aria-label="Volver a la página principal" title="Volver al inicio">←</button><h1>DIRTYFINGAZ <b>ZX1</b></h1><span class="by">BY TAPES CROMO</span><i class="screw"></i></div>
  <div class="mid">
    <div class="scr" id="scr">
-   <div class="ph"><button type="button" id="play" class="transport-control">&#9654; PLAY</button><button type="button" id="stop" class="transport-control">■ STOP</button><span id="bpmWheel" class="bpm-wheel" role="slider" tabindex="0" aria-label="Tempo, beats per minute" aria-valuemin="40" aria-valuemax="240" aria-valuenow="120">BPM:120</span><button type="button" class="transport-control lcd-menu-trigger" id="lcdMenu">MENU</button></div>
+   <div class="ph"><button type="button" id="play" class="transport-control">&#9654; PLAY</button><button type="button" id="stop" class="transport-control">■ STOP</button><span id="bpmWheel" class="bpm-wheel" role="slider" tabindex="0" aria-label="Tempo, beats per minute" aria-valuemin="40" aria-valuemax="240" aria-valuenow="120">BPM:120</span><button type="button" class="transport-control lcd-menu-trigger" id="lcdMenu">MENU</button><button type="button" class="transport-control wav-edit-shortcut" id="wavEditMode" aria-label="Cambiar a WAV EDIT">WAV</button></div>
    <div class="v1">
     <div class="l1 trim-readouts"><span id="trimSampleName">SAMPLE</span><span id="trimInReadout">IN 0%</span><span id="trimOutReadout">OUT 100%</span></div>
     <canvas id="wv" width="256" height="80" aria-label="Waveform editable: arrastra para ajustar IN y OUT"></canvas>
@@ -1148,8 +1150,10 @@ adsrPanel.addEventListener("pointercancel",()=>{adsrDrag=null});
   patternButton?.classList.toggle('lit',active);
   patternButton?.setAttribute('aria-expanded',String(active));
   patternButton?.setAttribute('aria-pressed',String(active));
-  setPianoMode(false);
+  setPianoMode(active);
  };
+ const wavEditShortcut=document.querySelector('#wavEditMode');
+ wavEditShortcut?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();setPatternEditOpen(false);openSampleEditPanel('edit');});
  patternButton?.setAttribute('aria-expanded','false');
  patternButton?.setAttribute('aria-controls','gr zpPianoViewport');
  patternButton?.addEventListener('click',event=>{
