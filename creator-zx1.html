@@ -294,6 +294,18 @@ canvas{width:168px;height:46px}
  .unit{width:100%;max-width:100%;min-height:100dvh;height:auto;margin:0;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));overflow:visible}
 }
 
+
+/* LCD circular · waveform CRT con selección IN/OUT en vivo */
+.v1{width:100%;box-sizing:border-box;padding:28px 9px 22px;gap:8px!important}
+.l1.trim-readouts{width:100%;display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:12px;line-height:14px;color:var(--tx);text-shadow:0 0 6px var(--lcd)}
+.l1.trim-readouts span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#trimSampleName{max-width:34%;text-align:left}
+#trimInReadout,#trimOutReadout{font-weight:bold}
+#wv{display:block;width:min(188px,100%);height:58px;max-width:100%;border:1px solid #8dff69;border-radius:3px;box-shadow:0 0 8px #73ff4a66,inset 0 0 8px #000;image-rendering:pixelated;touch-action:none;cursor:crosshair}
+.l2{width:100%;justify-content:space-between;align-items:center;gap:4px;font-size:12px;line-height:14px}
+.l2 #trimModeReadout{color:var(--tx);font-size:11px}
+.l2 .lcd-action{font-size:11px;white-space:nowrap}
+@media(max-width:500px){.v1{padding:26px 8px 20px;gap:7px!important}.l1.trim-readouts{font-size:11px}#wv{width:min(184px,100%);height:56px}.l2{font-size:11px;gap:3px}.l2 .lcd-action{font-size:10px}}
 </style>
 <style id="zp-engine-frame">#zp-engine{position:fixed!important;left:-10000px!important;top:0!important;width:1px!important;height:1px!important;border:0!important;opacity:0!important;pointer-events:none!important}</style>
 <style id="zp-iphone11-fullscreen">
@@ -463,9 +475,9 @@ body{background:#041a06;touch-action:none}html,body{overscroll-behavior:none;ove
    <div class="scr" id="scr">
    <div class="ph"><button type="button" id="play" class="transport-control">&#9654; PLAY</button><button type="button" id="stop" class="transport-control">■ STOP</button><span id="bpmWheel" class="bpm-wheel" role="slider" tabindex="0" aria-label="Tempo, beats per minute" aria-valuemin="40" aria-valuemax="240" aria-valuenow="120">BPM:120</span><button type="button" class="transport-control lcd-menu-trigger" id="lcdMenu">MENU</button></div>
    <div class="v1">
-    <div class="l1"><span>C4:START</span><span>C2:OFF</span><span>C3:END</span></div>
-    <canvas id="wv" width="168" height="46"></canvas>
-    <div class="l2"><button type="button" class="lcd-action" id="waveZoom" aria-label="Zoom de waveform 1 por 1">ENC:ZOOM:1X1</button><span>A-3</span><span>M:ISO</span><span class="lcd-action" id="browse">BROWSE</span><span class="lcd-action" id="transientChop">TRNS</span></div><i class="mk l trim-marker" data-trim-target="start" role="button" tabindex="0" aria-label="Seleccionar IN">IN</i><i class="mk r trim-marker" data-trim-target="end" role="button" tabindex="0" aria-label="Seleccionar OUT">OUT</i>
+    <div class="l1 trim-readouts"><span id="trimSampleName">SAMPLE</span><span id="trimInReadout">IN 0%</span><span id="trimOutReadout">OUT 100%</span></div>
+    <canvas id="wv" width="256" height="80" aria-label="Waveform editable: arrastra para ajustar IN y OUT"></canvas>
+    <div class="l2"><button type="button" class="lcd-action" id="waveZoom" aria-label="Zoom de waveform 1 por 1">ZOOM 1X</button><span id="trimModeReadout">LIVE TRIM</span><span class="lcd-action" id="browse">BROWSE</span><span class="lcd-action" id="transientChop">TRNS</span></div>
    </div>
    <div class="v2">
     <div class="gr" id="gr"></div>
@@ -753,13 +765,52 @@ function setTrimPhase(phase){
 setTrimPhase(1);
 let waveZoom=1,waveOffset=0,waveZoomIndex=0;
 const waveZoomLevels=[1,2,4,8],waveZoomButton=$('#waveZoom');
-function wave(){const c=$('#wv'),x=c.getContext('2d'),w=168,h=46,viewStart=waveOffset,viewSpan=1/waveZoom,viewEnd=Math.min(1,viewStart+viewSpan);x.clearRect(0,0,w,h);const lcd=getComputedStyle(unit).getPropertyValue('--lcd').trim();x.fillStyle="#001000";x.fillRect(0,0,w,h);
- if(trimState&&trimState.waveform&&trimState.waveform.length){x.fillStyle=lcd;const data=trimState.waveform,first=Math.min(data.length-1,Math.floor(viewStart*data.length)),last=Math.min(data.length,Math.max(first+1,Math.ceil(viewEnd*data.length))),visible=data.slice(first,last);for(let i=0;i<visible.length;i++){const xx=i*w/visible.length,lo=visible[i][0],hi=visible[i][1],y1=h*(.5-hi*.46),y2=h*(.5-lo*.46);x.fillRect(xx,y1,Math.max(1,w/visible.length-.5),Math.max(1,y2-y1))}}
- else{x.fillStyle=lcd;for(let i=0;i<40;i++){const p=i%10,env=Math.exp(-p/3)*(p?1:.5),bar=Math.max(2,Math.round(21*env*(.7+.3*Math.abs(Math.sin(i*2.3)))/2)*2);x.fillRect(4+i*4,23-bar,3,bar*2)}}
- if(trimState){const r=trimState.range||{start:0,end:1},a=(r.start-viewStart)/viewSpan,b=(r.end-viewStart)/viewSpan,clampView=v=>Math.max(0,Math.min(1,v));x.fillStyle="#ff343455";if(r.end<viewStart||r.start>viewEnd)x.fillRect(0,0,w,h);else{if(r.start>viewStart)x.fillRect(0,0,w*clampView(a),h);if(r.end<viewEnd)x.fillRect(w*clampView(b),0,w*(1-clampView(b)),h)}x.strokeStyle="#fff";x.lineWidth=1.5;x.beginPath();if(a>=0&&a<=1){x.moveTo(w*a,0);x.lineTo(w*a,h)}if(b>=0&&b<=1){x.moveTo(w*b,0);x.lineTo(w*b,h)}x.stroke();x.fillStyle="#fff";x.font="8px monospace";if(a>=0&&a<=1)x.fillText("IN",Math.min(w-18,w*a+2),8);if(b>=0&&b<=1)x.fillText("OUT",Math.max(2,Math.min(w-20,w*b+2)),h-2)}if(trimState?.manualChopMode){x.strokeStyle="#ffc247";x.lineWidth=1.3;for(const marker of trimState.chopMarkers||[]){const xx=w*(marker-viewStart)/viewSpan;if(xx<0||xx>w)continue;x.beginPath();x.moveTo(xx,0);x.lineTo(xx,h);x.stroke();}}
- const step=Number(window.__zpWavePlayheadStep);if(Number.isInteger(step)&&step>=0&&step<16){const px=((step/15-viewStart)/viewSpan)*w;if(px>=0&&px<=w){x.strokeStyle="#fff";x.lineWidth=1;x.beginPath();x.moveTo(px,0);x.lineTo(px,h);x.stroke()}}
- if(trimState?.transients?.length){x.strokeStyle="#ffb34b";x.lineWidth=1.3;for(const marker of trimState.transients){const px=w*(marker-viewStart)/viewSpan;if(px<0||px>w)continue;x.beginPath();x.moveTo(px,1);x.lineTo(px,h-1);x.stroke()}}
- x.strokeStyle=lcd;x.globalAlpha=.55;x.beginPath();x.moveTo(0,h/2);x.lineTo(w,h/2);x.stroke();x.globalAlpha=1}
+function wave(){
+ const c=$('#wv'),x=c.getContext('2d'),w=c.width,h=c.height,viewStart=waveOffset,viewSpan=1/waveZoom,viewEnd=Math.min(1,viewStart+viewSpan);
+ x.clearRect(0,0,w,h);
+ const lcd=getComputedStyle(unit).getPropertyValue('--lcd').trim();
+ x.fillStyle="#001006";x.fillRect(0,0,w,h);
+ x.strokeStyle="#315b25";x.lineWidth=1;
+ for(let i=1;i<8;i++){const px=Math.round(i*w/8)+.5;x.beginPath();x.moveTo(px,0);x.lineTo(px,h);x.stroke()}
+ x.strokeStyle="#25451d";x.beginPath();x.moveTo(0,h/2+.5);x.lineTo(w,h/2+.5);x.stroke();
+ const r=trimState?.range||{start:0,end:1},a=(r.start-viewStart)/viewSpan,b=(r.end-viewStart)/viewSpan,ca=Math.max(0,Math.min(1,a)),cb=Math.max(0,Math.min(1,b));
+ x.fillStyle="#9c4b20";x.globalAlpha=.36;
+ if(r.start>viewStart)x.fillRect(0,0,w*ca,h);
+ if(r.end<viewEnd)x.fillRect(w*cb,0,w*(1-cb),h);
+ x.globalAlpha=1;
+ x.fillStyle="#164a19";x.fillRect(w*ca,0,Math.max(0,w*(cb-ca)),h);
+ const data=trimState?.waveform;
+ if(data?.length){
+  const first=Math.min(data.length-1,Math.floor(viewStart*data.length)),last=Math.min(data.length,Math.max(first+1,Math.ceil(viewEnd*data.length))),visible=data.slice(first,last);
+  x.fillStyle=lcd;
+  for(let i=0;i<visible.length;i++){
+   const xx=i*w/visible.length,lo=visible[i][0],hi=visible[i][1],y1=h*(.5-hi*.47),y2=h*(.5-lo*.47);
+   x.fillRect(xx,y1,Math.max(1,w/visible.length-.7),Math.max(1,y2-y1));
+  }
+ }else{
+  x.fillStyle=lcd;
+  for(let i=0;i<64;i++){const env=Math.exp(-(i%16)/5),bar=Math.max(3,Math.round(30*env*(.65+.35*Math.abs(Math.sin(i*1.7)))/2)*2);x.fillRect(3+i*4,h/2-bar/2,3,bar)}
+ }
+ const marker=(position,label)=>{
+  const px=(position-viewStart)/viewSpan*w;if(px<0||px>w)return;
+  x.strokeStyle="#f3ff9b";x.lineWidth=2;x.beginPath();x.moveTo(px,0);x.lineTo(px,h);x.stroke();
+  const boxW=label==="OUT"?34:27,bx=Math.max(0,Math.min(w-boxW,px-boxW/2));
+  x.fillStyle="#d5ff58";x.fillRect(bx,2,boxW,15);
+  x.fillStyle="#06210a";x.font="bold 11px monospace";x.fillText(label,bx+4,13);
+  x.fillStyle="#fff";x.fillRect(px-2,0,4,h);
+ };
+ marker(r.start,"IN");marker(r.end,"OUT");
+ if(trimState?.manualChopMode){x.strokeStyle="#ffbd55";x.lineWidth=2;for(const p of trimState.chopMarkers||[]){const px=(p-viewStart)/viewSpan*w;if(px<0||px>w)continue;x.beginPath();x.moveTo(px,0);x.lineTo(px,h);x.stroke()}}
+ if(trimState?.transients?.length){x.strokeStyle="#ffb34b";x.lineWidth=1;for(const p of trimState.transients){const px=(p-viewStart)/viewSpan*w;if(px<0||px>w)continue;x.beginPath();x.moveTo(px,2);x.lineTo(px,h-2);x.stroke()}}
+ const step=Number(window.__zpWavePlayheadStep);if(Number.isInteger(step)&&step>=0&&step<16){const px=((step/15-viewStart)/viewSpan)*w;if(px>=0&&px<=w){x.strokeStyle="#fff";x.lineWidth=1.5;x.beginPath();x.moveTo(px,0);x.lineTo(px,h);x.stroke()}}
+ const pct=v=>Math.round(Math.max(0,Math.min(1,v))*100)+"%";
+ const name=document.getElementById("trimSampleName"),inLabel=document.getElementById("trimInReadout"),outLabel=document.getElementById("trimOutReadout");
+ if(name)name.textContent=trimState?.name||"NO SAMPLE";
+ if(inLabel)inLabel.textContent="IN "+pct(r.start);
+ if(outLabel)outLabel.textContent="OUT "+pct(r.end);
+ const mode=document.getElementById("trimModeReadout");if(mode)mode.textContent=trimState?.manualChopMode?"CHOP EDIT":"LIVE TRIM";
+ if(waveZoomButton){waveZoomButton.textContent="ZOOM "+waveZoom+"X";waveZoomButton.setAttribute("aria-label","Zoom de waveform "+waveZoom+" por 1")}
+}
 wave();
 const waveCanvas=$('#wv');
 waveZoomButton?.addEventListener('click',()=>{waveZoomIndex=(waveZoomIndex+1)%waveZoomLevels.length;waveZoom=waveZoomLevels[waveZoomIndex];waveOffset=(1-1/waveZoom)/2;waveZoomButton.textContent='ENC:ZOOM:'+waveZoom+'X1';waveZoomButton.setAttribute('aria-label','Zoom de waveform '+waveZoom+' por 1');wave()});
