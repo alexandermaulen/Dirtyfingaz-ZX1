@@ -667,6 +667,9 @@ check(mainWorkflow.includes("name: ZX1 main CI")&&mainWorkflow.includes("branche
   !mainWorkflow.includes("pages: write")&&!mainWorkflow.includes("deploy-pages"),
   "Main must have a read-only CI workflow that validates the source without deploying");
 
+check(gui.includes('id="zx1-full-bleed-viewport"') && gui.includes('width:100vw!important') && gui.includes('border:0!important') && gui.includes('box-shadow:none!important'),
+  "mobile viewport must be full-bleed without the outer chassis frame");
+
 if (errors.length) {
   console.error("\nVALIDATION FAILED");
   for (const error of errors) console.error(" -", error);
