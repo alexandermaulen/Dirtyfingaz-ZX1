@@ -855,8 +855,16 @@ requestAnimationFrame(()=>requestAnimationFrame(fit));
 /* Temas gestionados desde PROJECT / CAMBIAR TEMA y persistidos localmente. */
 
 /* piano roll: botón PATTERN EDIT */
-const gr=$('#gr');gr.append(mk('em',''));for(let s=1;s<=16;s++)gr.append(mk('em','',s));
-for(let l=1;l<=9;l++){gr.append(mk('em','',l));for(let s=0;s<16;s++){const c=mk('div','c');c.dataset.s=s;gr.append(c)}}
+const gr=$('#gr');
+const corner=mk('em','grid-corner','PAD');gr.append(corner);
+for(let s=1;s<=16;s++){const tick=mk('em','step-number',s);tick.dataset.step=String(s-1);gr.append(tick)}
+for(let pad=1;pad<=9;pad++){
+ const label=mk('em','pad-label',String(pad).padStart(2,'0'));label.dataset.pad=String(pad);gr.append(label);
+ for(let step=0;step<16;step++){
+  const cell=mk('div','c');cell.dataset.s=String(step);cell.dataset.pad=String(pad);
+  cell.setAttribute('role','button');cell.setAttribute('aria-label','PAD '+String(pad).padStart(2,'0')+' · STEP '+(step+1));cell.setAttribute('aria-pressed','false');gr.append(cell);
+ }
+}
 
 
 document.querySelectorAll('.tg span').forEach(s=>{const t=s.textContent;if(['UNDO','CHOP','ENVELOPE','PUSH ENTER'].includes(t))s.classList.add('pl');else if(['PATTERN SEQUENCER','SAMPLING'].includes(t))s.classList.add('tr');else if(t)s.classList.add('tl')});
@@ -925,8 +933,8 @@ document.querySelectorAll('.tg span').forEach(s=>{const t=s.textContent;if(['UND
    if(data.type==="zp-engine-error")console.error("Creator engine:",data.command,data.error||data.message);
   }
  });
- window.addEventListener("message",ev=>{const d=ev.data;if(ev.source!==frame.contentWindow||ev.origin!==location.origin||!d||d.type!=="zp-engine-playhead"||d.protocolVersion!==1||d.source!=="creator.engine")return;document.querySelectorAll("#gr .c").forEach(cell=>{const gridElement=document.getElementById("gr");if(!gridElement)return;const cellIndex=[...gridElement.children].indexOf(cell),padId=Math.max(1,Math.min(9,Math.floor((cellIndex-17)/17)+1));cell.classList.toggle("hd2",padId===d.activePad&&Number(cell.dataset.s)===d.step)});});
- window.addEventListener("message",ev=>{const d=ev.data;if(ev.source!==frame.contentWindow||ev.origin!==location.origin||!d||d.type!=="zp-engine-pattern-state"||d.protocolVersion!==1||d.source!=="creator.engine")return;if(Array.isArray(d.patternList))latestPatternState={items:d.patternList,activePatternId:d.patternId||latestPatternState.activePatternId};if(!patternMenu.hidden)renderPatternMenu();document.querySelectorAll("#gr .c").forEach(cell=>{const gridElement=document.getElementById("gr");if(!gridElement)return;const index=[...gridElement.children].indexOf(cell),padId=Math.max(1,Math.min(9,Math.floor((index-17)/17)+1)),step=Number(cell.dataset.s)||0;cell.classList.toggle("on",!!d.patterns?.[padId]?.[step])})});
+ window.addEventListener("message",ev=>{const d=ev.data;if(ev.source!==frame.contentWindow||ev.origin!==location.origin||!d||d.type!=="zp-engine-playhead"||d.protocolVersion!==1||d.source!=="creator.engine")return;document.querySelectorAll("#gr .c").forEach(cell=>{const padId=Number(cell.dataset.pad),step=Number(cell.dataset.s);cell.classList.toggle("hd2",padId===Number(d.activePad)&&step===Number(d.step))});});
+ window.addEventListener("message",ev=>{const d=ev.data;if(ev.source!==frame.contentWindow||ev.origin!==location.origin||!d||d.type!=="zp-engine-pattern-state"||d.protocolVersion!==1||d.source!=="creator.engine")return;if(Array.isArray(d.patternList))latestPatternState={items:d.patternList,activePatternId:d.patternId||latestPatternState.activePatternId};if(!patternMenu.hidden)renderPatternMenu();document.querySelectorAll("#gr .c").forEach(cell=>{const padId=Number(cell.dataset.pad),step=Number(cell.dataset.s),active=!!d.patterns?.[padId]?.[step];cell.classList.toggle("on",active);cell.setAttribute("aria-pressed",String(active))});});
  window.addEventListener("message",ev=>{const d=ev.data;if(ev.source!==frame.contentWindow||ev.origin!==location.origin||d?.type!=="zp-engine-tuner-state"||d.protocolVersion!==1||d.source!=="creator.engine")return;window.__zpTunerText=d.active?(d.frequency?d.note+" · "+d.frequency.toFixed(1)+" HZ · "+(d.cents>0?"+":"")+d.cents+" CENTS":"LISTENING · NO PITCH"): "TUNER OFF";latestEngineState.tunerActive=!!d.active;const el=document.getElementById("utility-tuner-status");if(el)el.textContent=window.__zpTunerText;const toggle=document.querySelector(".utility-tuner-toggle");if(toggle)toggle.textContent=d.active?"STOP TUNER":"START TUNER"});
 window.addEventListener("message",ev=>{const d=ev.data;if(ev.source!==frame.contentWindow||ev.origin!==location.origin||d?.type!=="zp-engine-meter"||d.protocolVersion!==1||d.source!=="creator.engine")return;window.__zpMasterPeak=d.peak||0;const bar=document.getElementById("utility-master-meter-bar");if(bar)bar.style.width=Math.max(0,Math.min(1,d.peak||0))*100+"%";const label=document.getElementById("utility-master-peak");if(label)label.textContent="PEAK · "+Math.round((d.peak||0)*100)+"%"});
 let zx1ValueFeedbackTimer=null;
@@ -1135,6 +1143,7 @@ adsrPanel.addEventListener("pointercancel",()=>{adsrDrag=null});
  let setPianoMode=()=>{};
  const setPatternEditOpen=open=>{
   const active=!!open;
+  if(!active)window.__zx1CloseStepMenu?.();
   scr.classList.toggle('pr',active);
   patternButton?.classList.toggle('lit',active);
   patternButton?.setAttribute('aria-expanded',String(active));
@@ -1338,9 +1347,11 @@ sampleTime?.setAttribute("aria-label","Velocidad de reproducción de la muestra"
  const animatePianoPlayhead=()=>{const state=window.__zpPlayheadState,head=$('#zpPianoPlayhead');if(state&&head&&!pianoViewport.hidden){const stepDuration=60000/Math.max(40,Math.min(240,state.bpm||120))/4,progress=Math.min(.999,Math.max(0,(performance.now()-state.at)/stepDuration));head.style.gridColumn=String(state.step+2);head.style.transform='translateX('+(progress*100)+'%)';}requestAnimationFrame(animatePianoPlayhead)};requestAnimationFrame(animatePianoPlayhead);
  pianoGrid.addEventListener('click',e=>{const cell=e.target.closest('.piano-cell');if(!cell||!drawMode)return;const step=clamp(Math.round(Number(cell.dataset.step)/snapSize)*snapSize,0,16-snapSize),pitch=Number(cell.dataset.pitch),existing=activeNotes.find(n=>n.step===step&&n.pitch===pitch);if(existing){setSelected(existing);return}upsertNote({id:'ui-midi-'+Date.now()+'-'+(++noteSequence),step,pitch,length:Math.min(defaultLength,16-step),velocity:Number(velocityInput.value)||100})});
  const swipePattern={active:false,lastStep:-1,lastPad:0,visited:new Set()};
- const gridCellPadId=cell=>{
-  const index=[...gr.children].indexOf(cell);
-  return clamp(Math.floor((index-17)/17)+1,1,9);
+ const gridCellPadId=cell=>clamp(Number(cell?.dataset?.pad)||1,1,9);
+ const selectGridCell=(cell,padId,step)=>{
+  window.__zpSelectedStepIndex=step;window.__zpSelectedStepPadId=padId;window.__zpSelectedStepCell=cell;
+  gr.querySelectorAll('.c').forEach(item=>item.classList.toggle('selected',item===cell));
+  gr.querySelectorAll('.pad-label').forEach(item=>item.classList.toggle('selected',Number(item.dataset.pad)===padId));
  };
  gr.addEventListener('pointerdown',e=>{
   const cell=e.target.closest('.c');if(!cell)return;
@@ -1348,10 +1359,10 @@ sampleTime?.setAttribute("aria-label","Velocidad de reproducción de la muestra"
   const padId=gridCellPadId(cell),step=clamp(Number(cell.dataset.s)||0,0,15);
   swipePattern.active=true;swipePattern.lastStep=step;swipePattern.lastPad=padId;
   swipePattern.visited.clear();swipePattern.visited.add(padId+':'+step);
-  gr.setPointerCapture?.(e.pointerId);
+  gr.setPointerCapture?.(e.pointerId);selectGridCell(cell,padId,step);
   noteCommand('creator.pad.select',{padId});
   cell.classList.add('pattern-swipe-active');
-  noteCommand('creator.pattern.step.toggle',{step});
+  noteCommand('creator.pattern.step.toggle',{step,padId});
  });
  gr.addEventListener('pointermove',e=>{
   if(!swipePattern.active)return;
@@ -1360,8 +1371,8 @@ sampleTime?.setAttribute("aria-label","Velocidad de reproducción de la muestra"
   if(!swipePattern.visited.has(key)){
    swipePattern.visited.add(key);
    if(padId!==swipePattern.lastPad)noteCommand('creator.pad.select',{padId});
-   cell.classList.add('pattern-swipe-active');
-   noteCommand('creator.pattern.step.toggle',{step});
+   selectGridCell(cell,padId,step);cell.classList.add('pattern-swipe-active');
+   noteCommand('creator.pattern.step.toggle',{step,padId});
    swipePattern.lastPad=padId;swipePattern.lastStep=step;
   }
  });
@@ -1430,7 +1441,23 @@ browse.addEventListener("click",window.__zx1OpenBrowse);
 const stepMenu=document.createElement("div");stepMenu.className="lcd-menu zx1-step-menu";stepMenu.hidden=true;stepMenu.innerHTML='<header><b>STEP MENU</b><button type="button" class="zx1-step-close">×</button></header><div class="menu-list"></div><small>EDIT · PAD · PATTERN · TRANSPORT</small>';scr.append(stepMenu);
 const stepMenuList=stepMenu.querySelector(".menu-list");
 function stepMenuButton(label,run){const b=document.createElement("button");b.type="button";b.textContent=label;b.classList.add("wide");b.onclick=run;stepMenuList.append(b)}
-function openStepMenu(){stepMenuList.replaceChildren();stepMenuButton("PATTERN MANAGER",()=>{stepMenu.hidden=true;togglePatternMenu()});stepMenuButton("CLEAR SELECTED STEP",()=>{const step=window.__zpSelectedStepIndex;if(!Number.isInteger(step)){stepMenu.hidden=true;return}if(confirm("¿Limpiar el step "+(step+1)+" del PAD activo?"))zpBridgeSend("creator.pattern.step.clear",{step});stepMenu.hidden=true});stepMenuButton("CLEAR PAD SEQUENCE",()=>{if(confirm("¿Borrar los 16 steps del PAD activo?"))zpBridgeSend("creator.pattern.clear",{});stepMenu.hidden=true});stepMenuButton("SAMPLE EDIT",()=>{stepMenu.hidden=true;openSampleEditPanel("edit")});stepMenuButton("REC / TRANSPORT",()=>{stepMenu.hidden=true;openTransportMenu("record")});stepMenuButton("SYSTEM MENU",()=>{stepMenu.hidden=true;zpBridgeSend("creator.system.menu.open",{})});stepMenu.hidden=false;projectMenu.hidden=true;patternMenu.hidden=true;transportMenu.hidden=true;utilityPanel.hidden=true;}
+function openStepMenu(){
+ stepMenuList.replaceChildren();
+ const step=window.__zpSelectedStepIndex,padId=clamp(Number(window.__zpSelectedStepPadId)||Number(latestEngineState.activePad)||1,1,9);
+ const hasStep=Number.isInteger(step)&&step>=0&&step<16;
+ const run=(command,payload)=>{zpBridgeSend(command,payload);stepMenu.hidden=true};
+ stepMenuButton("COPY SELECTED STEP",()=>{if(hasStep)run("creator.clipboard.copy",{type:"sequencer-step",pad:padId,step});else stepMenu.querySelector("small").textContent="SELECT A STEP FIRST"});
+ stepMenuButton("PASTE INTO SELECTED STEP",()=>{if(hasStep)run("creator.clipboard.paste",{pad:padId,step});else stepMenu.querySelector("small").textContent="SELECT A STEP FIRST"});
+ stepMenuButton("CLEAR SELECTED STEP",()=>{if(!hasStep){stepMenu.querySelector("small").textContent="SELECT A STEP FIRST";return}if(confirm("¿Limpiar PAD "+String(padId).padStart(2,'0')+" · STEP "+(step+1)+"?"))run("creator.pattern.step.clear",{step,padId})});
+ stepMenuButton("CLEAR PAD SEQUENCE",()=>{if(confirm("¿Borrar los 16 steps del PAD "+String(padId).padStart(2,'0')+"?"))run("creator.pattern.clear",{padId})});
+ stepMenuButton("PATTERN MANAGER",()=>{stepMenu.hidden=true;togglePatternMenu()});
+ stepMenuButton("PIANO ROLL",()=>{stepMenu.hidden=true;stepModeButton?.click()});
+ stepMenuButton("SAMPLE EDIT",()=>{stepMenu.hidden=true;openSampleEditPanel("edit")});
+ stepMenuButton("REC / TRANSPORT",()=>{stepMenu.hidden=true;openTransportMenu("record")});
+ stepMenuButton("SYSTEM MENU",()=>{stepMenu.hidden=true;zpBridgeSend("creator.system.menu.open",{})});
+ stepMenu.querySelector("small").textContent="PAD "+String(padId).padStart(2,'0')+(hasStep?" · STEP "+(step+1):" · SELECT A STEP");
+ stepMenu.hidden=false;projectMenu.hidden=true;patternMenu.hidden=true;transportMenu.hidden=true;utilityPanel.hidden=true;
+}
 stepMenu.querySelector(".zx1-step-close").onclick=()=>stepMenu.hidden=true;
 window.__zx1OpenStepMenu=openStepMenu;window.__zx1CloseStepMenu=()=>{stepMenu.hidden=true};
 $('#lcdMenu')?.addEventListener('click',()=>{if(scr.classList.contains("pr"))openStepMenu();else zpBridgeSend?.('creator.system.menu.open',{})});
@@ -1718,6 +1745,11 @@ $('#transientChop').addEventListener('click',()=>window.zpBridgeSend?.('creator.
  border-color:#ff8d79;color:#ffd1c7;
  box-shadow:0 0 7px #ff6d5b66;text-shadow:0 0 3px #ff8d79;
 }
+</style>
+<style id="zx1-step-grid-selection">
+#gr .c{touch-action:none;cursor:pointer}
+#gr .c.selected{outline:1px solid #f4ff91;outline-offset:1px;box-shadow:0 0 5px #dfff69}
+#gr .pad-label.selected{color:#f4ff91;text-shadow:0 0 5px #dfff69}
 </style>
 </body>
 </html>
