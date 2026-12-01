@@ -641,6 +641,25 @@ check(wranglerConfig.name==="dirtyfingaz-zx1",
   "Cloudflare production worker name must remain dirtyfingaz-zx1");
 
 
+/* ZX1 · Contextual LCD STEP MENU contract */
+const contextualMenuListener=gui.includes(`$('#lcdMenu')?.addEventListener('click',()=>{if(midContainer.classList.contains("step-sequencer-mode"))openStepMenu();else zpBridgeSend?.('creator.system.menu.open',{})});`);
+check(contextualMenuListener,
+  "LCD MENU must open STEP MENU only in active Step Sequencer mode and preserve SYSTEM MENU otherwise");
+check(gui.includes("if(pianoMode)window.__zx1CloseStepMenu?.();") &&
+  gui.includes("if(!active)window.__zx1CloseStepMenu?.();"),
+  "Switching to Piano Roll or closing Pattern Edit must close the STEP MENU");
+check(gui.includes("const stepMenu=document.createElement(\"div\")") &&
+  gui.includes("function openStepMenu()") && gui.includes("window.__zx1OpenStepMenu=openStepMenu"),
+  "The contextual STEP MENU must reuse the existing single menu instance");
+check(gui.includes('const corner=mk(\'em\',\'grid-corner\',\'PAD\')') &&
+  gui.includes('for(let s=1;s<=16;s++)') && gui.includes('for(let pad=1;pad<=9;pad++)') &&
+  gui.includes('for(let step=0;step<16;step++)'),
+  "The LCD Step Sequencer must preserve one 9 PAD × 16 step grid");
+check(gui.includes('noteCommand("creator.pattern.step.toggle",{step,padId})') &&
+  engine.includes('runtime.register("creator.pattern.step.toggle"') &&
+  engine.includes('parent.postMessage({type:"zp-engine-pattern-state"'),
+  "The 9×16 LCD grid must toggle and render the real engine pattern state");
+
 /* AUD-022 · Main CI must validate without deploying */
 const mainWorkflow=read(".github/workflows/ci.yml");
 check(mainWorkflow.includes("name: ZX1 main CI")&&mainWorkflow.includes("branches: [main]")&&
