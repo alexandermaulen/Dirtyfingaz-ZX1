@@ -33,11 +33,23 @@ for (const view of ["home", "creator", "mixer", "music", "radio", "community"]) 
   check(shell.includes('data-view="' + view + '"'), "Host navigation view missing: " + view);
 }
 check(shell.includes('src="./creator-zx1.html"'), "Host shell must load the preserved ZX1 Creator module");
+const djMix=read("dj-mix.js");
+check(shell.includes('data-dj-mode="ALONE"')&&shell.includes('data-dj-mode="AMIGO"')&&
+  !shell.includes('data-dj-mode="DUO"')&&shell.includes('id="djFader"')&&
+  shell.includes('id="djAudioA"')&&shell.includes('id="djAudioB"'),
+  "DJ MIX must expose exactly ALONE/AMIGO modes, a shared crossfader and two local deck sources");
+check(djMix.includes('new RTCPeerConnection')&&djMix.includes('createMediaStreamDestination')&&
+  djMix.includes('pc.addTrack')&&djMix.includes('createMediaStreamSource')&&
+  djMix.includes('type:"crossfader"'),
+  "DJ MIX AMIGO must exchange deck audio and synchronize the shared crossfader over WebRTC");
+check(djMix.includes('faderInput.disabled=mode==="AMIGO"&&!connected')&&
+  djMix.includes('setRole(invite.role==="A"?"B":"A")'),
+  "DJ MIX AMIGO must keep the fader unavailable until paired and assign opposite A/B roles");
 check(shell.includes('id="creator-frame"') && shell.includes("zp-host-home-request"), "Host shell/Creator return bridge missing");
 check(fs.existsSync("creator-zx1.html"), "Preserved ZX1 Creator module missing");
 const survey = read("CM-ZX1-SURVEY.md");
 const storage = read("zp-storage.js");
-for (const file of ["zp-storage.js", "zp-core.js", "zp-layout.js", "zp-agent.js", "vendor/lame.min.js"]) {
+for (const file of ["zp-storage.js", "zp-core.js", "zp-layout.js", "zp-agent.js", "vendor/lame.min.js", "dj-mix.js"]) {
   const source = file === "zp-storage.js" ? storage : read(file);
   try { new vm.Script(source, { filename: file }); console.log("JS syntax OK:", file); }
   catch (error) { errors.push(file + ": " + error.message); }
