@@ -1427,6 +1427,7 @@ sampleTime?.setAttribute("aria-label","Velocidad de reproducción de la muestra"
  
  setPianoMode=on=>{
   pianoMode=!!on;
+  if(pianoMode)window.__zx1CloseStepMenu?.();
   pianoViewport.hidden=!pianoMode;
   viewport.hidden=pianoMode;
   stepModeButton.textContent=pianoMode?'STEP':'PIANO';
@@ -1573,7 +1574,7 @@ function openStepMenu(){
 }
 stepMenu.querySelector(".zx1-step-close").onclick=()=>stepMenu.hidden=true;
 window.__zx1OpenStepMenu=openStepMenu;window.__zx1CloseStepMenu=()=>{stepMenu.hidden=true};
-$('#lcdMenu')?.addEventListener('click',()=>{if(scr.classList.contains("pr"))openStepMenu();else zpBridgeSend?.('creator.system.menu.open',{})});
+$('#lcdMenu')?.addEventListener('click',()=>{if(midContainer.classList.contains("step-sequencer-mode"))openStepMenu();else zpBridgeSend?.('creator.system.menu.open',{})});
 $('#transientChop').addEventListener('click',()=>window.zpBridgeSend?.('creator.sample.transient.chop',{}));
  const audition=mk('span','lcd-action','▶');audition.title='Escuchar muestra del pad';browse.parentNode.insertBefore(audition,browse);audition.addEventListener('click',()=>window.zpBridgeSend?.('creator.sample.preview',{}));
  
