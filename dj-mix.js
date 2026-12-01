@@ -57,7 +57,7 @@
   mode=next==="AMIGO"?"AMIGO":"ALONE";
   document.querySelectorAll("[data-dj-mode]").forEach(b=>b.classList.toggle("active",b.dataset.djMode===mode));
   $("djDecks").classList.toggle("amigo",mode==="AMIGO");
-  $("djPeer").hidden=mode!=="AMIGO";
+  $("djPeer").hidden=mode!=="AMIGO";$("djRole").hidden=mode!=="AMIGO";
   $("djFaderCaption").textContent=mode==="ALONE"?"MEZCLA LOCAL · A Y B EN ESTE TELÉFONO":connected?"FADER COMPARTIDO · SINCRONIZADO":"CONECTA EL OTRO TELÉFONO PARA HABILITAR EL FADER";
   faderInput.disabled=mode==="AMIGO"&&!connected;
   if(mode==="AMIGO"){setRole(role);if(!connected)setPeerState("SIN ENLACE")}
