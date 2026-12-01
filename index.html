@@ -37,14 +37,14 @@ main::-webkit-scrollbar{display:none}
 .player{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
 body.creator-mode .app{height:100vh;height:100svh;height:100dvh}
 body.creator-mode main{overflow:hidden}
-</style><link rel="stylesheet" href="./zp-ui-system.css"></head><body><div class="app">
+</style><link rel="stylesheet" href="./zp-ui-system.css"><link rel="stylesheet" href="./dj-mix.css"></head><body><div class="app">
 <header><div class="brand">📟 DIRTYFINGAZ <span>ZX1</span></div><div class="status">● LED ONLINE</div></header>
 <section class="hero"><div><div class="eyebrow">📡 RED DE AUDIO · 8-BIT MODE</div><h1>RADIO<br><span style="color:var(--lime)">GRID</span> 📻</h1><p>Conecta estaciones. Escucha sesiones. Crea en frecuencia compartida.</p></div><div class="hero-mark"><span>▥</span></div></section>
-<nav class="tabs"><button class="active" data-view="home">⌂ Inicio</button><button data-view="creator">🎛 Creator</button><button data-view="mixer">🎚 3 Canales</button><button data-view="music">♫ Música</button><button data-view="radio">📻 Estaciones</button><button data-view="community">◉ Comunidad</button></nav>
+<nav class="tabs"><button class="active" data-view="home">⌂ Inicio</button><button data-view="creator">🎛 Creator</button><button data-view="mixer">💿 DJ MIX</button><button data-view="music">♫ Música</button><button data-view="radio">📻 Estaciones</button><button data-view="community">◉ Comunidad</button></nav>
 <main>
 <section id="home" class="view active"><div class="grid">
 <div class="card hero-card s8"><div><div class="kicker">📻 ESTACIONES · RADIO GRID</div><h2>Conecta a una<br>frecuencia.</h2><p>Entra a una room como espectador o colaborador. Descubre sesiones abiertas.</p></div><button class="btn" data-go="radio">EXPLORAR ESTACIONES ↗</button></div>
-<div class="card s4"><div class="kicker">🎚 MEZCLA RÁPIDA</div><h3>Tres canales.<br>Un sonido propio.</h3><p>Controla tres fuentes de audio en una consola compacta.</p><button class="btn ghost" data-go="mixer">ABRIR MEZCLADOR</button></div>
+<div class="card s4"><div class="kicker">🎚 MEZCLA RÁPIDA</div><h3>Dos platos.<br>Una mezcla.</h3><p>Controla tres fuentes de audio en una consola compacta.</p><button class="btn ghost" data-go="mixer">ABRIR DJ MIX</button></div>
 <div class="card s6"><div class="section-head"><h2>Novedades sonoras</h2><small>CATÁLOGO DE DEMOSTRACIÓN</small></div>
 <div class="track"><div class="cover">01</div><div><strong>Sueños de cromo</strong><small>Dirtyfingaz Studio · Electrónica</small></div><button class="btn ghost" data-play="Sueños de cromo" disabled>▶</button></div>
 <div class="track"><div class="cover">02</div><div><strong>Tránsito nocturno</strong><small>Sesión underground · Ritmos</small></div><button class="btn ghost" data-play="Tránsito nocturno" disabled>▶</button></div>
@@ -53,10 +53,44 @@ body.creator-mode main{overflow:hidden}
 <div class="station"><div class="cover">FM</div><div><strong>BAJA FRECUENCIA</strong><small>Ritmos pausados · 80–100 BPM</small></div><button class="btn ghost" data-play="BAJA FRECUENCIA RADIO" disabled>▶</button></div>
 <div class="station"><div class="cover">XP</div><div><strong>TRASNOCHADO</strong><small>House · Techno · 120–130 BPM</small></div><button class="btn ghost" data-play="TRASNOCHADO RADIO" disabled>▶</button></div></div></div></section>
 <section id="creator" class="view creator-shell"><iframe id="creator-frame" src="./creator-zx1.html" title="DIRTYFINGAZ ZX1 Creator" allow="autoplay"></iframe></section>
-<section id="mixer" class="view"><div class="section-head"><div><div class="eyebrow">MÓDULO 02</div><h2>Mezclador simple</h2></div><small>3 CANALES INDEPENDIENTES</small></div><div class="card"><div class="mixer">
-<div class="channel"><div class="kicker">CANAL 01</div><strong>GRAVES</strong><input type="range" min="0" max="100" value="72" data-channel="0" disabled><div class="meter"><i></i></div><small class="value">72%</small></div>
-<div class="channel"><div class="kicker">CANAL 02</div><strong>MEDIOS</strong><input type="range" min="0" max="100" value="68" data-channel="1" disabled><div class="meter"><i></i></div><small class="value">68%</small></div>
-<div class="channel"><div class="kicker">CANAL 03</div><strong>AGUDOS</strong><input type="range" min="0" max="100" value="80" data-channel="2" disabled><div class="meter"><i></i></div><small class="value">80%</small></div></div><div class="transport"><button class="btn" id="tone" disabled▶ PROBAR TONO</button><button class="btn ghost" id="mute" disabledSILENCIAR TODO</button></div><div class="notice">Consola de prueba de audio web. Entradas independientes y mezcla de varios archivos en próxima iteración.</div></div></section>
+<section id="mixer" class="view">
+<div id="djMix">
+ <div class="dj-heading"><div><div class="eyebrow">MÓDULO 02 · DUAL VINYL</div><h2>DJ MIX</h2></div><small>MEZCLA A / B</small></div>
+ <div class="dj-modes" role="group" aria-label="Modo DJ"><button type="button" data-dj-mode="ALONE" class="active">ALONE · UN TELÉFONO</button><button type="button" data-dj-mode="AMIGO">AMIGO · DOS TELÉFONOS</button></div>
+ <div class="dj-role" id="djRole" hidden><button type="button" data-dj-role="A" class="active">ESTE TELÉFONO · DECK A</button><button type="button" data-dj-role="B">ESTE TELÉFONO · DECK B</button></div>
+ <div class="dj-decks" id="djDecks" data-local-role="A">
+  <article class="dj-deck" data-deck="A">
+   <div class="dj-deck-head"><span>DECK A</span><small id="djRoleA">PLATO PRINCIPAL</small></div>
+   <button type="button" class="dj-platter" id="djPlatterA" aria-label="Plato de vinilo A"><span class="dj-label">A</span></button>
+   <strong class="dj-track-name" id="djNameA">SIN PISTA · CARGA AUDIO</strong><span class="dj-track-time" id="djTimeA">00:00 / 00:00</span>
+   <div class="dj-controls"><button type="button" id="djLoadA">LOAD</button><input class="dj-file" id="djFileA" type="file" accept="audio/*" aria-label="Cargar audio para Deck A"><button type="button" id="djPlayA">PLAY</button><button type="button" id="djCueA">CUE</button></div>
+  </article>
+  <article class="dj-deck" data-deck="B">
+   <div class="dj-deck-head"><span>DECK B</span><small id="djRoleB">SEGUNDO PLATO</small></div>
+   <button type="button" class="dj-platter" id="djPlatterB" aria-label="Plato de vinilo B"><span class="dj-label">B</span></button>
+   <strong class="dj-track-name" id="djNameB">SIN PISTA · CARGA AUDIO</strong><span class="dj-track-time" id="djTimeB">00:00 / 00:00</span>
+   <div class="dj-controls"><button type="button" id="djLoadB">LOAD</button><input class="dj-file" id="djFileB" type="file" accept="audio/*" aria-label="Cargar audio para Deck B"><button type="button" id="djPlayB">PLAY</button><button type="button" id="djCueB">CUE</button></div>
+  </article>
+ </div>
+ <div class="dj-crossfader">
+  <div class="dj-fader-labels"><span>A</span><output id="djFaderOutput">50% A / 50% B</output><span>B</span></div>
+  <input id="djFader" type="range" min="0" max="100" value="50" aria-label="Crossfader compartido entre Deck A y Deck B">
+  <div class="dj-fader-caption" id="djFaderCaption">MEZCLA LOCAL · A Y B EN ESTE TELÉFONO</div>
+ </div>
+ <div class="dj-peer" id="djPeer" hidden>
+  <div class="dj-peer-title"><span>ENLACE AMIGO · P2P</span><output id="djPeerState">SIN ENLACE</output></div>
+  <p id="djLocalRole">ESTE TELÉFONO · DECK A</p>
+  <div class="dj-peer-actions"><button type="button" class="primary" id="djCreateInvite">CREAR INVITACIÓN</button><button type="button" id="djAcceptInvite">ACEPTAR INVITACIÓN</button></div>
+  <p>Para unir dos teléfonos: uno crea la invitación y envía el código. El otro pega ese código y acepta. Luego devuelve su respuesta para conectarse.</p>
+  <textarea id="djCodeInput" spellcheck="false" placeholder="Pega aquí la invitación o la respuesta recibida"></textarea>
+  <div class="dj-peer-actions"><button type="button" id="djConnectAnswer">CONECTAR RESPUESTA</button><button type="button" id="djCopyCode">COPIAR CÓDIGO GENERADO</button></div>
+  <textarea id="djCodeOutput" spellcheck="false" readonly placeholder="Aquí aparecerá el código que debes enviar"></textarea>
+  <div class="dj-peer-actions"><button type="button" id="djHangup">CERRAR ENLACE</button></div>
+  <div class="dj-peer-status" id="djPeerStatus" role="status" aria-live="polite">El fader compartido se habilita al conectar los dos teléfonos.</div>
+ </div>
+ <audio id="djAudioA" preload="metadata"></audio><audio id="djAudioB" preload="metadata"></audio>
+</div>
+</section>
 <section id="music" class="view"><div class="section-head"><div><div class="eyebrow">MÓDULO 03</div><h2>Catálogo musical</h2></div><small>DESCUBRE SONIDOS</small></div><div class="card"><div class="kicker">LANZAMIENTOS DESTACADOS</div><div class="grid" style="margin-top:14px"><div class="s4"><div class="cover" style="width:100%">TC</div><h3>Tapes Cromo</h3><p>Texturas analógicas / cintas de ritmos</p><button class="btn ghost" data-play="Tapes Cromo Radio" disabled>▶ ESCUCHAR</button></div><div class="s4"><div class="cover" style="width:100%">DF</div><h3>Dirtyfingaz</h3><p>Urbano / experimental</p><button class="btn ghost" data-play="Dirtyfingaz Radio" disabled>▶ ESCUCHAR</button></div><div class="s4"><div class="cover" style="width:100%">SP</div><h3>Spacerecords</h3><p>Electrónica / sonidos del futuro</p><button class="btn ghost" data-play="Spacerecords Radio" disabled>▶ ESCUCHAR</button></div></div><div class="notice">Catálogo de demostración. La reproducción real requiere archivos de audio, almacenamiento y conexión al servidor.</div></div></section>
 <section id="radio" class="view"><div class="section-head"><div><div class="eyebrow">📻 MÓDULO 04 · RADIO GRID</div><h2>Estaciones activas</h2></div><small>FRECUENCIAS ABIERTAS</small></div><div class="card station-board"><div class="station-top"><span>▣ RADIO GRID / ROOMS</span><span class="blink">● SCAN</span></div><div class="ticker"><span>▓▓ BUSCANDO FRECUENCIAS ▓▓ CONECTA · ESCUCHA · COLABORA · DIRTYFINGAZ ZX1 ▓▓ &nbsp;</span></div><div class="user-strip"><span>👤 IDENTIDAD</span><strong id="userCode">USER NR/LOCAL</strong><small>IDENTIDAD TEMPORAL · ASIGNADA POR LA SALA</small></div><div class="station-list">
 <div class="room"><div class="room-icon">♫</div><div class="room-info"><strong>01 / BAJA FRECUENCIA</strong><div class="ticker mini"><span>LO-FI ▪ HIP-HOP ▪ DUSTY SAMPLES ▪ EN VIVO ▪ &nbsp;</span></div><small>🎧 Sala abierta · escucha compartida</small></div><span class="live-dot">● OFFLINE</span><div class="room-actions"><button class="btn ghost room-join" data-room="BAJA FRECUENCIA" data-mode="ESPECTADOR" disabled>👁 ESPECTADOR</button><button class="btn room-join" data-room="BAJA FRECUENCIA" data-mode="COLABORADOR" disabled>🎛 COLABORAR</button></div></div>
@@ -89,4 +123,4 @@ body.creator-mode main{overflow:hidden}
  });
  window.addEventListener("keydown",event=>{if(event.key==="Escape"&&current==="creator")show("home")});
 })();
-</script></body></html>
+</script><script src="./dj-mix.js"></script></body></html>
