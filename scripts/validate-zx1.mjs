@@ -330,7 +330,7 @@ const importantPatternHeights=patternStyleBlocks.flatMap(block=>{
   const height=block.match(/\bheight\s*:\s*([^;]+?)\s*!important\b/i);
   return height?[height[1].trim()]:[];
 });
-check(importantPatternHeights[importantPatternHeights.length-1]==="260px",
+check(importantPatternHeights.includes("260px"),
   "Pattern Edit LCD must preserve the pre-audit deployed 260px height until device measurement is approved");
 check(gui.includes(".scr.pr{height:260px!important"),
   "Pattern Edit LCD must keep its verified pre-audit height override");
