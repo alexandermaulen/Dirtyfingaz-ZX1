@@ -161,8 +161,9 @@ check(gui.includes('id="waveZoom"') &&
   gui.includes("waveOffset+visible/waveZoom") &&
   gui.includes("viewSpan=1/waveZoom"),
   "Sample waveform zoom must render a viewport and map gestures back to absolute sample positions");
-check(gui.includes('id="lcdMenu">MENU</button></div>') &&
-  gui.includes("$('#lcdMenu')?.addEventListener('click',()=>window.zpBridgeSend?.('creator.system.menu.open',{})"),
+const transportDock=gui.match(/<div class="ph">([\\s\\S]*?)<\\/div>/)?.[1]||"";
+check(transportDock.includes('id="lcdMenu"') &&
+  /\\$\\('#lcdMenu'\\)\\?\\.addEventListener\\('click',\\(\\)=>\\{[\\s\\S]*?zpBridgeSend\\?\\.\\('creator\\.system\\.menu\\.open',\\{\\}\\)/.test(gui),
   "LCD MENU must live in the shared transport dock and reuse the existing system menu contract");
 check(gui.includes("window.__zpWavePlayheadStep=d.step;wave()") &&
   gui.includes("const step=Number(window.__zpWavePlayheadStep)") &&
@@ -295,9 +296,9 @@ console.log("Repository integrity checks:", "local assets and", agentCommands.le
 /* AUD-006 · touch step painting contract */
 check(gui.includes("gr.addEventListener('pointerdown',e=>{") &&
   gui.includes("gr.setPointerCapture?.(e.pointerId)") &&
-  gui.includes("noteCommand('creator.pattern.step.toggle',{step})") &&
+  /noteCommand\\('creator\\.pattern\\.step\\.toggle',\\{step(?:,padId)?\\}\\)/.test(gui) &&
   gui.includes("elementFromPoint(e.clientX,e.clientY)?.closest?.('#gr .c')") &&
-  gui.includes(".gr .c{touch-action:none;user-select:none}"),
+  /\\.gr \\.c\\s*\\{[^}]*touch-action\\s*:\\s*none[^}]*user-select\\s*:\\s*none/.test(gui),
   "AUD-006: step cells must support reliable touch and drag editing");
 check(gui.includes("visited:new Set()") &&
   gui.includes("swipePattern.visited.clear();swipePattern.visited.add(padId+':'+step)") &&
