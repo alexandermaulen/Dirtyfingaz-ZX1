@@ -1441,8 +1441,9 @@ sampleTime?.setAttribute("aria-label","Velocidad de reproducción de la muestra"
    const scale=Math.max(.2,Math.min(1,availableWidth/naturalWidth,availableHeight/naturalHeight));
    if(Math.abs(scale-lastScale)>.001){
     lastScale=scale;
-    unit.style.transform="scale("+scale.toFixed(4)+")";
+    unit.style.transform="translateY(-50px) scale("+scale.toFixed(4)+")";
     unit.dataset.viewportScale=scale.toFixed(4);
+    unit.dataset.viewportOffsetY="-50px";
    }
   });
  };
