@@ -43,8 +43,10 @@ check(djMix.includes('new RTCPeerConnection')&&djMix.includes('createMediaStream
   djMix.includes('type:"crossfader"'),
   "DJ MIX AMIGO must exchange deck audio and synchronize the shared crossfader over WebRTC");
 check(djMix.includes('faderInput.disabled=mode==="AMIGO"&&!connected')&&
+  djMix.includes('faderInput.disabled=mode==="AMIGO"')&&
+  djMix.includes('if(!decks[role].audio.src)')&&
   djMix.includes('setRole(invite.role==="A"?"B":"A")'),
-  "DJ MIX AMIGO must keep the fader unavailable until paired and assign opposite A/B roles");
+  "DJ MIX AMIGO must keep the fader unavailable until paired, require a local track and assign opposite A/B roles");
 check(shell.includes('id="creator-frame"') && shell.includes("zp-host-home-request"), "Host shell/Creator return bridge missing");
 check(fs.existsSync("creator-zx1.html"), "Preserved ZX1 Creator module missing");
 const survey = read("CM-ZX1-SURVEY.md");
