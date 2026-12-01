@@ -1873,5 +1873,19 @@ $('#transientChop').addEventListener('click',()=>window.zpBridgeSend?.('creator.
 #gr .c[data-s="4"],#gr .c[data-s="8"],#gr .c[data-s="12"]{border-left:2px solid #baff62;box-shadow:inset 1px 0 #eaff9a55}
 #gr .step-number[data-step="4"],#gr .step-number[data-step="8"],#gr .step-number[data-step="12"]{border-left:1px solid #baff62}
 </style>
+<style id="zx1-full-bleed-viewport">
+/* Mobile full-bleed: remove only the outer chassis frame; preserve all internal controls and geometry. */
+@media(max-width:600px){
+ #unit{
+  width:100vw!important;
+  max-width:100vw!important;
+  min-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  margin:0!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+ }
+}
+</style>
 </body>
 </html>
