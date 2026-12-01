@@ -1542,11 +1542,13 @@ $('#transientChop').addEventListener('click',()=>window.zpBridgeSend?.('creator.
    const availableHeight=Math.max(1,height-inset.top-inset.bottom);
    const naturalWidth=unit.offsetWidth||430;
    const naturalHeight=unit.offsetHeight||1;
-   const scale=Math.max(.2,Math.min(1,availableWidth/naturalWidth,availableHeight/naturalHeight));
+   const lift=8;
+   const fitHeight=Math.max(1,availableHeight-lift*2);
+   const scale=Math.max(.2,Math.min(1,availableWidth/naturalWidth,fitHeight/naturalHeight));
    lastScale=scale;
-   unit.style.transform="translateY(-68px) scale("+scale.toFixed(4)+")";
+   unit.style.transform="translateY(-"+lift+"px) scale("+scale.toFixed(4)+")";
    unit.dataset.viewportScale=scale.toFixed(4);
-   unit.dataset.viewportOffsetY="-68px";
+   unit.dataset.viewportOffsetY="-"+lift+"px";
   });
  };
  const observer=new ResizeObserver(fitViewport);
@@ -1750,6 +1752,8 @@ $('#transientChop').addEventListener('click',()=>window.zpBridgeSend?.('creator.
 #gr .c{touch-action:none;cursor:pointer}
 #gr .c.selected{outline:1px solid #f4ff91;outline-offset:1px;box-shadow:0 0 5px #dfff69}
 #gr .pad-label.selected{color:#f4ff91;text-shadow:0 0 5px #dfff69}
+#gr .c[data-s="4"],#gr .c[data-s="8"],#gr .c[data-s="12"]{border-left:2px solid #baff62;box-shadow:inset 1px 0 #eaff9a55}
+#gr .step-number[data-step="4"],#gr .step-number[data-step="8"],#gr .step-number[data-step="12"]{border-left:1px solid #baff62}
 </style>
 </body>
 </html>
