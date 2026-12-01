@@ -1402,3 +1402,32 @@ Conservar e integrar el Creator ZX1 y su motor, nueve PADs, PATTERN EDIT/Piano R
 - [ ] Completar y verificar cursor por paso, MIDI por PAD, selección múltiple, copiar/pegar y undo/redo.
 
 **Límite:** esta corrección no modifica motor de audio, datos, samples, asignaciones, bancos A–E, nueve PADs, SAMPLE EDIT, Piano Roll ni controles físicos LX/RX. CI/Pages no equivale a QA físico.
+
+
+## DJ MIX · ALONE / AMIGO · 2026-12-01
+
+### Decisión de producto
+- Solo dos modos: ALONE y AMIGO.
+- ALONE: un teléfono, Deck A grande y Deck B más pequeño, ambos con carga y reproducción local.
+- AMIGO: dos teléfonos emparejados; cada uno muestra un único plato grande. El teléfono que crea la invitación conserva el rol A/B elegido y el que acepta recibe automáticamente el rol contrario.
+- Un solo crossfader lógico compartido: se ve en ambos teléfonos, sincroniza el mismo valor y aplica la mezcla A/B. En AMIGO permanece bloqueado hasta que el enlace esté conectado.
+- No añadir un tercer modo ni duplicar controles de mezcla.
+
+### Implementación guardada en main
+- `index.html`: la pestaña “3 Canales” se convierte en “DJ MIX”; sustituye la consola demo deshabilitada por las vistas ALONE/AMIGO.
+- `dj-mix.css`: composición horizontal de dos platos, A grande y B pequeño en ALONE; un plato grande por teléfono en AMIGO.
+- `dj-mix.js`: carga de audio local por deck, PLAY/PAUSE, CUE, vinilo giratorio durante reproducción y crossfader local con curva equal-power.
+- AMIGO usa WebRTC PeerConnection para intercambiar el audio de cada deck y un DataChannel para sincronizar el crossfader. El emparejamiento se realiza compartiendo manualmente invitación y respuesta entre los dos teléfonos.
+- El rol A/B queda bloqueado mientras existe una negociación/enlace, para evitar que ambos dispositivos se asignen al mismo deck.
+- `scripts/validate-zx1.mjs`: añade parseo de `dj-mix.js` y contratos estáticos para los dos modos, audio P2P y fader compartido.
+- No se modificó `creator-engine.html`, el almacenamiento de proyectos/samples ni RadioRoom.
+
+### Verificación y límites
+- Parseo JavaScript externo de `dj-mix.js` y script inline de `index.html`: correcto mediante compilación estática.
+- IDs requeridos presentes, sin IDs duplicados; exactamente dos modos declarados; referencias locales a `dj-mix.css` y `dj-mix.js` presentes.
+- Commit de implementación en main: `c13d16ac5dd3a158f33984e6a3e345f89d34dc69`.
+- El validador ahora incorpora contratos DJ, pero no se ha ejecutado localmente en un checkout completo. GitHub no devolvió status checks ni workflow runs para el commit consultado; CI no se declara verde.
+- El enlace P2P usa STUN público y no incluye servidor TURN propio. Algunas redes móviles/NAT/firewalls pueden impedir una conexión directa; para robustez general se necesitará un relay TURN.
+- QA real de audio, latencia y fader compartido en dos iPhone sigue pendiente. No se ha desplegado producción y no se ha actualizado auxiliary.
+
+**Estado:** interfaz y primera integración de audio local/P2P guardadas en main; validación automatizada, pruebas físicas y despliegue pendientes.
