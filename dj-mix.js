@@ -48,6 +48,7 @@
   else if(mode==="AMIGO")sendFader();
  }
  function setRole(next){
+  if(peer)return;
   role=next==="B"?"B":"A";$("djDecks").dataset.localRole=role;
   document.querySelectorAll("[data-dj-role]").forEach(b=>b.classList.toggle("active",b.dataset.djRole===role));
   $("djLocalRole").textContent="ESTE TELÉFONO · DECK "+role;
@@ -67,7 +68,7 @@
  function disconnectPeer(){
   try{dataChannel?.close()}catch(e){}
   try{peer?.close()}catch(e){}
-  dataChannel=null;peer=null;connected=false;
+  dataChannel=null;peer=null;connected=false;document.querySelectorAll("[data-dj-role]").forEach(b=>b.disabled=false);
   if(remoteSource){try{remoteSource.disconnect()}catch(e){}remoteSource=null}
   if(remoteGain&&audioContext)remoteGain.gain.setTargetAtTime(0,audioContext.currentTime,.02);
   faderInput.disabled=false;setPeerState("DESCONECTADO");$("djFaderCaption").textContent="MEZCLA LOCAL · A Y B EN ESTE TELÉFONO";
@@ -103,7 +104,7 @@
  function newPeer(){
   ensureAudio();
   if(!audioContext)throw new Error("Audio Web no disponible");
-  const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
+  const pc=new RTCPeerConnection({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});document.querySelectorAll("[data-dj-role]").forEach(b=>b.disabled=true);
   pc.ontrack=event=>{
    if(remoteSource){try{remoteSource.disconnect()}catch(e){}}
    const stream=event.streams?.[0];if(!stream)return;
@@ -115,7 +116,7 @@
   return pc;
  }
  function addLocalAudioTrack(pc){
-  const d=decks[role];if(!d.source)throw new Error("Carga una pista en este teléfono antes de crear el enlace");
+  const d=decks[role];if(!d.source||!d.audio.src)throw new Error("Carga una pista en este teléfono antes de crear el enlace");
   d.source.connect(sendDestination);
   pc.addTrack(sendDestination.stream.getAudioTracks()[0],sendDestination.stream);
  }
@@ -131,7 +132,7 @@
   try{
    await resumeAudio();const invite=decode($("djCodeInput").value);
    if(invite.kind!=="ZX1-DJ-OFFER"||!invite.sdp)throw new Error("El código no es una invitación ZX1 válida");
-   setRole(invite.role==="A"?"B":"A");disconnectPeer();peer=newPeer();addLocalAudioTrack(peer);
+   disconnectPeer();setRole(invite.role==="A"?"B":"A");peer=newPeer();addLocalAudioTrack(peer);
    await peer.setRemoteDescription(invite.sdp);const answer=await peer.createAnswer();await peer.setLocalDescription(answer);await waitForIce(peer);
    $("djCodeOutput").value=encode({kind:"ZX1-DJ-ANSWER",sdp:peer.localDescription});
    note("RESPUESTA CREADA · ENVÍALA AL TELÉFONO QUE GENERÓ LA INVITACIÓN");setPeerState("ESPERANDO CONEXIÓN");
