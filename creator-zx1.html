@@ -66,7 +66,8 @@ h1 b{font-size:46px}
 .scr{position:absolute;left:50%;top:50%;width:192px;height:192px;margin:-96px 0 0 -96px;border-radius:50%;overflow:hidden;z-index:2;
  background:var(--scr);border:7px solid var(--bd);box-shadow:0 0 0 3px #000,inset 0 0 22px #000,0 0 18px var(--glow);
  color:var(--lcd);font-family:VT323,'Courier New',monospace;font-weight:400;text-transform:uppercase;transition:all .35s ease}
-.scr.pr{width:400px;height:190px;margin:-95px 0 0 -200px;border-radius:18px}
+.scr.pr{width:400px;height:260px;margin:-130px 0 0 -200px;border-radius:18px}
+.scr.pr{height:260px!important}
 .scr::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0005 0 1px,transparent 1px 3px),radial-gradient(circle,transparent 55%,#0008);animation:fl 3.2s infinite}
 @keyframes fl{0%,100%{opacity:1}48%{opacity:.8}50%{opacity:.6}52%{opacity:.85}}
 @media (prefers-reduced-motion:reduce){.scr::after{animation:none}}
