@@ -2385,6 +2385,15 @@ $('#transientChop').addEventListener('click',()=>window.zpBridgeSend?.('creator.
  const selected=()=>window.__zpLxTarget||document.activeElement;
  const close=()=>{menu.hidden=true;window.__zpRxMenuActive=false;startAngle=null};
  const build=()=>{
+  const currentMenu=[...lcd.querySelectorAll('.lcd-menu:not(#zx1-rx-push-menu)')].find(el=>!el.hidden);
+  if(currentMenu){
+   const buttons=[...currentMenu.querySelectorAll('.menu-list button,button')].filter(b=>!b.disabled&&b.offsetParent!==null);
+   if(buttons.length){
+    items=buttons.map(b=>({label:b.textContent.trim().replace(/\\s+/g,' '),run:()=>b.click()}));
+    const selectedIndex=buttons.findIndex(b=>b.getAttribute('aria-selected')==='true'||b.classList.contains('selected')||b.classList.contains('lit')||b===document.activeElement);
+    index=selectedIndex>=0?selectedIndex:0;render();return;
+   }
+  }
   const piano=isPiano(),steps=isSteps();
   if(piano){
    items=[
