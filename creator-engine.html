@@ -405,7 +405,7 @@ function loadSample(f){if(!f)return;const pad=activePad,bank=activeBank,slot=sam
 async function chopSample(){const bank=activeBank,sourceSlot=sampleSlot(activePad,bank);let src=samples[sourceSlot];if(!src){notify("CARGA UNA MUESTRA PRIMERO");return}let slots=[];for(let i=1;i<=9&&slots.length<4;i++){let n=((activePad-1+i)%9)+1;if(!samples[sampleSlot(n,bank)])slots.push(n)}if(slots.length<4){notify("FALTAN 4 PADS VACÍOS");return}let r=ranges[sampleSlot(activePad)]||{start:0,end:1},from=Math.floor(src.length*r.start),to=Math.max(from+4,Math.floor(src.length*r.end)),span=to-from;try{for(let i=0;i<slots.length;i++){let n=slots[i],a=from+Math.floor(span*i/4),b=from+Math.floor(span*(i+1)/4),slice=audio().createBuffer(src.numberOfChannels,Math.max(1,b-a),src.sampleRate);for(let ch=0;ch<src.numberOfChannels;ch++)slice.copyToChannel(src.getChannelData(ch).slice(a,b),ch);const slot=sampleSlot(n,bank);samples[slot]=slice;sampleNames[slot]="CHOP "+(i+1);ranges[slot]={start:0,end:1};await assetStorage.saveProjectSample(currentProjectId,n,slice,sampleNames[slot],ranges[slot],bank)}updatePadLabels();notify("4 CORTES GUARDADOS")}catch(e){console.error(e);notify("ERROR AL GUARDAR CHOPS")}}
 async function chopTransientSample(){const bank=activeBank,src=samples[sampleSlot(activePad,bank)];if(!src){notify("CARGA UNA MUESTRA PRIMERO");return {slices:0}}const range=ranges[sampleSlot(activePad)]||{start:0,end:1},from=Math.floor(src.length*range.start),to=Math.max(from+4,Math.floor(src.length*range.end)),windowSize=Math.max(128,Math.floor(src.sampleRate*.01)),energy=[];for(let p=from;p<to;p+=windowSize){let peak=0;for(let ch=0;ch<src.numberOfChannels;ch++){const d=src.getChannelData(ch);for(let j=p;j<Math.min(to,p+windowSize);j++)peak=Math.max(peak,Math.abs(d[j]))}energy.push({at:p,peak})}const max=energy.reduce((m,x)=>Math.max(m,x.peak),0),threshold=Math.max(.035,max*.32),peaks=[];let last=-Infinity;for(let i=1;i<energy.length-1;i++){const v=energy[i];if(v.peak>=threshold&&v.peak>=energy[i-1].peak&&v.peak>energy[i+1].peak&&v.at-last>=src.sampleRate*.075){peaks.push(v.at);last=v.at}}const boundaries=[from,...peaks.filter(p=>p>from+windowSize&&p<to-windowSize),to],slots=[];for(let n=1;n<=9;n++)if(n!==activePad&&!samples[sampleSlot(n,bank)])slots.push(n);const count=Math.min(slots.length,boundaries.length-1,8);if(!count){notify("NO HAY PADS VACÍOS");return {slices:0}}for(let i=0;i<count;i++){const a=boundaries[i],b=boundaries[i+1],slice=audio().createBuffer(src.numberOfChannels,Math.max(1,b-a),src.sampleRate);for(let ch=0;ch<src.numberOfChannels;ch++)slice.copyToChannel(src.getChannelData(ch).slice(a,b),ch);const slot=sampleSlot(slots[i],bank);samples[slot]=slice;sampleNames[slot]="TR "+String(i+1).padStart(2,"0");ranges[slot]={start:0,end:1};await assetStorage.saveProjectSample(currentProjectId,slots[i],slice,sampleNames[slot],ranges[slot],bank)}updatePadLabels();notify(count+" TRANSIENTES · PADS CREADOS");return {slices:count,transients:peaks.length}}
 
-let transportGeneration=0,playheadQueue=[],playheadFrame=0,transportPatternId=activePatternId,transportSongPosition=0,transportEndTime=0;
+let transportGeneration=0,playheadQueue=[],playheadFrame=0,transportPatternId=activePatternId,transportSongPosition=0,transportEndTime=0,transportMissedSteps=0,transportMaxLateness=0,transportLastRecoveryAt=0;
 function ensureTransportScheduler(){
  if(!playing||!ctx||ctx.state!=="running"||scheduler)return false;
  scheduler=setInterval(scheduleStep,20);return true
@@ -534,15 +534,26 @@ function beginCountIn(continuePosition){
  },20);
 }
 function transportLookaheadSeconds(beat){return Math.max(.25,Math.min(.5,beat*2))}
+function recoverTransportSchedule(now,beat){
+ let skipped=0;
+ while(nextStepTime<now-.045){
+  transportMaxLateness=Math.max(transportMaxLateness,now-nextStepTime);
+  nextStepTime+=beat;skipped++;
+  if(!advanceTransportStep()){
+   transportMissedSteps+=skipped;transportLastRecoveryAt=now;
+   return {skipped,stopped:true};
+  }
+ }
+ if(skipped){transportMissedSteps+=skipped;transportLastRecoveryAt=now}
+ return {skipped,stopped:false};
+}
 function scheduleStep(){
  if(!ctx)return;
  scheduleMetronome();
  if(!playing)return;
  const beat=60/bpm/4,now=ctx.currentTime,horizon=now+transportLookaheadSeconds(beat);
  if(transportEndTime){if(looping)transportEndTime=0;else if(now>=transportEndTime){stopTransport(true);return}else if(nextStepTime>=transportEndTime)return}
- while(nextStepTime<now-.045){
-  nextStepTime+=beat;if(!advanceTransportStep())return;
- }
+ if(recoverTransportSchedule(now,beat).stopped)return;
  while(nextStepTime<horizon){
   const scheduledStep=stepIndex,scheduledBank=activeBank,scheduledPatternId=transportPatternId,scheduledAt=Math.max(nextStepTime,now+.003),generation=transportGeneration;
   for(let n=1;n<=9;n++){const notes=pianoData[scheduledPatternId]?.[n]||[],atStep=notes.filter(note=>note.step===scheduledStep);if(atStep.length)atStep.forEach(note=>playPad(n,scheduledAt+(Math.max(0,Math.min(.999,Number(note.micro)||0))*beat),{pitch:note.pitch,velocity:note.velocity,length:note.length,bank:scheduledBank}));else if(patternData[scheduledPatternId]?.[n]?.[scheduledStep])playPad(n,scheduledAt,{bank:scheduledBank})}
@@ -553,7 +564,7 @@ function scheduleStep(){
 function startTransport(continuePosition=false,countInComplete=false,scheduledStartTime=null){
  const c=audio();if(playing)return {state:"playing"};
  if(recordArmed&&countInEnabled&&!countInComplete){beginCountIn(continuePosition);return {state:"count-in"}}
- transportGeneration++;transportEndTime=0;stopPlayheadClock();transportSongPosition=songMode&&songOrder.length?Math.max(0,Math.min(songOrder.length-1,songPosition)):Math.max(0,songOrder.indexOf(activePatternId));transportPatternId=songMode&&songOrder.length?songOrder[transportSongPosition]:activePatternId;playing=true;
+ transportGeneration++;transportEndTime=0;transportMissedSteps=0;transportMaxLateness=0;transportLastRecoveryAt=0;stopPlayheadClock();transportSongPosition=songMode&&songOrder.length?Math.max(0,Math.min(songOrder.length-1,songPosition)):Math.max(0,songOrder.indexOf(activePatternId));transportPatternId=songMode&&songOrder.length?songOrder[transportSongPosition]:activePatternId;playing=true;
  if(!continuePosition)stepIndex=loopStart;else stepIndex=Math.max(loopStart,Math.min(loopEnd,stepIndex));
  playheadStep=-1;const beat=60/bpm/4,transportAt=Number.isFinite(scheduledStartTime)?Math.max(c.currentTime+.003,scheduledStartTime):c.currentTime+.06;sequenceStartTime=transportAt-(stepIndex-loopStart)*beat;nextStepTime=transportAt;if(metronomeEnabled){const quarter=60/bpm*(4/Math.max(1,Number(timeSignature.split("/")[1])||4));nextMetronomeTime=sequenceStartTime+Math.ceil((transportAt-sequenceStartTime)/quarter)*quarter;updateMetronomeTimer()}primeTransportScheduler();transport.textContent="REPRODUCIENDO";playButton.textContent="STOP";
  if(recordArmed){recordArmed=false;recording=true;recordingStartAt=transportAt;beginRecording()}
