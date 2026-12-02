@@ -851,6 +851,23 @@ function schedulerHarness(options = {}) {
   assert.deepEqual(accepted, ["PATTERN_01", "PATTERN_02"]);
   log("RadioRoom Playlist import retains valid PATTERN_IDs and rejects unknown IDs");
 }
+// Concurrent UI and pad actions share one AudioContext resume operation.
+{
+  let resumeCalls = 0;
+  const state = {
+    ctx: { state: "suspended", resume() { resumeCalls++; return Promise.resolve().then(() => { state.ctx.state = "running"; }); } },
+    audioResumePromise: null,
+    startMeterTimer() {},
+    handleAudioContextStateChange() {},
+    handleAudioResumeFailure(error) { throw error; },
+  };
+  loadFunctions(["resumeAudioContext"], state);
+  await Promise.all([state.resumeAudioContext(), state.resumeAudioContext(), state.resumeAudioContext()]);
+  assert.equal(resumeCalls, 1);
+  assert.equal(state.ctx.state, "running");
+  log("PASS · concurrent play and pad actions deduplicate AudioContext resume");
+}
+
 // Audio diagnostics report PCM estimates separately from JavaScript heap measurements.
 {
   const state = {
@@ -862,7 +879,7 @@ function schedulerHarness(options = {}) {
       PATTERN_01: { 1: [{}, {}], 2: [{}] },
       PATTERN_02: { 1: [{}] },
     },
-    ctx: { state: "running", sampleRate: 44100, baseLatency: 0.01, outputLatency: 0.02 },
+    ctx: { state: "running", sampleRate: 44100, latencyHint: "interactive", baseLatency: 0.01, outputLatency: 0.02 },
     activeVoiceNodes: new Set([{}, {}]),
     activeVoicePad: new Map([[{}, 1], [{}, 2]]),
     playbackCursors: [{}],
@@ -891,6 +908,7 @@ function schedulerHarness(options = {}) {
   assert.equal(report.voices.activeTrackedNodes, 2);
   assert.equal(report.patterns.count, 2);
   assert.equal(report.patterns.midiNotes, 4);
+  assert.equal(report.audioContext.latencyHint, "interactive");
   assert.equal(report.audioContext.baseLatency, 0.01);
   assert.equal(report.jsHeap.usedJSHeapSize, 1000);
   assert.equal(report.knownPersistentGraphNodes, 24);
@@ -922,11 +940,14 @@ function schedulerHarness(options = {}) {
   const tunerLoopSource = extractFunction(engine, "tunerLoop");
   assert.ok(tunerLoopSource.includes("if(!tunerData||tunerData.length!==tunerAnalyser.fftSize)tunerData=new Float32Array"));
   assert.ok(tunerLoopSource.includes("getFloatTimeDomainData(tunerData)"));
+  const audioSource = extractFunction(engine, "audio");
+  assert.ok(audioSource.includes("latencyHint:\"interactive\""));
+  assert.ok(audioSource.includes("resumeAudioContext()"));
   const meterSource = extractFunction(engine, "startMeterTimer");
   assert.ok(meterSource.includes("if(!meterData||meterData.length!==analyser.fftSize)meterData=new Uint8Array"));
   assert.ok(meterSource.includes("getByteTimeDomainData(meterData)"));
   assert.ok(engine.includes("const cursorIndex=playbackCursors.indexOf(cursor);if(cursorIndex!==-1)playbackCursors.splice(cursorIndex,1)"));
-  log("PASS · scheduler, tuner, meter and sample-cursor cleanup hot-path guards");
+  log("PASS · interactive AudioContext latency preference and scheduler, tuner, meter and sample-cursor guards");
 }
 
 console.log("ZX1 AUDIO RUNTIME REGRESSION BASELINE COMPLETE · simulated clock only · no real device audio test");
