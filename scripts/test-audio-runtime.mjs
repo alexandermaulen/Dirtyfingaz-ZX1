@@ -580,6 +580,20 @@ function schedulerHarness(options = {}) {
   log("PASS · stop position is derived from AudioContext time rather than lookahead cursor");
 }
 
+// A permanently closed AudioContext is discarded so the next user gesture can build a fresh graph.
+{
+  const closed = { state: "closed" };
+  const state = { ctx: closed };
+  loadFunctions(["discardClosedAudioContext"], state);
+  assert.equal(state.discardClosedAudioContext(), true);
+  assert.equal(state.ctx, null);
+  const running = { state: "running" };
+  state.ctx = running;
+  assert.equal(state.discardClosedAudioContext(), false);
+  assert.equal(state.ctx, running);
+  log("PASS · a closed AudioContext is discarded for user-gesture recreation; a running context is preserved");
+}
+
 // A closed AudioContext during active playback stops the transport and shows a retry message.
 {
   let stopped = 0, notices = 0;
