@@ -174,6 +174,30 @@ function schedulerHarness(options = {}) {
   log("PASS · cold-start recovery counts two expired steps, resumes on the original grid and never emits a catch-up burst");
 }
 
+// Transport state exposes measurable missed-step and lateness diagnostics in milliseconds.
+{
+  const state = {
+    playing: true,
+    recording: false,
+    recordArmed: false,
+    stepIndex: 6,
+    loopStart: 0,
+    loopEnd: 15,
+    looping: true,
+    loopRecordEnabled: false,
+    transportMissedSteps: 3,
+    transportMaxLateness: 0.1875,
+    transportLastRecoveryAt: 2.5,
+  };
+  loadFunctions(["transportStateSnapshot"], state);
+  const snapshot = state.transportStateSnapshot();
+  assert.equal(snapshot.missedSteps, 3);
+  assert.equal(snapshot.maxLatenessMs, 187.5);
+  assert.equal(snapshot.lastRecoveryAt, 2.5);
+  assert.equal(snapshot.stepIndex, 6);
+  log("PASS · transport telemetry exposes missed steps and maximum lateness in milliseconds");
+}
+
 // Recovery keeps loop/song transport state deterministic across a multi-step stall.
 {
   const result = schedulerHarness({ now: 1.9, next: 0, step: 14 });
