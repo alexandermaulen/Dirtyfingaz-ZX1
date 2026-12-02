@@ -556,6 +556,7 @@ function schedulerHarness(options = {}) {
     playPad() {},
     recording: true,
     playing: true,
+    recordingStartAt: 0,
     recordMode: "MIDI",
     bpm: 120,
     ctx: { currentTime: 0.13 },
