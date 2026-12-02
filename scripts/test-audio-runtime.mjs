@@ -402,6 +402,7 @@ function schedulerHarness(options = {}) {
     songPosition: 0,
     transportSongPosition: 0,
     transportPatternId: "PATTERN_01",
+    transportGeneration: 1,
     transportEndTime: 0,
     countInTimer: null,
     transport: { textContent: "" },
