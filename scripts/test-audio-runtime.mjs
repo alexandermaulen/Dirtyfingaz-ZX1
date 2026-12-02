@@ -286,22 +286,27 @@ function schedulerHarness(options = {}) {
   log("PASS · BPM change preserves metronome phase and polling timer without an immediate click");
 }
 
-// Count-in clicks are queued against absolute AudioContext time and transport receives the scheduled start.
+// MIDI count-in schedules the transport immediately on AudioContext time after queuing four clicks.
 {
   const clicks = [];
-  let poll = null, finish = null, finishDelay = 0;
+  let poll = null, finish = null;
+  let recordings = 0;
   const state = {
     ctx: { currentTime: 0 },
     audio() { return state.ctx; },
     bpm: 120,
     recordArmed: true,
+    recording: false,
+    recordingStartAt: 0,
+    recordMode: "MIDI",
+    metronomeBeat: 0,
     countInTimer: null,
     transport: { textContent: "" },
     metronomeTick(force, at) { clicks.push(at); },
     setInterval(fn) { poll = fn; return 7; },
     clearInterval() {},
-    setTimeout(fn, delay) { finish = fn; finishDelay = delay; return 8; },
-    beginRecording() {},
+    setTimeout(fn) { finish = fn; return 8; },
+    beginRecording() { recordings++; },
     startTransport(...args) { state.started = args; },
   };
   loadFunctions(["beginCountIn"], state);
@@ -311,11 +316,51 @@ function schedulerHarness(options = {}) {
     poll();
   }
   assert.deepEqual(clicks, [0.06, 0.56, 1.06, 1.56]);
+  assert.deepEqual(state.started, [false, true, 2.06]);
+  assert.equal(state.recording, true);
+  assert.equal(state.recordingStartAt, 2.06);
+  assert.equal(state.countInTimer, null);
+  assert.equal(finish, null, "MIDI transport start must not wait for a wall-clock timeout");
+  assert.equal(recordings, 1);
+  log("PASS · MIDI count-in primes transport at its scheduled AudioContext start without a wall-clock handoff");
+}
+
+// Audio count-in starts the transport on its audio timeline and defers MediaRecorder until the scheduled start.
+{
+  let poll = null, finish = null, finishDelay = 0, recordings = 0;
+  const state = {
+    ctx: { currentTime: 0 },
+    audio() { return state.ctx; },
+    bpm: 120,
+    recordArmed: true,
+    recording: false,
+    recordingStartAt: 0,
+    recordMode: "AUDIO",
+    metronomeBeat: 0,
+    countInTimer: null,
+    transport: { textContent: "" },
+    metronomeTick() {},
+    setInterval(fn) { poll = fn; return 7; },
+    clearInterval() {},
+    setTimeout(fn, delay) { finish = fn; finishDelay = delay; return 8; },
+    beginRecording() { recordings++; },
+    startTransport(...args) { state.started = args; state.playing = true; },
+  };
+  loadFunctions(["beginCountIn"], state);
+  state.beginCountIn(false);
+  for (const now of [0, 0.45, 0.95, 1.45]) {
+    state.ctx.currentTime = now;
+    poll();
+  }
+  assert.deepEqual(state.started, [false, true, 2.06]);
+  assert.equal(state.recording, false);
   assert.ok(finishDelay > 0);
   state.ctx.currentTime = 2.06;
   finish();
-  assert.deepEqual(state.started, [false, true, 2.06]);
-  log("PASS · count-in queues four clicks on absolute audio times and hands transport its scheduled start");
+  assert.equal(state.recording, true);
+  assert.equal(state.recordingStartAt, 2.06);
+  assert.equal(recordings, 1);
+  log("PASS · AUDIO count-in starts transport on AudioContext time and delays MediaRecorder to its start point");
 }
 
 // AudioContext suspension pauses the scheduler and preserves pending visual events; resume restarts once.
