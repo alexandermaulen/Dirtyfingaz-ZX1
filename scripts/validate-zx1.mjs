@@ -688,3 +688,8 @@ if (errors.length) {
 } else {
   console.log("ZX1 survey contracts OK:", registry.utilitySystem.groups.length, "UTILITY groups");
 }
+
+/* AGENT-A01 · opaque interaction and eight-direction resize contract */
+const agentCss = read("zp-agent.css");
+check(agentCss.includes("#zp-agent-window,#zp-agent-window.engaged") && agentCss.includes("opacity:1!important") && agentCss.includes("#zp-agent-window.idle-resting"), "AGENT-A01: agent window must remain fully opaque in every interaction/idle state");
+check(agent.includes("const resizeDirections=[\"n\",\"s\",\"e\",\"w\",\"ne\",\"nw\",\"se\",\"sw\"]") && agent.includes("zx1.agent.geometry.v1") && agent.includes("function restoreAgentGeometry()"), "AGENT-A01: agent window must resize from all edges/corners and persist geometry locally");
