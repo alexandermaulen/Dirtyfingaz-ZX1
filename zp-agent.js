@@ -1,6 +1,7 @@
 /* DIRTYFINGAZ ZX1 · local contextual agent v0.1 · allowlisted actions only */
 (()=>{
  "use strict";
+ const AUTO_CLOSE_MS=20000;
  if(window.__zpAgentLoaded)return;window.__zpAgentLoaded=true;
  const $=(s,r=document)=>r.querySelector(s);
  const root=document.createElement("section");root.id="zp-agent-window";root.setAttribute("aria-label","Agente contextual DIRTYFINGAZ");root.hidden=true;
