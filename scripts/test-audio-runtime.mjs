@@ -190,7 +190,7 @@ function schedulerHarness(options = {}) {
     playheadFrame: 0,
     requestAnimationFrame(fn) { raf = fn; return 12; },
   };
-  loadFunctions(["queuePlayhead"], state);
+  loadFunctions(["updatePlayheadFromAudioClock", "queuePlayhead"], state);
   state.queuePlayhead(3, "A", "PATTERN_02", 1.0);
   assert.deepEqual(state.playheadQueue.map(item => item.step), [1, 2, 3]);
   assert.equal(state.playheadQueue[0].at, 0.3);
