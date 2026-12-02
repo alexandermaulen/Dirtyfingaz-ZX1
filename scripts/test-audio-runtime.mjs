@@ -70,6 +70,7 @@ function schedulerHarness(options = {}) {
     stepIndex: options.step || 0,
     nextStepTime: options.next || 0,
     transportGeneration: 1,
+    transportEndTime: 0,
     scheduler: null,
     setInterval(fn, ms) { assert.equal(ms, 20); return 51; },
     playheadQueue: [],
@@ -350,6 +351,85 @@ function schedulerHarness(options = {}) {
   assert.equal(rafStarts, 1, "resume restarts one visual clock for pending events");
   assert.equal(state.scheduler, 41);
   log("PASS · AudioContext suspension pauses transport polling; resume restarts scheduler once and preserves playhead timeline");
+}
+
+// Stop reconciles the next step from AudioContext time, not the scheduler's future cursor.
+{
+  const state = {
+    ctx: { currentTime: 0.2 },
+    playheadQueue: [
+      { step: 3, bank: "A", patternId: "PATTERN_01", at: 0.1 },
+      { step: 4, bank: "A", patternId: "PATTERN_01", at: 0.3 },
+    ],
+    playheadStep: 2,
+    activePatternId: "PATTERN_01",
+    stepIndex: 6,
+    loopStart: 0,
+    loopEnd: 15,
+    looping: true,
+    songMode: false,
+    songOrder: ["PATTERN_01"],
+    songPosition: 0,
+    transportSongPosition: 0,
+    transportPatternId: "PATTERN_01",
+    publishPianoState() {},
+  };
+  loadFunctions(["reconcileTransportPosition"], state);
+  assert.equal(state.reconcileTransportPosition(), 4);
+  assert.equal(state.stepIndex, 4, "the next step is after the latest event actually due");
+  log("PASS · stop position is derived from AudioContext time rather than lookahead cursor");
+}
+
+// Stopping on a Song Mode loop boundary continues from the next pattern, not a scheduled future pattern.
+{
+  const state = {
+    ctx: { currentTime: 1.9 },
+    playheadQueue: [
+      { step: 15, bank: "A", patternId: "PATTERN_01", at: 1.8 },
+      { step: 0, bank: "A", patternId: "PATTERN_02", at: 2.0 },
+    ],
+    playheadStep: 14,
+    activePatternId: "PATTERN_01",
+    stepIndex: 2,
+    loopStart: 0,
+    loopEnd: 15,
+    looping: true,
+    songMode: true,
+    songOrder: ["PATTERN_01", "PATTERN_02"],
+    songPosition: 0,
+    transportSongPosition: 1,
+    transportPatternId: "PATTERN_02",
+    publishPianoState() {},
+  };
+  loadFunctions(["reconcileTransportPosition"], state);
+  state.reconcileTransportPosition();
+  assert.equal(state.stepIndex, 0);
+  assert.equal(state.activePatternId, "PATTERN_02");
+  assert.equal(state.songPosition, 1);
+  assert.equal(state.transportPatternId, "PATTERN_02");
+  log("PASS · Song Mode stop at loop boundary resumes from the next audible pattern");
+}
+
+// A non-looping transport keeps its final step scheduled until its AudioContext end time.
+{
+  const result = schedulerHarness({ step: 15, next: 0 });
+  const state = result.state;
+  state.looping = false;
+  let stops = 0;
+  state.stopTransport = reset => { stops++; state.playing = false; if (reset) state.stepIndex = state.loopStart; };
+  state.scheduleStep();
+  assert.deepEqual(result.scheduled.map(item => item.step), [15]);
+  assert.equal(state.playing, true);
+  assert.equal(state.transportEndTime, 0.125);
+  state.ctx.currentTime = 0.124;
+  state.scheduleStep();
+  assert.equal(stops, 0);
+  state.ctx.currentTime = 0.125;
+  state.scheduleStep();
+  assert.equal(stops, 1);
+  assert.equal(state.playing, false);
+  assert.equal(state.stepIndex, state.loopStart);
+  log("PASS · non-looping transport stops after the last scheduled step reaches audio time");
 }
 
 // RadioRoom Playlist import must retain existing PATTERN_IDs, not only BANK IDs.
