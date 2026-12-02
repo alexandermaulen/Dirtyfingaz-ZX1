@@ -802,7 +802,7 @@ window.__zpHaptic=window.__zpHaptic||function(kind='selection',duration=4){
 [['VOLUME','<span>MIN</span><span>MAX</span>'],['CTRL 1','ATTACK'],['CTRL 2','DECAY'],['CTRL 3','RELEASE']].forEach(([n,s])=>{
  const k=mk('div','k','<label>'+n+'</label>'),kb=mk('div','knob','<i></i>');k.append(kb,mk('div','sub',s));$('#kn').append(k);bindKnob(kb)});
 function bindKnob(el,inf){let a=0,y0=0,a0=0,on=0,lx=0,ly=0,lastPulse=0,lastHaptic=0,limitSide=0;const set=v=>{const previous=a,next=inf?v:Math.max(-135,Math.min(135,v));a=next;el.style.setProperty('--r',a+'deg');if(Math.abs(next-previous)>.001){const now=performance.now();if(!inf&&(next===-135||next===135)){const side=next<0?-1:1;if(limitSide!==side){window.__zpHaptic('limit',9);limitSide=side}}else{limitSide=0;if(now-lastHaptic>=24){window.__zpHaptic('selection',4);lastHaptic=now}}}};const pulse=()=>{if(!el.dataset.rotor)return;const now=performance.now();if(now-lastPulse<90)return;lastPulse=now;document.querySelectorAll('.scr .v1,.scr .v2,.scr .l1,.scr .l2').forEach(node=>{node.classList.remove('zp-value-tick');void node.offsetWidth;node.classList.add('zp-value-tick')})};
- el.addEventListener('pointerdown',e=>{on=1;y0=e.clientY;lx=e.clientX;ly=e.clientY;a0=a;el.setPointerCapture(e.pointerId);window.__zpHaptic('press',6)});
+ el.addEventListener('pointerdown',e=>{on=1;y0=e.clientY;lx=e.clientX;ly=e.clientY;a0=a;el.setPointerCapture(e.pointerId);if(!el.classList.contains('rx'))window.__zpHaptic('press',6)});
  el.addEventListener('pointermove',e=>{if(!on)return;if(inf){set(a+((e.clientX-lx)-(e.clientY-ly))*1.8);lx=e.clientX;ly=e.clientY}else set(a0+(y0-e.clientY)*2.2);pulse()});
  const up=()=>on=0;el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
 /* botones */
