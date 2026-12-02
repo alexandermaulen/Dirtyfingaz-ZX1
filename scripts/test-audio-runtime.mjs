@@ -123,6 +123,9 @@ function schedulerHarness(options = {}) {
   const state = result.state;
   state.loopEnd = 1;
   state.looping = true;
+  state.recording = false;
+  state.loopRecordEnabled = false;
+  state.stopRecordingOnly = () => {};
   state.songMode = true;
   state.songOrder = ["PATTERN_01", "PATTERN_02"];
   state.songPosition = 0;
