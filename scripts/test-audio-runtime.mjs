@@ -552,6 +552,29 @@ function schedulerHarness(options = {}) {
   log("PASS · stop position is derived from AudioContext time rather than lookahead cursor");
 }
 
+// A closed AudioContext during active playback stops the transport and shows a retry message.
+{
+  let stopped = 0, notices = 0;
+  const state = {
+    playing: true,
+    recordArmed: false,
+    ctx: { state: "closed", currentTime: 1 },
+    scheduler: 19,
+    playheadFrame: 0,
+    metronomeEnabled: false,
+    clearInterval() {},
+    cancelAnimationFrame() {},
+    stopTransport() { stopped++; state.playing = false; },
+    notify(message) { assert.ok(message.includes("AUDIO CONTEXT CERRADO") && message.includes("PLAY")); notices++; },
+  };
+  loadFunctions(["handleAudioContextStateChange"], state);
+  state.handleAudioContextStateChange();
+  assert.equal(stopped, 1);
+  assert.equal(notices, 1);
+  assert.equal(state.scheduler, null);
+  log("PASS · closed AudioContext stops active playback and presents a retry action");
+}
+
 // A closed AudioContext cancels an armed count-in without leaving REC or its timer active.
 {
   let notices = 0, cleared = 0, removed = 0;
