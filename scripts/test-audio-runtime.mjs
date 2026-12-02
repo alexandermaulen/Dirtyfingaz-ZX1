@@ -231,7 +231,7 @@ function schedulerHarness(options = {}) {
     ctx: { currentTime: 1, state: "running" },
     bpm: 120,
   };
-  loadFunctions(["transportStateSnapshot"], state);
+  loadFunctions(["transportLookaheadSeconds", "transportStateSnapshot"], state);
   const snapshot = state.transportStateSnapshot();
   assert.equal(snapshot.missedSteps, 3);
   assert.equal(snapshot.maxLatenessMs, 187.5);
