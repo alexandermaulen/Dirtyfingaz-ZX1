@@ -565,7 +565,24 @@ function toggleRecord(){
  publishRadioState();return {armed:recordArmed,recording}
 }
 function releaseAllNotes(){const count=activeVoiceNodes.size;for(const node of [...activeVoiceNodes]){try{node.stop()}catch(error){}activeVoiceNodes.delete(node);activeVoicePad.delete(node)}return {released:count}}
-function hitPad(n){audio();setActivePad(n);playPad(n);if(recording&&playing&&recordMode==="MIDI"){const beat=60/bpm/4,span=loopEnd-loopStart+1,elapsed=Math.round((ctx.currentTime-sequenceStartTime)/beat),step=loopStart+(((elapsed%span)+span)%span);currentPattern(n)[step]=true;refreshSteps();publishRadioState()}}
+function recordedPadStep(rawElapsed){
+ const divisions={"1/4":4,"1/8":2,"1/16":1},quantum=quantizeEnabled?(divisions[quantizeDivision]||1):1;
+ return Math.max(0,Math.round(Math.max(0,Number(rawElapsed)||0)/quantum)*quantum)
+}
+function audiblePatternAtCurrentTime(){
+ let patternId=activePatternId;
+ if(ctx)for(const event of playheadQueue)if(event.at<=ctx.currentTime+.001)patternId=event.patternId;
+ return patternId
+}
+function hitPad(n){
+ audio();setActivePad(n);playPad(n);
+ if(recording&&playing&&recordMode==="MIDI"){
+  const beat=60/bpm/4,span=loopEnd-loopStart+1,elapsed=(ctx.currentTime-sequenceStartTime)/beat,step=loopStart+(((recordedPadStep(elapsed)%span)+span)%span),patternId=audiblePatternAtCurrentTime();
+  if(patternId!==activePatternId){activePatternId=patternId;if(songMode){const position=songOrder.indexOf(patternId);if(position>=0)songPosition=position}publishPianoState()}
+  if(patternData[patternId]?.[n])patternData[patternId][n][step]=true;
+  refreshSteps();publishRadioState()
+ }
+}
 function projectSnapshot(){return {version:13,bpm,masterLevel,activePad,activeBank,activePatternId,patterns:patternData,pianoNotes:pianoData,patternMeta,songOrder:songOrder.slice(),keyRoot,scaleName,quantizeEnabled,quantizeDivision,metronomeAccent,timeSignature,recordMode,countInEnabled,overdubEnabled,loopStart,loopEnd,loopRecordEnabled,bpmSyncEnabled,padLevels,padPitch,padFilter,padPan,padTime,padChoke,padRouting,padFx,sampleEditMode,envelopes,envelopeMode,muted,soloed,fxState,fxParams,fxBypass,fxScope,fxChain:fxChain.slice(),fxAmount,looping,songMode}}
 const HISTORY_MODULE_FIELDS={
   PROJECT:["bpm","masterLevel","activePad","activeBank","activePatternId","patterns","pianoNotes","patternMeta","songOrder","keyRoot","scaleName","quantizeEnabled","quantizeDivision","metronomeAccent","timeSignature","recordMode","countInEnabled","overdubEnabled","loopStart","loopEnd","loopRecordEnabled","bpmSyncEnabled","padLevels","padPitch","padFilter","padPan","padTime","padChoke","padRouting","padFx","sampleEditMode","envelopes","envelopeMode","muted","soloed","fxState","fxParams","fxBypass","fxScope","fxChain","fxAmount","looping","songMode"],
