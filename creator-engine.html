@@ -443,7 +443,7 @@ function beginCountIn(continuePosition){
   const now=ctx.currentTime;
   while(scheduledBeat<4&&startAt+scheduledBeat*interval<now+.12){
    transport.textContent="COUNT IN · "+(scheduledBeat+1)+"/4";
-   metronomeTick(true,startAt+scheduledBeat*interval);scheduledBeat++;
+   const clickAt=startAt+scheduledBeat*interval;if(clickAt>now+.003)metronomeTick(true,clickAt);scheduledBeat++;
   }
   if(scheduledBeat===4){
    clearInterval(countInTimer);
