@@ -102,3 +102,16 @@
 #zp-agent-voice:disabled{opacity:.4}
 #zp-agent-status{font:9px/1.2 ui-monospace,monospace}
 @media(max-width:500px){#zp-agent-window{right:8px!important;bottom:58px!important;width:min(300px,calc(100vw - 16px))!important;height:min(410px,64dvh)!important}}
+
+/* ZX1 AGENT FIX · opaque by default + resize from all eight directions */
+#zp-agent-window,#zp-agent-window.engaged,#zp-agent-window:focus-within,#zp-agent-window.maximized,#zp-agent-window.minimized,#zp-agent-window.idle-resting,#zp-agent-window.idle-fade,#zp-agent-window.idle-curtain{opacity:1!important;filter:none!important;pointer-events:auto!important;}
+#zp-agent-window{transition:none!important;}
+#zp-agent-window .zp-agent-resize-handle{position:absolute;z-index:8;display:block;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;opacity:0;touch-action:none!important;user-select:none;-webkit-user-select:none;}
+#zp-agent-window .zp-agent-resize-handle:focus-visible{opacity:1;outline:1px solid #c5ff45;}
+#zp-agent-window .zp-agent-resize-handle[data-resize="n"],#zp-agent-window .zp-agent-resize-handle[data-resize="s"]{left:14px;right:14px;height:12px;cursor:ns-resize;}
+#zp-agent-window .zp-agent-resize-handle[data-resize="n"]{top:0}#zp-agent-window .zp-agent-resize-handle[data-resize="s"]{bottom:0}
+#zp-agent-window .zp-agent-resize-handle[data-resize="e"],#zp-agent-window .zp-agent-resize-handle[data-resize="w"]{top:14px;bottom:14px;width:12px;cursor:ew-resize;}
+#zp-agent-window .zp-agent-resize-handle[data-resize="e"]{right:0}#zp-agent-window .zp-agent-resize-handle[data-resize="w"]{left:0}
+#zp-agent-window .zp-agent-resize-handle[data-resize="ne"],#zp-agent-window .zp-agent-resize-handle[data-resize="nw"],#zp-agent-window .zp-agent-resize-handle[data-resize="se"],#zp-agent-window .zp-agent-resize-handle[data-resize="sw"]{width:20px;height:20px;cursor:nwse-resize;}
+#zp-agent-window .zp-agent-resize-handle[data-resize="ne"]{right:0;top:0;cursor:nesw-resize}#zp-agent-window .zp-agent-resize-handle[data-resize="nw"]{left:0;top:0;cursor:nwse-resize}#zp-agent-window .zp-agent-resize-handle[data-resize="se"]{right:0;bottom:0;cursor:nwse-resize}#zp-agent-window .zp-agent-resize-handle[data-resize="sw"]{left:0;bottom:0;cursor:nesw-resize}
+#zp-agent-window.minimized .zp-agent-resize-handle,#zp-agent-window.maximized .zp-agent-resize-handle{display:none!important;}
