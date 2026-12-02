@@ -432,6 +432,9 @@ function handleAudioResumeFailure(error){
  console.warn("AudioContext resume:",error);
  if(playing){stopTransport(false);notify("AUDIO BLOQUEADO · VUELVE A PULSAR PLAY")}
 }
+function transportStateSnapshot(){
+ return {playing,recording,recordArmed,stepIndex,loopStart,loopEnd,looping,loopRecordEnabled,missedSteps:transportMissedSteps,maxLatenessMs:Math.round(transportMaxLateness*100000)/100,lastRecoveryAt:transportLastRecoveryAt}
+}
 function reconcileTransportPosition(){
  if(!ctx)return stepIndex;
  let current=null;
@@ -889,7 +892,7 @@ runtime.register("creator.pad.trigger",p=>{hitPad(p.padId);publishRadioState();r
 runtime.register("creator.transport.toggle",()=>togglePlay());
 runtime.register("creator.transport.continue",()=>startTransport(true));
 runtime.register("creator.transport.reset",()=>stopTransport(true));
-runtime.register("creator.transport.state",()=>({playing,recording,recordArmed,stepIndex,loopStart,loopEnd,looping,loopRecordEnabled}));
+runtime.register("creator.transport.state",()=>transportStateSnapshot());
 runtime.register("creator.transport.stop",()=>stopTransport());
 runtime.register("creator.record.toggle",()=>toggleRecord());
 runtime.register("creator.record.stop",()=>stopRecordingOnly());
