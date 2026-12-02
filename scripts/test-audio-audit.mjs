@@ -88,7 +88,7 @@ if (sampleEnded.includes("src.disconnect()") && !sampleEnded.includes("panner.di
 
 const metronome = sliceBetween("function updateMetronomeTimer()", "function setBpm(");
 if (metronome.includes("setInterval(scheduleMetronome,20)")) {
-  knownGaps.push("metronome has a separate 20ms polling loop; transport/count-in queue integration and browser drift measurement remain pending");
+  knownGaps.push("metronome shares the transport AudioContext scheduler during playback; standalone/count-in polling remains timer-driven and browser drift measurement is pending");
 }
 if (engine.includes("scheduler=setInterval(scheduleStep,20)")) {
   knownGaps.push("sequencer scheduler polls every 20ms; timing drift needs browser runtime measurement");
