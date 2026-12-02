@@ -443,11 +443,12 @@ function schedulerHarness(options = {}) {
   log("PASS · MIDI count-in primes transport at its scheduled AudioContext start without a wall-clock handoff");
 }
 
-// Audio count-in starts the transport on its audio timeline and defers MediaRecorder until the scheduled start.
+// AUDIO count-in waits for the AudioContext clock, including across suspension, before MediaRecorder starts.
 {
-  let poll = null, finish = null, finishDelay = 0, recordings = 0;
+  let poll = null, audioPoll = null, recordings = 0;
+  const cleared = [];
   const state = {
-    ctx: { currentTime: 0 },
+    ctx: { currentTime: 0, state: "running" },
     audio() { return state.ctx; },
     bpm: 120,
     recordArmed: true,
@@ -458,13 +459,12 @@ function schedulerHarness(options = {}) {
     countInTimer: null,
     transport: { textContent: "" },
     metronomeTick() {},
-    setInterval(fn) { poll = fn; return 7; },
-    clearInterval() {},
-    setTimeout(fn, delay) { finish = fn; finishDelay = delay; return 8; },
+    setInterval(fn, ms) { assert.equal(ms, 20); if (!poll) { poll = fn; return 7; } audioPoll = fn; return 8; },
+    clearInterval(id) { cleared.push(id); },
     beginRecording() { recordings++; },
     startTransport(...args) { state.started = args; state.playing = true; },
   };
-  loadFunctions(["beginCountIn"], state);
+  loadFunctions(["scheduleAudioRecordingStart", "beginCountIn"], state);
   state.beginCountIn(false);
   for (const now of [0, 0.45, 0.95, 1.45]) {
     state.ctx.currentTime = now;
@@ -472,13 +472,22 @@ function schedulerHarness(options = {}) {
   }
   assert.deepEqual(state.started, [false, true, 2.06]);
   assert.equal(state.recording, false);
-  assert.ok(finishDelay > 0);
+  state.ctx.state = "suspended";
+  state.ctx.currentTime = 1.5;
+  audioPoll();
+  assert.equal(recordings, 0, "capture must not start while AudioContext is suspended");
+  state.ctx.state = "running";
+  state.ctx.currentTime = 2.0;
+  audioPoll();
+  assert.equal(recordings, 0, "capture must wait for the scheduled audio-clock boundary");
   state.ctx.currentTime = 2.06;
-  finish();
+  audioPoll();
   assert.equal(state.recording, true);
   assert.equal(state.recordingStartAt, 2.06);
   assert.equal(recordings, 1);
-  log("PASS · AUDIO count-in starts transport on AudioContext time and delays MediaRecorder to its start point");
+  assert.ok(cleared.includes(7));
+  assert.ok(cleared.includes(8));
+  log("PASS · AUDIO count-in starts MediaRecorder only when the running AudioContext reaches its scheduled start");
 }
 
 // AudioContext suspension pauses the scheduler and preserves pending visual events; resume restarts once.
@@ -543,26 +552,34 @@ function schedulerHarness(options = {}) {
   log("PASS · stop position is derived from AudioContext time rather than lookahead cursor");
 }
 
-// A closed AudioContext stops the transport and presents a recoverable message.
+// A closed AudioContext cancels an armed count-in without leaving REC or its timer active.
 {
-  let stopped = 0, notices = 0;
+  let notices = 0, cleared = 0, removed = 0;
   const state = {
-    playing: true,
+    playing: false,
+    recordArmed: true,
+    countInTimer: 17,
     ctx: { state: "closed", currentTime: 1 },
     scheduler: 19,
     playheadFrame: 0,
     metronomeEnabled: false,
-    clearInterval() {},
+    recordButton: { classList: { remove() { removed++; } } },
+    transport: { textContent: "" },
+    clearInterval(id) { if (id === 17) cleared++; },
     cancelAnimationFrame() {},
-    stopTransport() { stopped++; state.playing = false; },
-    notify(message) { assert.ok(message.includes("AUDIO CONTEXT CERRADO")); notices++; },
+    stopTransport() { throw new Error("must not stop a transport that never started"); },
+    notify(message) { assert.ok(message.includes("AUDIO CONTEXT CERRADO") && message.includes("REC")); notices++; },
   };
   loadFunctions(["handleAudioContextStateChange"], state);
   state.handleAudioContextStateChange();
-  assert.equal(stopped, 1);
   assert.equal(notices, 1);
+  assert.equal(cleared, 1);
+  assert.equal(removed, 1);
+  assert.equal(state.countInTimer, null);
+  assert.equal(state.recordArmed, false);
+  assert.equal(state.transport.textContent, "DETENIDO");
   assert.equal(state.scheduler, null);
-  log("PASS · closed AudioContext stops transport and exposes a retry message");
+  log("PASS · closed AudioContext cancels armed count-in and resets its REC indicator");
 }
 
 // A rejected AudioContext.resume() cannot leave the UI in a false playing state.
