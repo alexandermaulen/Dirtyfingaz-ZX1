@@ -127,6 +127,12 @@ check(gui.includes("utilityGroupDefinitions") && gui.includes("utility-search-hi
 check(gui.includes("FAVORITES ONLY"), "UTILITY favorites filter missing");
 check(gui.includes("pianoMode=false") && gui.includes("buildPiano();setPianoMode(false);"),
   "PATTERN EDIT must start closed with the step sequencer visible");
+const patternEditOpenStart=gui.indexOf("const setPatternEditOpen=open=>");
+const patternEditOpenEnd=gui.indexOf("const wavEditShortcut",patternEditOpenStart);
+const patternEditOpenBlock=patternEditOpenStart>=0&&patternEditOpenEnd>patternEditOpenStart?gui.slice(patternEditOpenStart,patternEditOpenEnd):"";
+check(patternEditOpenBlock.includes("setPianoMode(false)") &&
+  !patternEditOpenBlock.includes("setPianoMode(active)"),
+  "PATTERN EDIT must open the visible 9x16 step grid by default; Piano Roll is opt-in");
 check(gui.includes("const setPatternEditOpen=open=>") &&
   gui.includes("patternButton?.addEventListener('click',event=>{") &&
   gui.includes("event.preventDefault();") && gui.includes("event.stopPropagation();") &&
