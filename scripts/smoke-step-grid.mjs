@@ -46,13 +46,24 @@ try {
     hasTouch: true
   });
   const pageErrors = [];
+  const consoleErrors = [];
   page.on("pageerror", error => pageErrors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
 
-  await page.goto(`http://127.0.0.1:${address.port}/creator-zx1.html`, { waitUntil: "networkidle" });
+  await page.goto(`http://127.0.0.1:${address.port}/creator-zx1.html`, { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(1200);
   const cells = page.locator("#gr .c");
-  await cells.first().waitFor({ state: "attached" });
   const count = await cells.count();
-  if (count !== 144) throw new Error(`Expected 144 step cells, found ${count}`);
+  if (count !== 144) {
+    const diagnostic = await page.evaluate(() => ({
+      title: document.title,
+      url: location.href,
+      gridFound: !!document.querySelector("#gr"),
+      gridHtml: document.querySelector("#gr")?.innerHTML.slice(0, 700) || null,
+      scriptCount: document.scripts.length
+    }));
+    throw new Error(`Expected 144 step cells, found ${count}. Browser diagnostic: ${JSON.stringify({ diagnostic, pageErrors, consoleErrors })}`);
+  }
 
   const patternButton = page.locator("#rows .b").filter({ hasText: /PATTERN\\s*EDIT/i }).first();
   await patternButton.waitFor({ state: "visible" });
