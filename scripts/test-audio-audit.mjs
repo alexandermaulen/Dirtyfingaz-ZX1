@@ -117,8 +117,14 @@ if (!stepScheduler.includes("transportLookaheadSeconds(beat)")) {
   knownGaps.push("sequencer scheduler is missing adaptive AudioContext lookahead");
 }
 const countIn = sliceBetween("function beginCountIn(", "function scheduleStep(");
-if (countIn.includes("setTimeout(")) {
-  knownGaps.push("count-in completion still uses a wall-clock timeout; suspension/long-stall continuity needs browser verification");
+if (countIn.includes('recordMode==="MIDI"') && countIn.includes("startTransport(continuePosition,true,transportAt)")) {
+  console.log("PASS audio count-in: MIDI transport is started against its scheduled AudioContext time");
+}
+if (countIn.includes('recordMode==="AUDIO"') && countIn.includes("setTimeout(")) {
+  knownGaps.push("Audio MediaRecorder start after count-in still uses a wall-clock timeout; actual capture alignment needs browser/device verification");
+}
+if (countIn.includes("setInterval(")) {
+  knownGaps.push("count-in beat polling still uses a 20ms wall-clock interval to queue AudioContext clicks; long-stall behavior needs browser measurement");
 }
 const padRecord = sliceBetween("function hitPad(", "function projectSnapshot(");
 const padRecordQuantize = sliceBetween("function recordedPadStep(", "function audiblePatternAtCurrentTime(");
