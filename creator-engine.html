@@ -416,7 +416,13 @@ function handleAudioContextStateChange(){
   if(scheduler)clearInterval(scheduler);scheduler=null;
   if(playheadFrame)cancelAnimationFrame(playheadFrame);playheadFrame=0;
   if(metronomeEnabled)updateMetronomeTimer();
-  if(ctx.state==="closed"&&playing){stopTransport(false);notify("AUDIO CONTEXT CERRADO · VUELVE A PULSAR PLAY")}
+  if(ctx.state==="closed"){
+   const wasPlaying=playing,wasArmed=recordArmed;
+   if(wasPlaying)stopTransport(false);
+   else if(countInTimer){clearInterval(countInTimer);countInTimer=null}
+   if(wasArmed){recordArmed=false;recordButton.classList.remove("on");transport.textContent="DETENIDO"}
+   if(wasPlaying||wasArmed)notify("AUDIO CONTEXT CERRADO · VUELVE A PULSAR "+(wasArmed?"REC":"PLAY"))
+  }
   return
  }
  if(playing)ensureTransportScheduler();
@@ -509,12 +515,23 @@ function beginRecording(){
  if(recordMode==="AUDIO"){startAudioRecording().catch(error=>{console.error(error);recording=false;recordArmed=false;recordButton.classList.remove("on");notify("AUDIO REC ERROR · "+(error.message||""))})}
  else notify(overdubEnabled?"MIDI OVERDUB · REC":"MIDI REC · REC");
 }
+function scheduleAudioRecordingStart(transportAt){
+ if(countInTimer)clearInterval(countInTimer);
+ countInTimer=setInterval(()=>{
+  if(!playing){clearInterval(countInTimer);countInTimer=null;return}
+  if(!ctx||ctx.state!=="running"||ctx.currentTime+.003<transportAt)return;
+  clearInterval(countInTimer);countInTimer=null;
+  recording=true;recordingStartAt=transportAt;beginRecording();
+ },20);
+ return countInTimer
+}
 function beginCountIn(continuePosition){
  if(countInTimer)return;
  const c=audio(),interval=60/bpm,startAt=c.currentTime+.06;let scheduledBeat=0;
  metronomeBeat=0;transport.textContent="COUNT IN · 1/4";
  countInTimer=setInterval(()=>{
   if(!recordArmed){clearInterval(countInTimer);countInTimer=null;transport.textContent="DETENIDO";return}
+  if(!ctx||ctx.state!=="running")return;
   const now=ctx.currentTime;
   while(scheduledBeat<4&&startAt+scheduledBeat*interval<now+.25){
    transport.textContent="COUNT IN · "+(scheduledBeat+1)+"/4";
@@ -528,10 +545,7 @@ function beginCountIn(continuePosition){
     startTransport(continuePosition,true,transportAt);
    }else{
     startTransport(continuePosition,true,transportAt);
-    countInTimer=setTimeout(()=>{
-     countInTimer=null;if(!playing)return;
-     recording=true;recordingStartAt=transportAt;beginRecording();
-    },Math.max(0,(transportAt-ctx.currentTime)*1000));
+    scheduleAudioRecordingStart(transportAt);
    }
   }
  },20);
