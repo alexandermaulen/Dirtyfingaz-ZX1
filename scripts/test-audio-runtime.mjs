@@ -75,6 +75,10 @@ function schedulerHarness(options = {}) {
     transportMaxLateness: 0,
     transportLastRecoveryAt: 0,
     scheduler: null,
+    schedulerLastPollAt: 0,
+    schedulerMaxPollGapMs: 0,
+    schedulerPollTicks: 0,
+    performance: { now: () => 0 },
     setInterval(fn, ms) { assert.equal(ms, 20); return 51; },
     playheadQueue: [],
     songMode: false,
@@ -115,14 +119,18 @@ function schedulerHarness(options = {}) {
   log("production scheduler plays a normal 16-step pattern in order");
 }
 
-// Adaptive lookahead schedules at least 250 ms ahead and caps at 500 ms.
+// Adaptive lookahead starts at 250–500 ms and expands only after measured scheduler stalls.
 {
   const state = {};
   loadFunctions(["transportLookaheadSeconds"], state);
   assert.equal(state.transportLookaheadSeconds(60 / 120 / 4), 0.25);
   assert.equal(state.transportLookaheadSeconds(60 / 240 / 4), 0.25);
   assert.equal(state.transportLookaheadSeconds(60 / 40 / 4), 0.5);
-  log("PASS · adaptive scheduler lookahead is 250–500 ms across 40–240 BPM");
+  state.schedulerMaxPollGapMs = 200;
+  assert.equal(state.transportLookaheadSeconds(60 / 120 / 4), 0.42);
+  state.schedulerMaxPollGapMs = 1000;
+  assert.equal(state.transportLookaheadSeconds(60 / 120 / 4), 0.5);
+  log("PASS · adaptive lookahead expands after measured scheduler stalls and remains bounded");
 }
 
 // Production start primes the AudioContext lookahead synchronously before the polling timer.
@@ -141,6 +149,21 @@ function schedulerHarness(options = {}) {
     assert.ok(Math.abs(item.at - expected[index]) <= 0.003);
   });
   log("PASS · transport start primes two musical steps before polling; 200 ms startup stall preserves phase");
+}
+
+// Real scheduler polling gaps are measured and immediately feed the adaptive lookahead.
+{
+  const result = schedulerHarness();
+  const state = result.state;
+  const times = [1000, 1200];
+  state.performance.now = () => times.shift();
+  state.scheduler = 51;
+  state.scheduleStep();
+  state.scheduleStep();
+  assert.equal(state.schedulerPollTicks, 2);
+  assert.equal(state.schedulerMaxPollGapMs, 200);
+  assert.equal(state.transportLookaheadSeconds(60 / 120 / 4), 0.42);
+  log("PASS · scheduler measures a 200 ms main-thread gap and extends lookahead to 420 ms");
 }
 
 // A 200 ms main-thread stall after the lookahead is primed must not lose queued musical steps.
@@ -203,6 +226,10 @@ function schedulerHarness(options = {}) {
     transportMissedSteps: 3,
     transportMaxLateness: 0.1875,
     transportLastRecoveryAt: 2.5,
+    schedulerPollTicks: 120,
+    schedulerMaxPollGapMs: 180,
+    ctx: { currentTime: 1, state: "running" },
+    bpm: 120,
   };
   loadFunctions(["transportStateSnapshot"], state);
   const snapshot = state.transportStateSnapshot();
@@ -210,6 +237,9 @@ function schedulerHarness(options = {}) {
   assert.equal(snapshot.maxLatenessMs, 187.5);
   assert.equal(snapshot.lastRecoveryAt, 2.5);
   assert.equal(snapshot.stepIndex, 6);
+  assert.equal(snapshot.schedulerPollTicks, 120);
+  assert.equal(snapshot.maxPollGapMs, 180);
+  assert.equal(snapshot.lookaheadMs, 400);
   log("PASS · transport telemetry exposes missed steps and maximum lateness in milliseconds");
 }
 
