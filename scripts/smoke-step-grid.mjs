@@ -68,6 +68,7 @@ try {
   const patternButton = page.locator("#rows .pattern-edit-trigger").first();
   await patternButton.waitFor({ state: "visible" });
   await patternButton.click();
+  await page.waitForFunction(() => document.querySelector("#scr")?.classList.contains("pr"), { timeout: 5000 });
 
   const gridViewport = page.locator(".grid-viewport");
   await gridViewport.waitFor({ state: "visible" });
@@ -85,7 +86,9 @@ try {
       const unit = document.querySelector("#unit");
       return {
         viewport:{width:innerWidth,height:innerHeight,scale:unit?.dataset.viewportScale,unitWidth:unit?.style.width,unitTransform:unit?.style.transform},
-        unit:rect("#unit"),mid:rect(".mid"),lcd:rect("#scr"),stepViewport:rect(".grid-viewport")
+        unit:rect("#unit"),mid:rect(".mid"),
+        lcd:{...rect("#scr"),classes:document.querySelector("#scr")?.className,inlineWidth:document.querySelector("#scr")?.style.width,inlineMaxWidth:document.querySelector("#scr")?.style.maxWidth},
+        midClasses:document.querySelector(".mid")?.className,stepViewport:rect(".grid-viewport")
       };
     });
     throw new Error(`Step Grid viewport must expand across the mobile LCD: ${JSON.stringify({gridBox,layoutDiagnostic})}`);
