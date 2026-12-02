@@ -690,8 +690,9 @@ check(gui.includes('id="zx1-piano-roll-crt-reference"') &&
   "Piano Roll must preserve the reference CRT grid, glowing note treatment, red playhead and horizontal zoom");
 
 /* Existing ZX1 full-bleed viewport contract */
-check(gui.includes('id="zx1-full-bleed-viewport"') && gui.includes('width:100vw!important') && gui.includes('border:0!important') && gui.includes('box-shadow:none!important'),
-  "mobile viewport must be full-bleed without the outer chassis frame");
+check(gui.includes('id="zx1-full-bleed-viewport"') && gui.includes('width:auto!important') && gui.includes('max-width:none!important') && gui.includes('border:0!important') && gui.includes('box-shadow:none!important') &&
+  gui.includes('const naturalWidth=430') && gui.includes('unit.style.width=(availableWidth/Math.max(.2,scale))+"px"'),
+  "mobile viewport must expand dynamically to the available width without the outer chassis frame");
 
 if (errors.length) {
   console.error("\nVALIDATION FAILED");
