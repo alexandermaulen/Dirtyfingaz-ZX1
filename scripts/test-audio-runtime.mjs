@@ -72,6 +72,8 @@ function schedulerHarness(options = {}) {
     transportGeneration: 1,
     transportEndTime: 0,
     transportMissedSteps: 0,
+    transportRecoveredSteps: 0,
+    sequenceStartTime: 0,
     transportMaxLateness: 0,
     transportLastRecoveryAt: 0,
     scheduler: null,
@@ -117,6 +119,34 @@ function schedulerHarness(options = {}) {
   const steps = result.scheduled.map(item => item.step);
   assert.deepEqual(steps, Array.from({ length: 16 }, (_, i) => i));
   log("production scheduler plays a normal 16-step pattern in order");
+}
+
+
+// Empty steps advance the playhead clock without creating audio voices.
+{
+  const result = schedulerHarness();
+  result.state.patternData = { PATTERN_01: { 1: Array(16).fill(false) } };
+  result.state.scheduleStep();
+  assert.equal(result.scheduled.length, 0);
+  assert.deepEqual(result.state.playheadQueue.map(item => item.step), [0, 1]);
+  log("PASS · empty steps advance the transport and playhead without triggering audio");
+}
+
+// TAP tempo keeps a rolling five-tap median instead of resetting after each BPM update.
+{
+  const times = [1000, 1500, 2000, 2500, 3000, 3500];
+  const state = {
+    bpm: 100,
+    bpmTapTimes: [],
+    performance: { now: () => times.shift() },
+    setBpm(value, preserveTap) { this.bpm = Math.round(value); this.preserveTap = preserveTap; return this.bpm; },
+  };
+  loadFunctions(["tapBpm"], state);
+  for (let i = 0; i < 6; i++) state.tapBpm();
+  assert.equal(state.bpm, 120);
+  assert.equal(state.bpmTapTimes.length, 5);
+  assert.equal(state.preserveTap, true);
+  log("PASS · TAP tempo calculates from a rolling five-tap interval median");
 }
 
 // Adaptive lookahead starts at 250–500 ms and expands only after measured scheduler stalls.
@@ -185,16 +215,22 @@ function schedulerHarness(options = {}) {
   log("PASS · primed 200 ms stall preserves step order and audio-clock phase without catch-up bursts");
 }
 
-// Cold-start reproduction: without any prior lookahead, a 200 ms stall skips stale steps.
+// Cold-start recovery re-anchors time but never advances past the pending logical step.
 {
   const result = schedulerHarness({ now: 0.2, next: 0, step: 0 });
-  result.state.scheduleStep();
-  assert.equal(result.scheduled[0] && result.scheduled[0].step, 2);
-  assert.equal(result.state.transportMissedSteps, 2);
-  assert.equal(result.state.transportLastRecoveryAt, 0.2);
-  assert.ok(Math.abs(result.state.transportMaxLateness - 0.2) < 1e-9);
-  assert.deepEqual(result.scheduled.map(item => item.at), [0.25, 0.375]);
-  log("PASS · cold-start recovery counts two expired steps, resumes on the original grid and never emits a catch-up burst");
+  const state = result.state;
+  state.scheduleStep();
+  assert.deepEqual(result.scheduled.map(item => item.step), [0, 1]);
+  assert.equal(state.transportMissedSteps, 0);
+  assert.equal(state.transportRecoveredSteps, 2);
+  assert.equal(state.stepIndex, 2);
+  assert.equal(state.transportLastRecoveryAt, 0.2);
+  assert.ok(Math.abs(state.transportMaxLateness - 0.2) < 1e-9);
+  assert.deepEqual(result.scheduled.map(item => item.at), [0.203, 0.328]);
+  state.ctx.currentTime = 0.22;
+  state.scheduleStep();
+  assert.deepEqual(result.scheduled.map(item => item.step), [0, 1, 2]);
+  log("PASS · cold-start recovery preserves every pending step and resumes in order without a burst");
 }
 
 // Late-but-not-skipped events contribute to measured transport lateness.
@@ -223,7 +259,8 @@ function schedulerHarness(options = {}) {
     loopEnd: 15,
     looping: true,
     loopRecordEnabled: false,
-    transportMissedSteps: 3,
+    transportMissedSteps: 0,
+    transportRecoveredSteps: 7,
     transportMaxLateness: 0.1875,
     transportLastRecoveryAt: 2.5,
     schedulerPollTicks: 120,
@@ -235,7 +272,8 @@ function schedulerHarness(options = {}) {
   };
   loadFunctions(["transportLookaheadSeconds", "transportStateSnapshot"], state);
   const snapshot = state.transportStateSnapshot();
-  assert.equal(snapshot.missedSteps, 3);
+  assert.equal(snapshot.missedSteps, 0);
+  assert.equal(snapshot.recoveredSteps, 7);
   assert.equal(snapshot.maxLatenessMs, 187.5);
   assert.equal(snapshot.lastRecoveryAt, 2.5);
   assert.equal(snapshot.stepIndex, 6);
@@ -244,10 +282,10 @@ function schedulerHarness(options = {}) {
   assert.equal(snapshot.activeVoiceNodes, 2);
   assert.equal(snapshot.activeVoiceHighWater, 5);
   assert.equal(snapshot.lookaheadMs, 400);
-  log("PASS · transport telemetry exposes missed steps and maximum lateness in milliseconds");
+  log("PASS · transport telemetry separates dropped steps from recovered scheduling delays");
 }
 
-// Recovery keeps loop/song transport state deterministic across a multi-step stall.
+// A long stall re-anchors the clock without advancing the pending step or Song Mode cursor.
 {
   const result = schedulerHarness({ now: 1.9, next: 0, step: 14 });
   const state = result.state;
@@ -261,13 +299,15 @@ function schedulerHarness(options = {}) {
   state.stopRecordingOnly = () => {};
   const recovery = state.recoverTransportSchedule(1.9, 0.125);
   assert.equal(recovery.stopped, false);
-  assert.equal(recovery.skipped, 15);
-  assert.equal(state.transportMissedSteps, 15);
-  assert.equal(state.stepIndex, 13);
-  assert.equal(state.transportSongPosition, 1);
-  assert.equal(state.transportPatternId, "PATTERN_02");
-  assert.ok(Math.abs(state.nextStepTime - 1.875) < 1e-9);
-  log("PASS · long-stall recovery crosses a loop boundary once and preserves Song Mode pattern order");
+  assert.equal(recovery.skipped, 0);
+  assert.equal(recovery.recovered, 16);
+  assert.equal(state.transportMissedSteps, 0);
+  assert.equal(state.transportRecoveredSteps, 16);
+  assert.equal(state.stepIndex, 14);
+  assert.equal(state.transportSongPosition, 0);
+  assert.equal(state.transportPatternId, "PATTERN_01");
+  assert.ok(Math.abs(state.nextStepTime - 1.903) < 1e-9);
+  log("PASS · long-stall recovery retains the pending step and Song Mode cursor");
 }
 
 // Song-pattern changes happen once at the loop boundary and use the transport cursor, not UI state.
