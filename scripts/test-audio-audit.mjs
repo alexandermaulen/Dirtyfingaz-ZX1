@@ -61,8 +61,9 @@ assert.ok(engine.includes("function ensureTransportScheduler()") &&
   "transport scheduler recovery handlers must exist");
 console.log("PASS audio lifecycle: AudioContext state changes are wired to transport recovery");
 assert.ok(engine.includes(".catch(handleAudioResumeFailure)") &&
-  engine.includes('ctx.state==="closed"&&playing'),
-  "AudioContext resume failures and closed contexts must stop the transport visibly");
+  engine.includes('if(ctx.state==="closed")') &&
+  engine.includes("const wasPlaying=playing,wasArmed=recordArmed"),
+  "AudioContext resume failures and closed contexts must stop playback or cancel armed count-in visibly");
 console.log("PASS audio lifecycle: resume rejection and closed context cannot leave transport falsely playing");
 const transportStart = sliceBetween("function startTransport(", "function stopTransport(");
 assert.ok(transportStart.includes("primeTransportScheduler()"),
@@ -154,8 +155,12 @@ const countIn = sliceBetween("function beginCountIn(", "function scheduleStep(")
 if (countIn.includes('recordMode==="MIDI"') && countIn.includes("startTransport(continuePosition,true,transportAt)")) {
   console.log("PASS audio count-in: MIDI transport is started against its scheduled AudioContext time");
 }
-if (countIn.includes('recordMode==="AUDIO"') && countIn.includes("setTimeout(")) {
-  knownGaps.push("Audio MediaRecorder handoff now follows AudioContext time; actual capture-start latency and 20ms polling need Safari/device measurement");
+const audioRecordStart = sliceBetween("function scheduleAudioRecordingStart(", "function beginCountIn(");
+assert.ok(audioRecordStart.includes('ctx.state!=="running"') &&
+  audioRecordStart.includes("ctx.currentTime+.003<transportAt"),
+  "Audio MediaRecorder handoff must wait on the running AudioContext clock");
+if (countIn.includes('recordMode==="AUDIO"') && countIn.includes("scheduleAudioRecordingStart(transportAt)")) {
+  knownGaps.push("Audio MediaRecorder handoff follows AudioContext time; actual capture-start latency and 20ms polling need Safari/device measurement");
 }
 if (countIn.includes("setInterval(")) {
   knownGaps.push("count-in beat polling still uses a 20ms wall-clock interval to queue AudioContext clicks; long-stall behavior needs browser measurement");
