@@ -112,11 +112,9 @@ function schedulerHarness(options = {}) {
   log("REPRODUCED · 200 ms scheduler delay discards steps 0 and 1 before scheduling step 2");
 }
 
-// Actual BPM/metronome functions: changing BPM while click is enabled restarts its timer
-// and emits an immediate click rather than preserving its current metronome phase.
+// BPM changes must preserve the scheduled audio-clock phase and must not emit an immediate click.
 {
   let intervalId = 0;
-  let immediateTicks = 0;
   const cleared = [];
   const sandbox = {
     bpm: 120,
@@ -124,9 +122,10 @@ function schedulerHarness(options = {}) {
     bpmText: { textContent: "" },
     metronomeEnabled: true,
     metronomeTimer: 41,
+    nextMetronomeTime: 1.25,
     metronomeBeat: 2,
     timeSignature: "4/4",
-    metronomeTick() { immediateTicks++; },
+    ctx: { currentTime: 1 },
     publishRadioState() {},
     parent: { postMessage() {} },
     location: { origin: "https://zx1.test" },
@@ -136,11 +135,12 @@ function schedulerHarness(options = {}) {
   };
   loadFunctions(["stopMetronomeTimer", "updateMetronomeTimer", "setBpm"], sandbox);
   sandbox.setBpm(128);
-  assert.deepEqual(cleared, [41]);
-  assert.equal(immediateTicks, 1);
-  assert.equal(sandbox.metronomeBeat, 0);
-  assert.equal(sandbox.metronomeTimer, 1);
-  log("REPRODUCED · setBpm clears/restarts the independent metronome interval and triggers an immediate tick");
+  assert.deepEqual(cleared, []);
+  assert.equal(sandbox.metronomeBeat, 2);
+  assert.equal(sandbox.nextMetronomeTime, 1.25);
+  assert.equal(sandbox.metronomeTimer, 41);
+  assert.equal(sandbox.bpm, 128);
+  log("PASS · BPM change preserves metronome phase and polling timer without an immediate click");
 }
 
 // RadioRoom Playlist import must retain existing PATTERN_IDs, not only BANK IDs.
