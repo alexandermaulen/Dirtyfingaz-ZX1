@@ -76,6 +76,7 @@ function schedulerHarness(options = {}) {
     songOrder: [],
     songPosition: 0,
     activePatternId: "PATTERN_01",
+    transportPatternId: "PATTERN_01",
     activeBank: "A",
     activePad: 1,
     playheadStep: -1,
