@@ -121,6 +121,11 @@ function schedulerHarness(options = {}) {
     bpm: 120,
     bpmTapTimes: [],
     bpmText: { textContent: "" },
+    playing: true,
+    nextStepTime: 1.375,
+    stepIndex: 4,
+    loopStart: 0,
+    sequenceStartTime: 0,
     metronomeEnabled: true,
     metronomeTimer: 41,
     nextMetronomeTime: 1.25,
@@ -141,6 +146,8 @@ function schedulerHarness(options = {}) {
   assert.equal(sandbox.nextMetronomeTime, 1.25);
   assert.equal(sandbox.metronomeTimer, 41);
   assert.equal(sandbox.bpm, 128);
+  assert.ok(Math.abs(sandbox.sequenceStartTime - (1.375 - 4 * (60 / 128 / 4))) < 1e-12);
+  log("PASS · BPM change re-anchors the musical position at the next unscheduled audio step");
   log("PASS · BPM change preserves metronome phase and polling timer without an immediate click");
 }
 
