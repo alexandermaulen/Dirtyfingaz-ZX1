@@ -1260,7 +1260,8 @@ adsrPanel.addEventListener("pointercancel",()=>{adsrDrag=null});
   patternButton?.classList.toggle('lit',active);
   patternButton?.setAttribute('aria-expanded',String(active));
   patternButton?.setAttribute('aria-pressed',String(active));
-  setPianoMode(active);
+  /* PATTERN EDIT abre siempre la matriz 9x16; Piano Roll queda como modo alternativo. */
+  setPianoMode(false);
  };
  const wavEditShortcut=document.querySelector('#wavEditMode');
  wavEditShortcut?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();setPatternEditOpen(false);openSampleEditPanel('edit');});
