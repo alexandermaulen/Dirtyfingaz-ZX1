@@ -432,6 +432,9 @@ function updatePlayheadFromAudioClock(){
  if(playing)playheadFrame=requestAnimationFrame(updatePlayheadFromAudioClock)
 }
 function queuePlayhead(step,bank,patternId,at){
+ const now=ctx?ctx.currentTime:at;let latestDue=null;
+ while(playheadQueue.length&&playheadQueue[0].at<=now)latestDue=playheadQueue.shift();
+ if(latestDue)playheadQueue.unshift(latestDue);
  playheadQueue.push({step,bank,patternId,at});
  if(!playheadFrame)playheadFrame=requestAnimationFrame(updatePlayheadFromAudioClock)
 }
@@ -500,7 +503,7 @@ function scheduleStep(){
 function startTransport(continuePosition=false,countInComplete=false,scheduledStartTime=null){
  const c=audio();if(playing)return {state:"playing"};
  if(recordArmed&&countInEnabled&&!countInComplete){beginCountIn(continuePosition);return {state:"count-in"}}
- transportGeneration++;stopPlayheadClock();transportPatternId=activePatternId;transportSongPosition=Math.max(0,songOrder.indexOf(activePatternId));playing=true;
+ transportGeneration++;stopPlayheadClock();transportSongPosition=songMode&&songOrder.length?Math.max(0,Math.min(songOrder.length-1,songPosition)):Math.max(0,songOrder.indexOf(activePatternId));transportPatternId=songMode&&songOrder.length?songOrder[transportSongPosition]:activePatternId;playing=true;
  if(!continuePosition)stepIndex=loopStart;else stepIndex=Math.max(loopStart,Math.min(loopEnd,stepIndex));
  playheadStep=-1;const beat=60/bpm/4,transportAt=Number.isFinite(scheduledStartTime)?Math.max(c.currentTime+.003,scheduledStartTime):c.currentTime+.06;sequenceStartTime=transportAt-(stepIndex-loopStart)*beat;nextStepTime=transportAt;if(metronomeEnabled){const quarter=60/bpm*(4/Math.max(1,Number(timeSignature.split("/")[1])||4));nextMetronomeTime=sequenceStartTime+Math.ceil((transportAt-sequenceStartTime)/quarter)*quarter;updateMetronomeTimer()}scheduler=setInterval(scheduleStep,20);transport.textContent="REPRODUCIENDO";playButton.textContent="STOP";
  if(recordArmed){recordArmed=false;recording=true;beginRecording()}
