@@ -492,13 +492,19 @@ function updatePlayheadFromAudioClock(){
   if(typeof stepGrid!=="undefined"){const nextButton=stepGrid.children[latest.step]||null;if(activeStepButton!==nextButton){activeStepButton?.classList.remove("playing");activeStepButton=nextButton;activeStepButton?.classList.add("playing")}}
   parent.postMessage({type:"zp-engine-playhead",protocolVersion:1,source:"creator.engine",step:latest.step,bank:latest.bank,patternId:latest.patternId,activePad:activePad,scheduledAt:latest.at,stepDuration:60/Math.max(40,Math.min(240,bpm))/4,audioTime:ctx.currentTime},location.origin);
  }
- if(playing)playheadFrame=requestAnimationFrame(updatePlayheadFromAudioClock)
+ // Run animation frames only while there are pending audio-clock events.
+ // The transport scheduler owns timing; an idle visual loop wastes CPU on mobile Safari.
+ if(playing&&playheadQueue.length)playheadFrame=requestAnimationFrame(updatePlayheadFromAudioClock)
 }
 function queuePlayhead(step,bank,patternId,at){
- const now=ctx?ctx.currentTime:at;let latestDue=null;
- while(playheadQueue.length&&playheadQueue[0].at<=now)latestDue=playheadQueue.shift();
- if(latestDue)playheadQueue.unshift(latestDue);
- playheadQueue.push({step,bank,patternId,at});
+ if(!Number.isFinite(at))return;
+ const event={step,bank,patternId,at};
+ // The scheduler normally enqueues in order; keep the queue bounded and ordered
+ // so a stale or duplicated event cannot hold the playhead behind the audio clock.
+ let index=playheadQueue.length;
+ while(index>0&&playheadQueue[index-1].at>at)index--;
+ playheadQueue.splice(index,0,event);
+ while(playheadQueue.length>64)playheadQueue.shift();
  if(!playheadFrame)playheadFrame=requestAnimationFrame(updatePlayheadFromAudioClock)
 }
 function stopPlayheadClock(){
