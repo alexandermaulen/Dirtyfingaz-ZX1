@@ -68,7 +68,10 @@ try {
   const patternButton = page.locator("#rows .pattern-edit-trigger").first();
   await patternButton.waitFor({ state: "visible" });
   await patternButton.click();
-  await page.waitForFunction(() => document.querySelector("#scr")?.classList.contains("pr"), { timeout: 5000 });
+  await page.waitForFunction(() => {
+    const lcd=document.querySelector("#scr"),mid=document.querySelector(".mid");
+    return !!lcd&&lcd.classList.contains("pr")&&parseFloat(getComputedStyle(lcd).width)>mid.clientWidth-20;
+  }, { timeout: 5000 });
 
   const gridViewport = page.locator(".grid-viewport");
   await gridViewport.waitFor({ state: "visible" });
