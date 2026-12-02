@@ -113,8 +113,12 @@ assert.ok(sharedNoiseVoice.includes("let voiceParts=2") &&
 console.log("PASS audio voices: shared noise/tone cleanup waits for both voice parts");
 
 const metronome = sliceBetween("function updateMetronomeTimer()", "function setBpm(");
+const metronomeScheduler = sliceBetween("function scheduleMetronome()", "function stopMetronomeTimer()");
+assert.ok(metronomeScheduler.includes("Math.max(.25,Math.min(.5,interval))"),
+  "metronome must use adaptive lookahead to protect beat scheduling from brief stalls");
+console.log("PASS audio metronome: adaptive lookahead is applied to scheduled clicks");
 if (metronome.includes("setInterval(scheduleMetronome,20)")) {
-  knownGaps.push("metronome shares the transport AudioContext scheduler during playback; standalone/count-in polling remains timer-driven and browser drift measurement is pending");
+  knownGaps.push("metronome shares the AudioContext clock and adaptive 250–500ms lookahead; standalone/count-in polling remains timer-driven and browser drift measurement is pending");
 }
 const schedulerLifecycle = sliceBetween("function ensureTransportScheduler()", "function handleAudioContextStateChange()");
 const stepScheduler = sliceBetween("function scheduleStep()", "function startTransport(");
