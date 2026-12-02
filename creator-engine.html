@@ -321,7 +321,7 @@ const $=(tag,cls,html)=>{let e=document.createElement(tag);if(cls)e.className=cl
 const button=(label,sub)=>{let b=$("button","",label+(sub?"<small>"+sub+"</small>":""));b.type="button";return b};
 const BANKS=["A","B","C","D","E"];
 let ctx,master,analyser,filterBus,delay,delayWet,drive,noiseBuffer,compressor,reverb,reverbWet,broadcastDestination,groupA,groupB,delayFeedback,resonatorFilter,resonatorWet,isolatorLowFilter,isolatorMidHigh,isolatorMidLow,isolatorHighFilter,isolatorLowGain,isolatorMidGain,isolatorHighGain,isolatorSum,isolatorWet;
-let activePad=1,activeBank="A",activePatternId="PATTERN_01",activeTab="MUESTRA",sampleEditMode="NONDESTRUCTIVE",manualChopMode=false,manualChopMarkers=[],manualChopPad=1,manualChopBank="A",selectedStepIndex=null,bpm=120,stepIndex=0,playheadStep=-1,playing=false,recording=false,recordArmed=false,recordMode="MIDI",countInEnabled=false,overdubEnabled=true,countInTimer=null,audioRecordStream=null,audioRecorder=null,audioRecordChunks=[],audioRecordGeneration=0,looping=true,loopStart=0,loopEnd=15,loopRecordEnabled=false,bpmSyncEnabled=false,songMode=false,songPosition=0,scheduler=null,nextStepTime=0,sequenceStartTime=0,notice="",trimTarget="start",systemMenu=false,menuIndex=0,menuPage="MAIN",valueTarget="start",fxAmount=.25,masterLevel=.58,envelopeMode="ADSR",currentProjectId="current",currentProjectName="Proyecto recuperado",metronomeEnabled=false,metronomeLevel=.35,metronomeAccent=true,timeSignature="4/4",metronomeBeat=0,metronomeTimer=null,nextMetronomeTime=0,bpmTapTimes=[],keyRoot="C",scaleName="MAJOR",quantizeEnabled=false,quantizeDivision="1/16",tunerStream=null,tunerSource=null,tunerAnalyser=null,tunerFrame=0,tunerLastPublish=0;
+let activePad=1,activeBank="A",activePatternId="PATTERN_01",activeTab="MUESTRA",sampleEditMode="NONDESTRUCTIVE",manualChopMode=false,manualChopMarkers=[],manualChopPad=1,manualChopBank="A",selectedStepIndex=null,bpm=120,stepIndex=0,playheadStep=-1,playing=false,recording=false,recordArmed=false,recordingStartAt=0,recordMode="MIDI",countInEnabled=false,overdubEnabled=true,countInTimer=null,audioRecordStream=null,audioRecorder=null,audioRecordChunks=[],audioRecordGeneration=0,looping=true,loopStart=0,loopEnd=15,loopRecordEnabled=false,bpmSyncEnabled=false,songMode=false,songPosition=0,scheduler=null,nextStepTime=0,sequenceStartTime=0,notice="",trimTarget="start",systemMenu=false,menuIndex=0,menuPage="MAIN",valueTarget="start",fxAmount=.25,masterLevel=.58,envelopeMode="ADSR",currentProjectId="current",currentProjectName="Proyecto recuperado",metronomeEnabled=false,metronomeLevel=.35,metronomeAccent=true,timeSignature="4/4",metronomeBeat=0,metronomeTimer=null,nextMetronomeTime=0,bpmTapTimes=[],keyRoot="C",scaleName="MAJOR",quantizeEnabled=false,quantizeDivision="1/16",tunerStream=null,tunerSource=null,tunerAnalyser=null,tunerFrame=0,tunerLastPublish=0;
 const samples={},sampleNames={},ranges={},activeVoiceNodes=new Set(),activeVoicePad=new Map(),padLevels={},padPitch={},padFilter={},padPan={},padTime={},padChoke={},padRouting={},padFx={},envelopes={},muted={},soloed={},fxState={drive:false,delay:false,filter:false,reverb:false,compressor:true,resonator:false,isolator:false};
 const fxParams={drive:{amount:.35},delay:{time:.24,feedback:.2,wet:.25},reverb:{wet:.25},filter:{cutoff:18000,resonance:.7},compressor:{threshold:-14,ratio:8,attack:.003,release:.14},resonator:{frequency:440,decay:.7,wet:.25},isolator:{low:1,mid:1,high:1,wet:.8}};
 let fxBypass=false,fxScope="MASTER",fxChain=["filter","drive","compressor","resonator","isolator","delay","reverb"];
@@ -503,21 +503,27 @@ function beginRecording(){
 function beginCountIn(continuePosition){
  if(countInTimer)return;
  const c=audio(),interval=60/bpm,startAt=c.currentTime+.06;let scheduledBeat=0;
- transport.textContent="COUNT IN · 1/4";
+ metronomeBeat=0;transport.textContent="COUNT IN · 1/4";
  countInTimer=setInterval(()=>{
   if(!recordArmed){clearInterval(countInTimer);countInTimer=null;transport.textContent="DETENIDO";return}
   const now=ctx.currentTime;
-  while(scheduledBeat<4&&startAt+scheduledBeat*interval<now+.12){
+  while(scheduledBeat<4&&startAt+scheduledBeat*interval<now+.25){
    transport.textContent="COUNT IN · "+(scheduledBeat+1)+"/4";
    const clickAt=startAt+scheduledBeat*interval;if(clickAt>now+.003)metronomeTick(true,clickAt);scheduledBeat++;
   }
   if(scheduledBeat===4){
-   clearInterval(countInTimer);
-   const transportAt=startAt+4*interval;
-   countInTimer=setTimeout(()=>{
-    countInTimer=null;if(!recordArmed)return;
-    recordArmed=false;recording=true;beginRecording();startTransport(continuePosition,true,transportAt);
-   },Math.max(0,(transportAt-ctx.currentTime)*1000));
+   clearInterval(countInTimer);countInTimer=null;
+   const transportAt=startAt+4*interval;recordArmed=false;
+   if(recordMode==="MIDI"){
+    recording=true;recordingStartAt=transportAt;beginRecording();
+    startTransport(continuePosition,true,transportAt);
+   }else{
+    startTransport(continuePosition,true,transportAt);
+    countInTimer=setTimeout(()=>{
+     countInTimer=null;if(!playing)return;
+     recording=true;recordingStartAt=transportAt;beginRecording();
+    },Math.max(0,(transportAt-ctx.currentTime)*1000));
+   }
   }
  },20);
 }
@@ -544,7 +550,7 @@ function startTransport(continuePosition=false,countInComplete=false,scheduledSt
  transportGeneration++;transportEndTime=0;stopPlayheadClock();transportSongPosition=songMode&&songOrder.length?Math.max(0,Math.min(songOrder.length-1,songPosition)):Math.max(0,songOrder.indexOf(activePatternId));transportPatternId=songMode&&songOrder.length?songOrder[transportSongPosition]:activePatternId;playing=true;
  if(!continuePosition)stepIndex=loopStart;else stepIndex=Math.max(loopStart,Math.min(loopEnd,stepIndex));
  playheadStep=-1;const beat=60/bpm/4,transportAt=Number.isFinite(scheduledStartTime)?Math.max(c.currentTime+.003,scheduledStartTime):c.currentTime+.06;sequenceStartTime=transportAt-(stepIndex-loopStart)*beat;nextStepTime=transportAt;if(metronomeEnabled){const quarter=60/bpm*(4/Math.max(1,Number(timeSignature.split("/")[1])||4));nextMetronomeTime=sequenceStartTime+Math.ceil((transportAt-sequenceStartTime)/quarter)*quarter;updateMetronomeTimer()}primeTransportScheduler();transport.textContent="REPRODUCIENDO";playButton.textContent="STOP";
- if(recordArmed){recordArmed=false;recording=true;beginRecording()}
+ if(recordArmed){recordArmed=false;recording=true;recordingStartAt=transportAt;beginRecording()}
  refreshSteps();publishRadioState();return {state:"playing",stepIndex}
 }
 function stopTransport(resetPosition=false){
@@ -552,15 +558,15 @@ function stopTransport(resetPosition=false){
  releaseAllNotes();
  if(countInTimer)clearInterval(countInTimer);countInTimer=null;transportGeneration++;playing=false;transportEndTime=0;stopPlayheadClock();if(metronomeEnabled)updateMetronomeTimer();
  if(recording||recordArmed||audioRecorder||audioRecordStream)stopAudioRecording();
- recording=false;recordArmed=false;if(resetPosition)stepIndex=loopStart;playheadStep=-1;
+ recording=false;recordArmed=false;recordingStartAt=0;if(resetPosition)stepIndex=loopStart;playheadStep=-1;
  if(scheduler)clearInterval(scheduler);scheduler=null;transport.textContent="DETENIDO";playButton.textContent=stepIndex>loopStart?"CONTINUE":"PLAY";recordButton.classList.remove("on");refreshSteps();publishRadioState();return {state:"stopped",stepIndex}
 }
-function stopRecordingOnly(){recording=false;recordArmed=false;if(countInTimer){clearInterval(countInTimer);countInTimer=null;transport.textContent="DETENIDO"}if(audioRecorder||audioRecordStream)stopAudioRecording();recordButton.classList.remove("on");notify("REC FINALIZADO");publishRadioState();return {recording:false}}
+function stopRecordingOnly(){recording=false;recordArmed=false;recordingStartAt=0;if(countInTimer){clearInterval(countInTimer);countInTimer=null;transport.textContent="DETENIDO"}if(audioRecorder||audioRecordStream)stopAudioRecording();recordButton.classList.remove("on");notify("REC FINALIZADO");publishRadioState();return {recording:false}}
 function togglePlay(){if(playing)return stopTransport(false);return startTransport(stepIndex>loopStart)}
 function toggleRecord(){
  if(recordArmed||recording){stopRecordingOnly();return {armed:false,recording:false}}
  recordArmed=true;recordButton.classList.add("on");
- if(playing){recordArmed=false;recording=true;beginRecording()}
+ if(playing){recordArmed=false;recording=true;recordingStartAt=ctx?.currentTime||0;beginRecording()}
  else notify("REC ARMADO · PULSA PLAY");
  publishRadioState();return {armed:recordArmed,recording}
 }
@@ -576,7 +582,7 @@ function audiblePatternAtCurrentTime(){
 }
 function hitPad(n){
  audio();setActivePad(n);playPad(n);
- if(recording&&playing&&recordMode==="MIDI"){
+ if(recording&&playing&&recordMode==="MIDI"&&ctx.currentTime+.001>=recordingStartAt){
   const beat=60/bpm/4,span=loopEnd-loopStart+1,elapsed=(ctx.currentTime-sequenceStartTime)/beat,step=loopStart+(((recordedPadStep(elapsed)%span)+span)%span),patternId=audiblePatternAtCurrentTime();
   if(patternId!==activePatternId){activePatternId=patternId;if(songMode){const position=songOrder.indexOf(patternId);if(position>=0)songPosition=position}publishPianoState()}
   if(patternData[patternId]?.[n])patternData[patternId][n][step]=true;
