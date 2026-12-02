@@ -380,6 +380,56 @@ function schedulerHarness(options = {}) {
   log("PASS · stop position is derived from AudioContext time rather than lookahead cursor");
 }
 
+// stopTransport must reconcile the actual position and stop active voices before clearing the queue.
+{
+  const cleared = [];
+  let released = 0;
+  const state = {
+    playing: true,
+    ctx: { currentTime: 0.2 },
+    playheadQueue: [
+      { step: 3, bank: "A", patternId: "PATTERN_01", at: 0.1 },
+      { step: 4, bank: "A", patternId: "PATTERN_01", at: 0.3 },
+    ],
+    playheadStep: 2,
+    activePatternId: "PATTERN_01",
+    stepIndex: 6,
+    loopStart: 0,
+    loopEnd: 15,
+    looping: true,
+    songMode: false,
+    songOrder: ["PATTERN_01"],
+    songPosition: 0,
+    transportSongPosition: 0,
+    transportPatternId: "PATTERN_01",
+    transportEndTime: 0,
+    countInTimer: null,
+    transport: { textContent: "" },
+    playButton: { textContent: "" },
+    recordButton: { classList: { remove() {} } },
+    metronomeEnabled: false,
+    recording: false,
+    recordArmed: false,
+    audioRecorder: null,
+    audioRecordStream: null,
+    scheduler: 77,
+    clearInterval(id) { cleared.push(id); },
+    stopPlayheadClock() { state.playheadQueue.length = 0; },
+    releaseAllNotes() { released++; },
+    refreshSteps() {},
+    publishRadioState() {},
+  };
+  loadFunctions(["reconcileTransportPosition", "stopTransport"], state);
+  const result = state.stopTransport(false);
+  assert.equal(result.stepIndex, 4);
+  assert.equal(state.playing, false);
+  assert.equal(state.scheduler, null);
+  assert.deepEqual(cleared, [77]);
+  assert.equal(released, 1);
+  assert.equal(state.playButton.textContent, "CONTINUE");
+  log("PASS · stopTransport reconciles the audible step and releases active voices before clearing playhead events");
+}
+
 // Stopping on a Song Mode loop boundary continues from the next pattern, not a scheduled future pattern.
 {
   const state = {
