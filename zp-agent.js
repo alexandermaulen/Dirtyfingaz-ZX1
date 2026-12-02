@@ -175,6 +175,30 @@ if(SpeechAPI){voiceRecognition=new SpeechAPI();voiceRecognition.lang="es-CL";voi
 
   function persistAgentGeometry(){try{const r=root.getBoundingClientRect();localStorage.setItem("zx1.agent.geometry.v1",JSON.stringify({left:r.left,top:r.top,width:r.width,height:r.height}))}catch{}}
   function restoreAgentGeometry(){try{const saved=JSON.parse(localStorage.getItem("zx1.agent.geometry.v1")||"null");if(!saved)return;const width=Math.max(230,Math.min(innerWidth-12,Number(saved.width)||300)),height=Math.max(210,Math.min(innerHeight-12,Number(saved.height)||360));const left=Math.max(4,Math.min(innerWidth-width-4,Number(saved.left)||4)),top=Math.max(4,Math.min(innerHeight-height-4,Number(saved.top)||4));root.style.left=left+"px";root.style.top=top+"px";root.style.right="auto";root.style.bottom="auto";root.style.width=width+"px";root.style.height=height+"px"}catch{}}
+  let pinchResize=null;
+  const touchPoint=(touches)=>({x:(touches[0].clientX+touches[1].clientX)/2,y:(touches[0].clientY+touches[1].clientY)/2,distance:Math.hypot(touches[1].clientX-touches[0].clientX,touches[1].clientY-touches[0].clientY)});
+  root.addEventListener("touchstart",event=>{
+    if(event.touches.length!==2||root.hidden||root.classList.contains("maximized")||root.classList.contains("minimized"))return;
+    const rect=root.getBoundingClientRect(),point=touchPoint(event.touches);
+    if(point.distance<24)return;
+    pinchResize={distance:point.distance,width:rect.width,height:rect.height,centerX:rect.left+rect.width/2,centerY:rect.top+rect.height/2};
+    event.preventDefault();
+  },{passive:false});
+  root.addEventListener("touchmove",event=>{
+    if(!pinchResize||event.touches.length!==2)return;
+    event.preventDefault();
+    const point=touchPoint(event.touches),scale=point.distance/pinchResize.distance;
+    const width=Math.max(230,Math.min(innerWidth-12,pinchResize.width*scale));
+    const height=Math.max(210,Math.min(innerHeight-12,pinchResize.height*scale));
+    const centerX=point.x,centerY=point.y;
+    const left=Math.max(4,Math.min(innerWidth-width-4,centerX-width/2));
+    const top=Math.max(4,Math.min(innerHeight-height-4,centerY-height/2));
+    root.style.left=left+"px";root.style.top=top+"px";root.style.right="auto";root.style.bottom="auto";
+    root.style.width=width+"px";root.style.height=height+"px";
+  },{passive:false});
+  const finishPinchResize=()=>{if(pinchResize){pinchResize=null;persistAgentGeometry()}};
+  root.addEventListener("touchend",event=>{if(event.touches.length<2)finishPinchResize()},{passive:true});
+  root.addEventListener("touchcancel",finishPinchResize,{passive:true});
   resizeHandles.forEach(handle=>{const direction=handle.dataset.resize;handle.addEventListener("pointerdown",e=>{if(root.hidden||root.classList.contains("maximized")||root.classList.contains("minimized"))return;e.preventDefault();e.stopPropagation();const rect=root.getBoundingClientRect();resizeDrag={direction,x:e.clientX,y:e.clientY,left:rect.left,top:rect.top,right:rect.right,bottom:rect.bottom,width:rect.width,height:rect.height};handle.setPointerCapture(e.pointerId)});handle.addEventListener("pointermove",e=>{if(!resizeDrag||resizeDrag.direction!==direction)return;const d=resizeDrag,dx=e.clientX-d.x,dy=e.clientY-d.y,minW=230,minH=210,maxW=Math.max(minW,innerWidth-12),maxH=Math.max(minH,innerHeight-12);let width=d.width,height=d.height,left=d.left,top=d.top;if(direction.includes("e"))width=d.width+dx;if(direction.includes("w")){width=d.width-dx;left=d.left+dx}if(direction.includes("s"))height=d.height+dy;if(direction.includes("n")){height=d.height-dy;top=d.top+dy}width=Math.max(minW,Math.min(maxW,width));height=Math.max(minH,Math.min(maxH,height));if(direction.includes("w"))left=d.right-width;if(direction.includes("n"))top=d.bottom-height;left=Math.max(4,Math.min(innerWidth-width-4,left));top=Math.max(4,Math.min(innerHeight-height-4,top));root.style.left=left+"px";root.style.top=top+"px";root.style.right="auto";root.style.bottom="auto";root.style.width=width+"px";root.style.height=height+"px"});["pointerup","pointercancel","lostpointercapture"].forEach(type=>handle.addEventListener(type,()=>{if(resizeDrag){resizeDrag=null;persistAgentGeometry()}}))});
  head.addEventListener("pointerdown",e=>{if(e.target.closest("button")||root.classList.contains("maximized"))return;const rect=root.getBoundingClientRect();drag={x:e.clientX,y:e.clientY,left:rect.left,top:rect.top};head.setPointerCapture(e.pointerId)});
  head.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;const left=Math.max(4,Math.min(innerWidth-root.offsetWidth-4,drag.left+dx)),top=Math.max(4,Math.min(innerHeight-root.offsetHeight-4,drag.top+dy));root.style.left=left+"px";root.style.top=top+"px";root.style.right="auto";root.style.bottom="auto"});
