@@ -143,11 +143,20 @@ if (schedulerLifecycle.includes("scheduler=setInterval(scheduleStep,20)")) {
 if (!stepScheduler.includes("transportLookaheadSeconds(beat)")) {
   knownGaps.push("sequencer scheduler is missing adaptive AudioContext lookahead");
 }
+const recovery = sliceBetween("function recoverTransportSchedule(now,beat)", "function scheduleStep()");
 assert.ok(engine.includes("function recoverTransportSchedule(now,beat)") &&
-  engine.includes("transportMissedSteps+=skipped") &&
+  recovery.includes("transportRecoveredSteps+=recovered") &&
+  recovery.includes("nextStepTime=now+.003") &&
+  !recovery.includes("advanceTransportStep") &&
   stepScheduler.includes("recoverTransportSchedule(now,beat)"),
-  "scheduler recovery must count expired steps and resume on the AudioContext grid");
-console.log("PASS audio scheduler: stale-step recovery is phase-locked, counted and burst-free");
+  "scheduler recovery must re-anchor late time without advancing past the pending logical step");
+console.log("PASS audio scheduler: late recovery preserves every pending step and avoids catch-up bursts");
+assert.ok(engine.includes('runtime.register("creator.bpm.tap",()=>tapBpm())') &&
+  engine.includes('bpmOnButton=button("BPM ON"),tapButton=button("TAP")') &&
+  engine.includes('stepGrid.classList.toggle("bpm-on",metronomeEnabled)') &&
+  engine.includes("button:nth-child(4n+1)"),
+  "Creator must expose TAP, BPM ON and four-step visual beat markers");
+console.log("PASS audio tempo: TAP, BPM ON and four-beat visual grouping are wired");
 assert.ok(engine.includes("function transportStateSnapshot()") &&
   engine.includes('runtime.register("creator.transport.state",()=>transportStateSnapshot())') &&
   engine.includes("maxLatenessMs"),
