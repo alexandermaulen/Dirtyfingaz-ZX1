@@ -92,7 +92,7 @@ function schedulerHarness(options = {}) {
     scheduleMetronome() {},
     stopTransport() { state.playing = false; },
   };
-  loadFunctions(["advanceTransportStep", "scheduleStep"], state);
+  loadFunctions(["transportLookaheadSeconds", "advanceTransportStep", "scheduleStep"], state);
   return { state, scheduled };
 }
 
@@ -109,12 +109,41 @@ function schedulerHarness(options = {}) {
   log("production scheduler plays a normal 16-step pattern in order");
 }
 
-// Reproduction: after a 200 ms main-thread stall, production skips stale steps.
+// Adaptive lookahead schedules at least 250 ms ahead and caps at 500 ms.
+{
+  const state = {};
+  loadFunctions(["transportLookaheadSeconds"], state);
+  assert.equal(state.transportLookaheadSeconds(60 / 120 / 4), 0.25);
+  assert.equal(state.transportLookaheadSeconds(60 / 240 / 4), 0.25);
+  assert.equal(state.transportLookaheadSeconds(60 / 40 / 4), 0.5);
+  log("PASS · adaptive scheduler lookahead is 250–500 ms across 40–240 BPM");
+}
+
+// A 200 ms main-thread stall after the lookahead is primed must not lose queued musical steps.
+{
+  const result = schedulerHarness();
+  const state = result.state;
+  state.scheduleStep();
+  state.ctx.currentTime = 0.02;
+  state.scheduleStep();
+  assert.deepEqual(result.scheduled.map(item => item.step), [0, 1, 2]);
+  state.ctx.currentTime = 0.22; // 200 ms main-thread stall from the preceding scheduler tick
+  state.scheduleStep();
+  assert.deepEqual(result.scheduled.map(item => item.step), [0, 1, 2, 3]);
+  const expected = [0.003, 0.125, 0.25, 0.375];
+  result.scheduled.forEach((item, index) => {
+    assert.ok(Math.abs(item.at - expected[index]) <= 0.003,
+      "scheduled event must remain on the AudioContext musical phase");
+  });
+  log("PASS · primed 200 ms stall preserves step order and audio-clock phase without catch-up bursts");
+}
+
+// Cold-start reproduction: without any prior lookahead, a 200 ms stall skips stale steps.
 {
   const result = schedulerHarness({ now: 0.2, next: 0, step: 0 });
   result.state.scheduleStep();
   assert.equal(result.scheduled[0] && result.scheduled[0].step, 2);
-  log("REPRODUCED · 200 ms scheduler delay discards steps 0 and 1 before scheduling step 2");
+  log("REPRODUCED · cold scheduler with no primed lookahead discards stale steps rather than emitting a burst");
 }
 
 // Song-pattern changes happen once at the loop boundary and use the transport cursor, not UI state.
