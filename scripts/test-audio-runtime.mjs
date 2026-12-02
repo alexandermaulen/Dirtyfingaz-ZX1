@@ -919,6 +919,9 @@ function schedulerHarness(options = {}) {
     playheadFrame: 2,
     transportMissedSteps: 0,
     transportMaxLateness: 0.001,
+    schedulerPollTicks: 40,
+    schedulerMaxPollGapMs: 180,
+    bpm: 120,
     recording: false,
     recordArmed: false,
     audioRecorder: null,
@@ -930,7 +933,7 @@ function schedulerHarness(options = {}) {
     fxState: { delay: false, reverb: true },
     performance: { memory: { usedJSHeapSize: 1000, totalJSHeapSize: 2000, jsHeapSizeLimit: 3000 } },
   };
-  loadFunctions(["audioDiagnosticsSnapshot"], state);
+  loadFunctions(["transportLookaheadSeconds", "audioDiagnosticsSnapshot"], state);
   const report = state.audioDiagnosticsSnapshot();
   assert.equal(report.samples.count, 2);
   assert.equal(report.samples.totalDurationSeconds, 3);
@@ -951,7 +954,7 @@ function schedulerHarness(options = {}) {
     samples: {}, pianoData: {}, ctx: null,
     activeVoiceNodes: new Set(), activeVoicePad: new Map(), playbackCursors: [],
     patternData: {}, playing: false, scheduler: null, playheadFrame: 0,
-    transportMissedSteps: 0, transportMaxLateness: 0, recording: false,
+    transportMissedSteps: 0, transportMaxLateness: 0, schedulerPollTicks: 0, schedulerMaxPollGapMs: 0, recording: false,
     recordArmed: false, audioRecorder: null, audioRecordChunks: [],
     meterTimer: null, metronomeTimer: null, tunerFrame: 0, tunerSource: null,
     fxState: {}, performance: {},
