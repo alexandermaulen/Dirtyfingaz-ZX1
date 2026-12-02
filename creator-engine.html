@@ -431,15 +431,13 @@ function reconcileTransportPosition(){
  let current=null;
  for(const event of playheadQueue)if(event.at<=ctx.currentTime+.001)current=event;
  const currentStep=current?.step??playheadStep,currentPatternId=current?.patternId??activePatternId;
- if(currentStep<0){stepIndex=loopStart}
+ if(currentStep>=0&&currentPatternId!==activePatternId){activePatternId=currentPatternId;publishPianoState()}
+ if(songMode){const currentPosition=songOrder.indexOf(currentPatternId);if(currentPosition>=0)songPosition=currentPosition}
+ if(currentStep<0)stepIndex=loopStart;
  else if(currentStep>=loopEnd){
   stepIndex=loopStart;
-  if(looping&&songMode&&songOrder.length){
-   const position=songOrder.indexOf(currentPatternId);
-   if(position>=0){songPosition=(position+1)%songOrder.length;activePatternId=songOrder[songPosition];publishPianoState()}
-  }else if(songMode){const position=songOrder.indexOf(currentPatternId);if(position>=0)songPosition=position}
+  if(looping&&songMode&&songOrder.length){songPosition=(songPosition+1)%songOrder.length;activePatternId=songOrder[songPosition];publishPianoState()}
  }else stepIndex=currentStep+1;
- if(currentPatternId!==activePatternId&&currentStep>=0){activePatternId=currentPatternId;if(songMode){const position=songOrder.indexOf(currentPatternId);if(position>=0)songPosition=position}publishPianoState()}
  transportSongPosition=songMode&&songOrder.length?Math.max(0,songOrder.indexOf(activePatternId)):0;
  transportPatternId=songMode&&songOrder.length?songOrder[transportSongPosition]:activePatternId;
  return stepIndex
