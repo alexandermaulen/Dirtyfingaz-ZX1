@@ -646,8 +646,8 @@ check(sessionStart>=0&&projectListAt>sessionStart&&projectReadAt>projectListAt&&
 
 /* AUD-021 · Production deployment target isolation */
 const pagesWorkflow=read(".github/workflows/pages.yml");
-check(pagesWorkflow.includes("workflow_dispatch:")&&pagesWorkflow.includes("push:")&&pagesWorkflow.includes("branches: [main]"),
-  "GitHub Pages must publish the validated main branch automatically and remain manually runnable");
+check(pagesWorkflow.includes("workflow_dispatch:")&&!pagesWorkflow.includes("  push:")&&!pagesWorkflow.includes("branches: [main]"),
+  "GitHub Pages deployment must remain manual-only; pushes to main must not publish automatically");
 const wranglerConfig=JSON.parse(read("wrangler.jsonc"));
 check(wranglerConfig.name==="dirtyfingaz-zx1",
   "Cloudflare production worker name must remain dirtyfingaz-zx1");
