@@ -498,9 +498,10 @@ function updatePlayheadFromAudioClock(){
 }
 function queuePlayhead(step,bank,patternId,at){
  if(!Number.isFinite(at))return;
+ const now=ctx?ctx.currentTime:at;let latestDue=null;
+ while(playheadQueue.length&&playheadQueue[0].at<=now)latestDue=playheadQueue.shift();
+ if(latestDue)playheadQueue.unshift(latestDue);
  const event={step,bank,patternId,at};
- // The scheduler normally enqueues in order; keep the queue bounded and ordered
- // so a stale or duplicated event cannot hold the playhead behind the audio clock.
  let index=playheadQueue.length;
  while(index>0&&playheadQueue[index-1].at>at)index--;
  playheadQueue.splice(index,0,event);
