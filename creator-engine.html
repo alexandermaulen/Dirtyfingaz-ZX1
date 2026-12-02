@@ -405,13 +405,39 @@ function loadSample(f){if(!f)return;const pad=activePad,bank=activeBank,slot=sam
 async function chopSample(){const bank=activeBank,sourceSlot=sampleSlot(activePad,bank);let src=samples[sourceSlot];if(!src){notify("CARGA UNA MUESTRA PRIMERO");return}let slots=[];for(let i=1;i<=9&&slots.length<4;i++){let n=((activePad-1+i)%9)+1;if(!samples[sampleSlot(n,bank)])slots.push(n)}if(slots.length<4){notify("FALTAN 4 PADS VACÍOS");return}let r=ranges[sampleSlot(activePad)]||{start:0,end:1},from=Math.floor(src.length*r.start),to=Math.max(from+4,Math.floor(src.length*r.end)),span=to-from;try{for(let i=0;i<slots.length;i++){let n=slots[i],a=from+Math.floor(span*i/4),b=from+Math.floor(span*(i+1)/4),slice=audio().createBuffer(src.numberOfChannels,Math.max(1,b-a),src.sampleRate);for(let ch=0;ch<src.numberOfChannels;ch++)slice.copyToChannel(src.getChannelData(ch).slice(a,b),ch);const slot=sampleSlot(n,bank);samples[slot]=slice;sampleNames[slot]="CHOP "+(i+1);ranges[slot]={start:0,end:1};await assetStorage.saveProjectSample(currentProjectId,n,slice,sampleNames[slot],ranges[slot],bank)}updatePadLabels();notify("4 CORTES GUARDADOS")}catch(e){console.error(e);notify("ERROR AL GUARDAR CHOPS")}}
 async function chopTransientSample(){const bank=activeBank,src=samples[sampleSlot(activePad,bank)];if(!src){notify("CARGA UNA MUESTRA PRIMERO");return {slices:0}}const range=ranges[sampleSlot(activePad)]||{start:0,end:1},from=Math.floor(src.length*range.start),to=Math.max(from+4,Math.floor(src.length*range.end)),windowSize=Math.max(128,Math.floor(src.sampleRate*.01)),energy=[];for(let p=from;p<to;p+=windowSize){let peak=0;for(let ch=0;ch<src.numberOfChannels;ch++){const d=src.getChannelData(ch);for(let j=p;j<Math.min(to,p+windowSize);j++)peak=Math.max(peak,Math.abs(d[j]))}energy.push({at:p,peak})}const max=energy.reduce((m,x)=>Math.max(m,x.peak),0),threshold=Math.max(.035,max*.32),peaks=[];let last=-Infinity;for(let i=1;i<energy.length-1;i++){const v=energy[i];if(v.peak>=threshold&&v.peak>=energy[i-1].peak&&v.peak>energy[i+1].peak&&v.at-last>=src.sampleRate*.075){peaks.push(v.at);last=v.at}}const boundaries=[from,...peaks.filter(p=>p>from+windowSize&&p<to-windowSize),to],slots=[];for(let n=1;n<=9;n++)if(n!==activePad&&!samples[sampleSlot(n,bank)])slots.push(n);const count=Math.min(slots.length,boundaries.length-1,8);if(!count){notify("NO HAY PADS VACÍOS");return {slices:0}}for(let i=0;i<count;i++){const a=boundaries[i],b=boundaries[i+1],slice=audio().createBuffer(src.numberOfChannels,Math.max(1,b-a),src.sampleRate);for(let ch=0;ch<src.numberOfChannels;ch++)slice.copyToChannel(src.getChannelData(ch).slice(a,b),ch);const slot=sampleSlot(slots[i],bank);samples[slot]=slice;sampleNames[slot]="TR "+String(i+1).padStart(2,"0");ranges[slot]={start:0,end:1};await assetStorage.saveProjectSample(currentProjectId,slots[i],slice,sampleNames[slot],ranges[slot],bank)}updatePadLabels();notify(count+" TRANSIENTES · PADS CREADOS");return {slices:count,transients:peaks.length}}
 
-let transportGeneration=0;
+let transportGeneration=0,playheadQueue=[],playheadFrame=0;
 function advanceTransportStep(){
  if(stepIndex>=loopEnd){
-  if(looping){stepIndex=loopStart;if(recording&&!loopRecordEnabled)stopRecordingOnly();return true}
+  if(looping){
+   stepIndex=loopStart;
+   if(songMode&&songOrder.length){songPosition=(songPosition+1)%songOrder.length;activePatternId=songOrder[songPosition];publishPianoState();refreshSteps()}
+   if(recording&&!loopRecordEnabled)stopRecordingOnly();
+   return true
+  }
   stopTransport(false);return false
  }
  stepIndex++;return true
+}
+function updatePlayheadFromAudioClock(){
+ playheadFrame=0;
+ if(!playing||!ctx){playheadQueue.length=0;return}
+ const now=ctx.currentTime;let latest=null;
+ while(playheadQueue.length&&playheadQueue[0].at<=now+.001)latest=playheadQueue.shift();
+ if(latest&&(playheadStep!==latest.step||activeBank!==latest.bank||activePatternId!==latest.patternId)){
+  playheadStep=latest.step;
+  parent.postMessage({type:"zp-engine-playhead",protocolVersion:1,source:"creator.engine",step:latest.step,bank:latest.bank,patternId:latest.patternId,activePad:activePad},location.origin);
+  refreshSteps()
+ }
+ if(playing)playheadFrame=requestAnimationFrame(updatePlayheadFromAudioClock)
+}
+function queuePlayhead(step,bank,patternId,at){
+ playheadQueue.push({step,bank,patternId,at});
+ if(!playheadFrame)playheadFrame=requestAnimationFrame(updatePlayheadFromAudioClock)
+}
+function stopPlayheadClock(){
+ playheadQueue.length=0;
+ if(playheadFrame)cancelAnimationFrame(playheadFrame);
+ playheadFrame=0
 }
 async function startAudioRecording(){
  if(tunerStream)stopTuner();
@@ -462,13 +488,11 @@ function scheduleStep(){
  const beat=60/bpm/4,now=ctx.currentTime,horizon=now+.12;
  while(nextStepTime<now-.045){
   nextStepTime+=beat;if(!advanceTransportStep())return;
-  if(stepIndex===loopStart&&songMode&&songOrder.length){songPosition=(songPosition+1)%songOrder.length;activePatternId=songOrder[songPosition];publishPianoState();refreshSteps()}
  }
  while(nextStepTime<horizon){
   const scheduledStep=stepIndex,scheduledBank=activeBank,scheduledPatternId=activePatternId,scheduledAt=Math.max(nextStepTime,now+.003),generation=transportGeneration;
   for(let n=1;n<=9;n++){const notes=pianoData[scheduledPatternId]?.[n]||[],atStep=notes.filter(note=>note.step===scheduledStep);if(atStep.length)atStep.forEach(note=>playPad(n,scheduledAt+(Math.max(0,Math.min(.999,Number(note.micro)||0))*beat),{pitch:note.pitch,velocity:note.velocity,length:note.length,bank:scheduledBank}));else if(patternData[scheduledPatternId]?.[n]?.[scheduledStep])playPad(n,scheduledAt,{bank:scheduledBank})}
-  const visualDelay=Math.max(0,(scheduledAt-now)*1000);
-  setTimeout(()=>{if(playing&&generation===transportGeneration){playheadStep=scheduledStep;refreshSteps();parent.postMessage({type:"zp-engine-playhead",protocolVersion:1,source:"creator.engine",step:scheduledStep,bank:scheduledBank,patternId:scheduledPatternId,activePad:activePad},location.origin)}},visualDelay);
+  queuePlayhead(scheduledStep,scheduledBank,scheduledPatternId,scheduledAt);
   nextStepTime+=beat;if(!advanceTransportStep())break;
   if(stepIndex===loopStart&&songMode&&songOrder.length){songPosition=(songPosition+1)%songOrder.length;activePatternId=songOrder[songPosition];publishPianoState();refreshSteps()}
  }
@@ -476,14 +500,14 @@ function scheduleStep(){
 function startTransport(continuePosition=false,countInComplete=false,scheduledStartTime=null){
  const c=audio();if(playing)return {state:"playing"};
  if(recordArmed&&countInEnabled&&!countInComplete){beginCountIn(continuePosition);return {state:"count-in"}}
- transportGeneration++;playing=true;
+ transportGeneration++;stopPlayheadClock();playing=true;
  if(!continuePosition)stepIndex=loopStart;else stepIndex=Math.max(loopStart,Math.min(loopEnd,stepIndex));
  playheadStep=-1;const beat=60/bpm/4,transportAt=Number.isFinite(scheduledStartTime)?Math.max(c.currentTime+.003,scheduledStartTime):c.currentTime+.06;sequenceStartTime=transportAt-(stepIndex-loopStart)*beat;nextStepTime=transportAt;if(metronomeEnabled){const quarter=60/bpm*(4/Math.max(1,Number(timeSignature.split("/")[1])||4));nextMetronomeTime=sequenceStartTime+Math.ceil((transportAt-sequenceStartTime)/quarter)*quarter;updateMetronomeTimer()}scheduler=setInterval(scheduleStep,20);transport.textContent="REPRODUCIENDO";playButton.textContent="STOP";
  if(recordArmed){recordArmed=false;recording=true;beginRecording()}
  refreshSteps();publishRadioState();return {state:"playing",stepIndex}
 }
 function stopTransport(resetPosition=false){
- if(countInTimer)clearInterval(countInTimer);countInTimer=null;transportGeneration++;playing=false;if(metronomeEnabled)updateMetronomeTimer();
+ if(countInTimer)clearInterval(countInTimer);countInTimer=null;transportGeneration++;playing=false;stopPlayheadClock();if(metronomeEnabled)updateMetronomeTimer();
  if(recording||recordArmed||audioRecorder||audioRecordStream)stopAudioRecording();
  recording=false;recordArmed=false;if(resetPosition)stepIndex=loopStart;playheadStep=-1;
  if(scheduler)clearInterval(scheduler);scheduler=null;transport.textContent="DETENIDO";playButton.textContent=stepIndex>loopStart?"CONTINUE":"PLAY";recordButton.classList.remove("on");refreshSteps();publishRadioState();return {state:"stopped",stepIndex}
