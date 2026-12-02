@@ -147,7 +147,7 @@ function schedulerHarness(options = {}) {
 {
   const start = engine.indexOf('runtime.register("creator.radio.apply-state"');
   assert.notEqual(start, -1);
-  const end = engine.indexOf('\\nruntime.on("command:failed"', start);
+  const end = engine.indexOf('\nruntime.on("command:failed"', start);
   assert.ok(end > start);
   const handler = engine.slice(start, end);
   assert.ok(handler.includes('songOrder=Array.isArray(d.songOrder)?d.songOrder.filter(x=>typeof x==="string"&&!!patternData[x]):songOrder'));
