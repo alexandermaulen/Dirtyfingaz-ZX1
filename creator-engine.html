@@ -587,7 +587,7 @@ function scheduleStep(){
 function startTransport(continuePosition=false,countInComplete=false,scheduledStartTime=null){
  const c=audio();if(playing)return {state:"playing"};
  if(recordArmed&&countInEnabled&&!countInComplete){beginCountIn(continuePosition);return {state:"count-in"}}
- transportGeneration++;transportEndTime=0;transportMissedSteps=0;transportMaxLateness=0;transportLastRecoveryAt=0;stopPlayheadClock();transportSongPosition=songMode&&songOrder.length?Math.max(0,Math.min(songOrder.length-1,songPosition)):Math.max(0,songOrder.indexOf(activePatternId));transportPatternId=songMode&&songOrder.length?songOrder[transportSongPosition]:activePatternId;playing=true;
+ transportGeneration++;transportEndTime=0;transportMissedSteps=0;transportMaxLateness=0;transportLastRecoveryAt=0;stopPlayheadClock();transportSongPosition=songMode&&songOrder.length?Math.max(0,Math.min(songOrder.length-1,songPosition)):Math.max(0,songOrder.indexOf(activePatternId));transportPatternId=songMode&&songOrder.length?songOrder[transportSongPosition]:activePatternId;playing=true;parent.postMessage({type:"zp-engine-transport-state",protocolVersion:1,source:"creator.engine",playing:true},location.origin);
  if(!continuePosition)stepIndex=loopStart;else stepIndex=Math.max(loopStart,Math.min(loopEnd,stepIndex));
  playheadStep=-1;const beat=60/bpm/4,transportAt=Number.isFinite(scheduledStartTime)?Math.max(c.currentTime+.003,scheduledStartTime):c.currentTime+.06;sequenceStartTime=transportAt-(stepIndex-loopStart)*beat;nextStepTime=transportAt;if(metronomeEnabled){const quarter=60/bpm*(4/Math.max(1,Number(timeSignature.split("/")[1])||4));nextMetronomeTime=sequenceStartTime+Math.ceil((transportAt-sequenceStartTime)/quarter)*quarter;updateMetronomeTimer()}primeTransportScheduler();transport.textContent="REPRODUCIENDO";playButton.textContent="STOP";
  if(recordArmed){recordArmed=false;recording=true;recordingStartAt=transportAt;beginRecording()}
@@ -596,7 +596,7 @@ function startTransport(continuePosition=false,countInComplete=false,scheduledSt
 function stopTransport(resetPosition=false){
  if(playing)reconcileTransportPosition();
  releaseAllNotes();
- if(countInTimer)clearInterval(countInTimer);countInTimer=null;transportGeneration++;playing=false;transportEndTime=0;stopPlayheadClock();if(metronomeEnabled)updateMetronomeTimer();
+ if(countInTimer)clearInterval(countInTimer);countInTimer=null;transportGeneration++;playing=false;transportEndTime=0;stopPlayheadClock();parent.postMessage({type:"zp-engine-transport-state",protocolVersion:1,source:"creator.engine",playing:false},location.origin);if(metronomeEnabled)updateMetronomeTimer();
  if(recording||recordArmed||audioRecorder||audioRecordStream)stopAudioRecording();
  recording=false;recordArmed=false;recordingStartAt=0;if(resetPosition)stepIndex=loopStart;playheadStep=-1;
  if(scheduler)clearInterval(scheduler);scheduler=null;transport.textContent="DETENIDO";playButton.textContent=stepIndex>loopStart?"CONTINUE":"PLAY";recordButton.classList.remove("on");refreshSteps();publishRadioState();return {state:"stopped",stepIndex}
