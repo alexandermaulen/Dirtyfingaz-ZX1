@@ -2384,55 +2384,75 @@ $('#transientChop').addEventListener('click',()=>window.zpBridgeSend?.('creator.
  const isSteps=()=>document.querySelector('.mid')?.classList.contains('step-sequencer-mode');
  const selected=()=>window.__zpLxTarget||document.activeElement;
  const close=()=>{menu.hidden=true;window.__zpRxMenuActive=false;startAngle=null};
+ const visible=el=>!!el&&!el.hidden&&el.getAttribute('aria-hidden')!=='true'&&el.getClientRects().length>0;
+ const panelRoots=()=>[
+  ...lcd.querySelectorAll('.lcd-menu:not(#zx1-rx-push-menu)'),
+  ...document.querySelectorAll('.zp-adsr-panel,.zp-pad-config,.zp-sample-edit-panel,[role="dialog"],dialog[open]')
+ ].filter(visible);
+ const labelOf=el=>String(el.getAttribute('aria-label')||el.getAttribute('data-param')||el.getAttribute('data-pad-action')||el.getAttribute('data-sample-action')||el.getAttribute('data-adsr-action')||el.textContent||el.name||el.id||el.type||'CONTROL').trim().replace(/\s+/g,' ').slice(0,48).toUpperCase();
+ const makeControlItem=el=>{
+  const tag=el.tagName.toLowerCase(),type=(el.type||'').toLowerCase(),label=labelOf(el);
+  if((tag==='input'&&['range','number'].includes(type))||tag==='select'){
+   return {label,value:()=>tag==='select'?(el.options[el.selectedIndex]?.text||el.value):el.value,adjustable:true,adjusting:false,
+    adjust:direction=>{
+     if(tag==='select')el.selectedIndex=Math.max(0,Math.min(el.options.length-1,el.selectedIndex+direction));
+     else{const min=Number(el.min||0),max=Number(el.max||1),step=Number(el.step)||(type==='range'?.01:1);const next=Math.max(min,Math.min(max,Number(el.value||0)+direction*step));el.value=String(Number(next.toFixed(6)));}
+     el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));
+    },run:()=>{el.focus?.({preventScroll:true});el.dispatchEvent(new Event('change',{bubbles:true}));}
+   };
+  }
+  return {label,run:()=>{el.focus?.({preventScroll:true});el.click?.()}};
+ };
  const build=()=>{
-  const currentMenu=[...lcd.querySelectorAll('.lcd-menu:not(#zx1-rx-push-menu)')].find(el=>!el.hidden);
-  if(currentMenu){
-   const buttons=[...currentMenu.querySelectorAll('.menu-list button,button')].filter(b=>!b.disabled&&b.offsetParent!==null);
-   if(buttons.length){
-    items=buttons.map(b=>({label:b.textContent.trim().replace(/\\s+/g,' '),run:()=>b.click()}));
-    const selectedIndex=buttons.findIndex(b=>b.getAttribute('aria-selected')==='true'||b.classList.contains('selected')||b.classList.contains('lit')||b===document.activeElement);
-    index=selectedIndex>=0?selectedIndex:0;render();return;
-   }
+  items=[];index=0;window.__zpRxAdjusting=false;
+  const roots=panelRoots();
+  const activeRoot=roots.find(root=>root.matches('.zp-adsr-panel,.zp-pad-config,.zp-sample-edit-panel,[role="dialog"],dialog[open]'))||roots[0];
+  if(activeRoot){
+   const controls=[...activeRoot.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),[role="button"],[data-action]')].filter(el=>visible(el)&&!el.closest('#zp-agent-window'));
+   items=controls.map(makeControlItem);
+   if(items.length){const focused=controls.indexOf(document.activeElement);index=focused>=0?focused:0;render();return;}
   }
   const piano=isPiano(),steps=isSteps();
-  if(piano){
-   items=[
-    {label:'DELETE SELECTED MIDI',run:()=>window.__zpDeleteSelectedMidiNote?.()},
-    {label:'DRAW MODE',run:()=>document.getElementById('zpDraw')?.click()},
-    {label:'STEP SEQUENCER',run:()=>document.getElementById('zpStepMode')?.click()},
-    {label:'OCTAVE DOWN',run:()=>document.getElementById('zpOctDown')?.click()},
-    {label:'OCTAVE UP',run:()=>document.getElementById('zpOctUp')?.click()},
-    {label:'CLEAR MIDI NOTES',run:()=>document.getElementById('zpClear')?.click()}
-   ];
-  }else if(steps){
-   items=[
-    {label:'PIANO ROLL',run:()=>document.getElementById('zpStepMode')?.click()},
-    {label:'STEP OPTIONS',run:()=>window.__zx1OpenStepMenu?.()},
-    {label:'CLOSE PATTERN EDIT',run:()=>window.dispatchEvent(new CustomEvent('zp-pattern-edit-close'))},
-    {label:'SYSTEM MENU',run:()=>document.getElementById('lcdMenu')?.click()}
-   ];
-  }else{
-   items=[
-    {label:'CONFIRM CURRENT SELECTION',run:()=>{const el=selected();if(el&&el!==knob&&typeof el.click==='function')el.click()}},
+  if(piano)items=[
+   {label:'DELETE SELECTED MIDI',run:()=>window.__zpDeleteSelectedMidiNote?.()},
+   {label:'DRAW MODE',run:()=>document.getElementById('zpDraw')?.click()},
+   {label:'STEP SEQUENCER',run:()=>document.getElementById('zpStepMode')?.click()},
+   {label:'OCTAVE DOWN',run:()=>document.getElementById('zpOctDown')?.click()},
+   {label:'OCTAVE UP',run:()=>document.getElementById('zpOctUp')?.click()},
+   {label:'CLEAR MIDI NOTES',run:()=>document.getElementById('zpClear')?.click()}
+  ];
+  else if(steps)items=[
+   {label:'PIANO ROLL',run:()=>document.getElementById('zpStepMode')?.click()},
+   {label:'STEP OPTIONS',run:()=>window.__zx1OpenStepMenu?.()},
+   {label:'CLOSE PATTERN EDIT',run:()=>window.dispatchEvent(new CustomEvent('zp-pattern-edit-close'))},
+   {label:'TRANSPORT OPTIONS',run:()=>document.querySelector('.zp-transport-menu')?.querySelector('button')?.click()}
+  ];
+  else{
+   const targets=[...document.querySelectorAll('#rows .b,#bt .b,.piano-tools button,.lcd-action')].filter(el=>visible(el)&&!el.disabled&&!el.closest('#zp-agent-window'));
+   items=targets.map(makeControlItem);
+   if(!items.length)items=[
     {label:'OPEN LCD MENU',run:()=>document.getElementById('lcdMenu')?.click()},
     {label:'PATTERN EDIT',run:()=>document.querySelector('#rows .pattern-edit-trigger')?.click()},
-    {label:'WAVE EDIT',run:()=>document.getElementById('wavEditMode')?.click()}
+    {label:'PAD SETTINGS',run:()=>document.querySelector('[data-pad-action="quick"]')?.click()},
+    {label:'UTILITY CENTER',run:()=>document.querySelector('.zp-utility-panel')?.querySelector('button')?.click()}
    ];
   }
-  index=0;render();
+  render();
  };
  const render=()=>{
   list.replaceChildren();
   items.forEach((item,i)=>{
-   const b=document.createElement('button');b.type='button';b.className='wide';b.textContent=item.label;
+   const b=document.createElement('button');b.type='button';b.className='wide';b.textContent=item.label+(item.adjustable?' · '+item.value():'');
    b.setAttribute('aria-selected',String(i===index));
-   b.addEventListener('click',()=>{index=i;confirm()});
+   b.addEventListener('click',()=>{index=i;if(item.adjustable){item.adjusting=!item.adjusting;window.__zpRxAdjusting=item.adjusting;render();}else confirm()});
    list.append(b);
   });
-  hint.textContent='RX GIRAR: '+(index+1)+'/'+items.length+' · PULSAR: CONFIRMAR';
+  const item=items[index];
+  hint.textContent=item?.adjustable?(item.adjusting?'RX GIRAR: AJUSTAR · PUSH: APLICAR':'RX GIRAR: ELEGIR · PUSH: EDITAR'):'RX GIRAR: '+(index+1)+'/'+Math.max(1,items.length)+' · PUSH: CONFIRMAR';
  };
  const confirm=()=>{
   const item=items[index];if(!item)return;
+  if(item.adjustable&&!item.adjusting){item.adjusting=true;window.__zpRxAdjusting=true;render();tick();return;}
   close();item.run();
  };
  const open=()=>{
@@ -2455,8 +2475,9 @@ $('#transientChop').addEventListener('click',()=>window.zpBridgeSend?.('creator.
   const steps=Math.trunc(remainder/7);
   if(!steps)return;
   remainder-=steps*7;
-  index=(index+steps%items.length+items.length)%items.length;
-  render();tick();
+  const current=items[index];
+  if(current?.adjusting&&current.adjustable){current.adjust(steps);render();tick();return;}
+  if(items.length){index=(index+steps%items.length+items.length)%items.length;render();tick();}
  },{passive:true});
  knob.addEventListener('pointerup',e=>{
   if(startAngle===null)return;
@@ -2479,5 +2500,11 @@ $('#transientChop').addEventListener('click',()=>window.zpBridgeSend?.('creator.
 })();
 </script>
 
+<style id="zx1-rx-universal-style">
+#zx1-rx-push-menu{width:min(92%,520px);max-height:88%;overflow:auto;touch-action:pan-y}
+#zx1-rx-push-menu .menu-list button{display:flex;justify-content:space-between;gap:10px;text-align:left;white-space:normal}
+#zx1-rx-push-menu .menu-list button[aria-selected="true"]{outline:2px solid #dfff68;background:linear-gradient(180deg,#c8ff70,#4a9b22);color:#061904;box-shadow:0 0 8px #b5ff54}
+#zx1-rx-push-menu small{position:sticky;bottom:0;display:block;background:#031204;padding:7px}
+</style>
 </body>
 </html>
