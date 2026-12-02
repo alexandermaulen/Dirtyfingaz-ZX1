@@ -503,6 +503,48 @@ function schedulerHarness(options = {}) {
   log("PASS · stop position is derived from AudioContext time rather than lookahead cursor");
 }
 
+// A closed AudioContext stops the transport and presents a recoverable message.
+{
+  let stopped = 0, notices = 0;
+  const state = {
+    playing: true,
+    ctx: { state: "closed", currentTime: 1 },
+    scheduler: 19,
+    playheadFrame: 0,
+    metronomeEnabled: false,
+    clearInterval() {},
+    cancelAnimationFrame() {},
+    stopTransport() { stopped++; state.playing = false; },
+    notify(message) { assert.ok(message.includes("AUDIO CONTEXT CERRADO")); notices++; },
+  };
+  loadFunctions(["handleAudioContextStateChange"], state);
+  state.handleAudioContextStateChange();
+  assert.equal(stopped, 1);
+  assert.equal(notices, 1);
+  assert.equal(state.scheduler, null);
+  log("PASS · closed AudioContext stops transport and exposes a retry message");
+}
+
+// A rejected AudioContext.resume() cannot leave the UI in a false playing state.
+{
+  let stopped = 0, notices = 0, warnings = 0;
+  const state = {
+    playing: true,
+    console: { warn() { warnings++; } },
+    stopTransport() { stopped++; state.playing = false; },
+    notify(message) { assert.ok(message.includes("AUDIO BLOQUEADO")); notices++; },
+  };
+  loadFunctions(["handleAudioResumeFailure"], state);
+  state.handleAudioResumeFailure(new Error("NotAllowedError"));
+  assert.equal(stopped, 1);
+  assert.equal(notices, 1);
+  assert.equal(warnings, 1);
+  state.playing = false;
+  state.handleAudioResumeFailure(new Error("NotAllowedError"));
+  assert.equal(stopped, 1, "resume failure while stopped must not call stop again");
+  log("PASS · rejected AudioContext.resume() reports failure and does not leave transport falsely playing");
+}
+
 // stopTransport must reconcile the actual position and stop active voices before clearing the queue.
 {
   const cleared = [];
