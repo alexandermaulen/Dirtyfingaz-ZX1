@@ -85,6 +85,7 @@ function schedulerHarness(options = {}) {
     playPad(pad, at, options) { scheduled.push({ step: state.stepIndex, pad, at, options }); },
     refreshSteps() {},
     publishPianoState() {},
+    scheduleMetronome() {},
     stopTransport() { state.playing = false; },
   };
   loadFunctions(["advanceTransportStep", "scheduleStep"], state);
