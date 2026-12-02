@@ -32,11 +32,11 @@ function scheduleIdle(){clearIdleSequence();if(root.hidden||aiBusy)return;status
   "sample.preview":{label:"Escuchar muestra del pad activo",risk:"low",run:()=>send("creator.sample.preview",{})},
   "bpm.up":{label:"Subir tempo 1 BPM",risk:"low",run:()=>send("creator.bpm.adjust",{delta:1})},
   "bpm.down":{label:"Bajar tempo 1 BPM",risk:"low",run:()=>send("creator.bpm.adjust",{delta:-1})},
-  "bank.A":{label:"Seleccionar banco A",risk:"low",run:()=>send("creator.pattern.select",{bank:"A"})},
-  "bank.B":{label:"Seleccionar banco B",risk:"low",run:()=>send("creator.pattern.select",{bank:"B"})},
-  "bank.C":{label:"Seleccionar banco C",risk:"low",run:()=>send("creator.pattern.select",{bank:"C"})},
-  "bank.D":{label:"Seleccionar banco D",risk:"low",run:()=>send("creator.pattern.select",{bank:"D"})},
-  "bank.E":{label:"Seleccionar banco E",risk:"low",run:()=>send("creator.pattern.select",{bank:"E"})},
+  "bank.A":{label:"Seleccionar banco A",risk:"low",run:()=>send("creator.bank.select",{bank:"A"})},
+  "bank.B":{label:"Seleccionar banco B",risk:"low",run:()=>send("creator.bank.select",{bank:"B"})},
+  "bank.C":{label:"Seleccionar banco C",risk:"low",run:()=>send("creator.bank.select",{bank:"C"})},
+  "bank.D":{label:"Seleccionar banco D",risk:"low",run:()=>send("creator.bank.select",{bank:"D"})},
+  "bank.E":{label:"Seleccionar banco E",risk:"low",run:()=>send("creator.bank.select",{bank:"E"})},
   "fx.drive":{label:"Alternar efecto Drive",risk:"low",run:()=>send("creator.fx.sample.drive.toggle",{})}
  };
  const dictionary=[
