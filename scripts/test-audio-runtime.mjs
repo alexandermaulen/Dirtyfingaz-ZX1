@@ -228,6 +228,8 @@ function schedulerHarness(options = {}) {
     transportLastRecoveryAt: 2.5,
     schedulerPollTicks: 120,
     schedulerMaxPollGapMs: 180,
+    activeVoiceNodes: new Set([{}, {}]),
+    activeVoiceHighWater: 5,
     ctx: { currentTime: 1, state: "running" },
     bpm: 120,
   };
@@ -239,6 +241,8 @@ function schedulerHarness(options = {}) {
   assert.equal(snapshot.stepIndex, 6);
   assert.equal(snapshot.schedulerPollTicks, 120);
   assert.equal(snapshot.maxPollGapMs, 180);
+  assert.equal(snapshot.activeVoiceNodes, 2);
+  assert.equal(snapshot.activeVoiceHighWater, 5);
   assert.equal(snapshot.lookaheadMs, 400);
   log("PASS · transport telemetry exposes missed steps and maximum lateness in milliseconds");
 }
