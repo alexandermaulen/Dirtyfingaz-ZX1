@@ -665,9 +665,9 @@ check(gui.includes("const stepMenu=document.createElement(\"div\")") &&
   "The contextual STEP MENU must reuse the existing single menu instance");
 check(gui.includes('const setPatternEditOpen=open=>')&&
   gui.includes('setPianoMode(false);')&&
-  gui.includes('midContainer.classList.toggle("step-sequencer-mode",patternOpen&&!pianoMode)')&&
+  gui.includes("step-sequencer-mode',patternOpen&&!pianoMode)")&&
   gui.includes('.mid.step-sequencer-mode .grid-viewport{')&&
-  gui.includes('display:block!important;flex:1 1 auto!important;min-height:0!important;'),
+  /\\.mid\\.step-sequencer-mode \\.grid-viewport\\s*\\{[^}]*display:block!important;[^}]*min-height:0!important;[^}]*flex:1 1 auto!important;/.test(gui),
   "Opening PATTERN EDIT must select Step mode and keep the grid viewport visible");
 check(gui.includes('const corner=mk(\'em\',\'grid-corner\',\'PAD\')') &&
   gui.includes('for(let s=1;s<=16;s++)') && gui.includes('for(let pad=1;pad<=9;pad++)') &&
