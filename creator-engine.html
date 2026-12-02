@@ -579,7 +579,7 @@ function scheduleStep(){
  while(nextStepTime<horizon){
   const scheduledStep=stepIndex,scheduledBank=activeBank,scheduledPatternId=transportPatternId,scheduledAt=Math.max(nextStepTime,now+.003),generation=transportGeneration,lateness=Math.max(0,scheduledAt-nextStepTime);
   if(lateness>0){transportMaxLateness=Math.max(transportMaxLateness,lateness);transportLastRecoveryAt=now}
-  for(let n=1;n<=9;n++){const notes=pianoData[scheduledPatternId]?.[n]||[],atStep=notes.filter(note=>note.step===scheduledStep);if(atStep.length){for(let i=0;i<atStep.length;i++){const note=atStep[i];playPad(n,scheduledAt+(Math.max(0,Math.min(.999,Number(note.micro)||0))*beat),{pitch:note.pitch,velocity:note.velocity,length:note.length,bank:scheduledBank})}}else if(patternData[scheduledPatternId]?.[n]?.[scheduledStep])playPad(n,scheduledAt,{bank:scheduledBank})}
+  for(let n=1;n<=9;n++){const notes=pianoData[scheduledPatternId]?.[n]||[];let hasNotes=false;for(let i=0;i<notes.length;i++){const note=notes[i];if(note.step!==scheduledStep)continue;hasNotes=true;playPad(n,scheduledAt+(Math.max(0,Math.min(.999,Number(note.micro)||0))*beat),{pitch:note.pitch,velocity:note.velocity,length:note.length,bank:scheduledBank})}if(!hasNotes&&patternData[scheduledPatternId]?.[n]?.[scheduledStep])playPad(n,scheduledAt,{bank:scheduledBank})}
   queuePlayhead(scheduledStep,scheduledBank,scheduledPatternId,scheduledAt);
   nextStepTime+=beat;if(!advanceTransportStep())break;
  }
