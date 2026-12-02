@@ -60,6 +60,10 @@ assert.ok(engine.includes("function ensureTransportScheduler()") &&
   engine.includes("function handleAudioContextStateChange()"),
   "transport scheduler recovery handlers must exist");
 console.log("PASS audio lifecycle: AudioContext state changes are wired to transport recovery");
+const transportStart = sliceBetween("function startTransport(", "function stopTransport(");
+assert.ok(transportStart.includes("primeTransportScheduler()"),
+  "transport start must prime audio events before starting the polling timer");
+console.log("PASS audio scheduler: transport primes the AudioContext lookahead synchronously");
 
 const padGetter = sliceBetween(
   'runtime.register("creator.pad.setting.get"',
