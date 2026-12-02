@@ -974,6 +974,12 @@ function schedulerHarness(options = {}) {
 // Source-level guards protect the hot paths against reintroducing known per-tick allocations.
 {
   assert.ok(!extractFunction(engine, "scheduleStep").includes(".filter("));
+  const playheadSource = extractFunction(engine, "updatePlayheadFromAudioClock");
+  assert.ok(playheadSource.includes("if(playing&&playheadQueue.length)playheadFrame=requestAnimationFrame"));
+  assert.ok(!playheadSource.includes("if(playing)playheadFrame=requestAnimationFrame"));
+  const queuePlayheadSource = extractFunction(engine, "queuePlayhead");
+  assert.ok(queuePlayheadSource.includes("while(playheadQueue.length>64)playheadQueue.shift()"));
+  assert.ok(queuePlayheadSource.includes("playheadQueue.splice(index,0,event)"));
   const tunerLoopSource = extractFunction(engine, "tunerLoop");
   assert.ok(tunerLoopSource.includes("if(!tunerData||tunerData.length!==tunerAnalyser.fftSize)tunerData=new Float32Array"));
   assert.ok(tunerLoopSource.includes("getFloatTimeDomainData(tunerData)"));
