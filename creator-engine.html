@@ -405,12 +405,12 @@ function loadSample(f){if(!f)return;const pad=activePad,bank=activeBank,slot=sam
 async function chopSample(){const bank=activeBank,sourceSlot=sampleSlot(activePad,bank);let src=samples[sourceSlot];if(!src){notify("CARGA UNA MUESTRA PRIMERO");return}let slots=[];for(let i=1;i<=9&&slots.length<4;i++){let n=((activePad-1+i)%9)+1;if(!samples[sampleSlot(n,bank)])slots.push(n)}if(slots.length<4){notify("FALTAN 4 PADS VACÍOS");return}let r=ranges[sampleSlot(activePad)]||{start:0,end:1},from=Math.floor(src.length*r.start),to=Math.max(from+4,Math.floor(src.length*r.end)),span=to-from;try{for(let i=0;i<slots.length;i++){let n=slots[i],a=from+Math.floor(span*i/4),b=from+Math.floor(span*(i+1)/4),slice=audio().createBuffer(src.numberOfChannels,Math.max(1,b-a),src.sampleRate);for(let ch=0;ch<src.numberOfChannels;ch++)slice.copyToChannel(src.getChannelData(ch).slice(a,b),ch);const slot=sampleSlot(n,bank);samples[slot]=slice;sampleNames[slot]="CHOP "+(i+1);ranges[slot]={start:0,end:1};await assetStorage.saveProjectSample(currentProjectId,n,slice,sampleNames[slot],ranges[slot],bank)}updatePadLabels();notify("4 CORTES GUARDADOS")}catch(e){console.error(e);notify("ERROR AL GUARDAR CHOPS")}}
 async function chopTransientSample(){const bank=activeBank,src=samples[sampleSlot(activePad,bank)];if(!src){notify("CARGA UNA MUESTRA PRIMERO");return {slices:0}}const range=ranges[sampleSlot(activePad)]||{start:0,end:1},from=Math.floor(src.length*range.start),to=Math.max(from+4,Math.floor(src.length*range.end)),windowSize=Math.max(128,Math.floor(src.sampleRate*.01)),energy=[];for(let p=from;p<to;p+=windowSize){let peak=0;for(let ch=0;ch<src.numberOfChannels;ch++){const d=src.getChannelData(ch);for(let j=p;j<Math.min(to,p+windowSize);j++)peak=Math.max(peak,Math.abs(d[j]))}energy.push({at:p,peak})}const max=energy.reduce((m,x)=>Math.max(m,x.peak),0),threshold=Math.max(.035,max*.32),peaks=[];let last=-Infinity;for(let i=1;i<energy.length-1;i++){const v=energy[i];if(v.peak>=threshold&&v.peak>=energy[i-1].peak&&v.peak>energy[i+1].peak&&v.at-last>=src.sampleRate*.075){peaks.push(v.at);last=v.at}}const boundaries=[from,...peaks.filter(p=>p>from+windowSize&&p<to-windowSize),to],slots=[];for(let n=1;n<=9;n++)if(n!==activePad&&!samples[sampleSlot(n,bank)])slots.push(n);const count=Math.min(slots.length,boundaries.length-1,8);if(!count){notify("NO HAY PADS VACÍOS");return {slices:0}}for(let i=0;i<count;i++){const a=boundaries[i],b=boundaries[i+1],slice=audio().createBuffer(src.numberOfChannels,Math.max(1,b-a),src.sampleRate);for(let ch=0;ch<src.numberOfChannels;ch++)slice.copyToChannel(src.getChannelData(ch).slice(a,b),ch);const slot=sampleSlot(slots[i],bank);samples[slot]=slice;sampleNames[slot]="TR "+String(i+1).padStart(2,"0");ranges[slot]={start:0,end:1};await assetStorage.saveProjectSample(currentProjectId,slots[i],slice,sampleNames[slot],ranges[slot],bank)}updatePadLabels();notify(count+" TRANSIENTES · PADS CREADOS");return {slices:count,transients:peaks.length}}
 
-let transportGeneration=0,playheadQueue=[],playheadFrame=0;
+let transportGeneration=0,playheadQueue=[],playheadFrame=0,transportPatternId=activePatternId;
 function advanceTransportStep(){
  if(stepIndex>=loopEnd){
   if(looping){
    stepIndex=loopStart;
-   if(songMode&&songOrder.length){songPosition=(songPosition+1)%songOrder.length;activePatternId=songOrder[songPosition];publishPianoState();refreshSteps()}
+   if(songMode&&songOrder.length){songPosition=(songPosition+1)%songOrder.length;transportPatternId=songOrder[songPosition]}
    if(recording&&!loopRecordEnabled)stopRecordingOnly();
    return true
   }
@@ -423,8 +423,9 @@ function updatePlayheadFromAudioClock(){
  if(!playing||!ctx){playheadQueue.length=0;return}
  const now=ctx.currentTime;let latest=null;
  while(playheadQueue.length&&playheadQueue[0].at<=now+.001)latest=playheadQueue.shift();
- if(latest&&(playheadStep!==latest.step||activeBank!==latest.bank||activePatternId!==latest.patternId)){
+ if(latest&&(playheadStep!==latest.step||activePatternId!==latest.patternId)){
   playheadStep=latest.step;
+  if(activePatternId!==latest.patternId){activePatternId=latest.patternId;if(songMode){const position=songOrder.indexOf(activePatternId);if(position>=0)songPosition=position}publishPianoState()}
   parent.postMessage({type:"zp-engine-playhead",protocolVersion:1,source:"creator.engine",step:latest.step,bank:latest.bank,patternId:latest.patternId,activePad:activePad},location.origin);
   refreshSteps()
  }
@@ -490,17 +491,16 @@ function scheduleStep(){
   nextStepTime+=beat;if(!advanceTransportStep())return;
  }
  while(nextStepTime<horizon){
-  const scheduledStep=stepIndex,scheduledBank=activeBank,scheduledPatternId=activePatternId,scheduledAt=Math.max(nextStepTime,now+.003),generation=transportGeneration;
+  const scheduledStep=stepIndex,scheduledBank=activeBank,scheduledPatternId=transportPatternId,scheduledAt=Math.max(nextStepTime,now+.003),generation=transportGeneration;
   for(let n=1;n<=9;n++){const notes=pianoData[scheduledPatternId]?.[n]||[],atStep=notes.filter(note=>note.step===scheduledStep);if(atStep.length)atStep.forEach(note=>playPad(n,scheduledAt+(Math.max(0,Math.min(.999,Number(note.micro)||0))*beat),{pitch:note.pitch,velocity:note.velocity,length:note.length,bank:scheduledBank}));else if(patternData[scheduledPatternId]?.[n]?.[scheduledStep])playPad(n,scheduledAt,{bank:scheduledBank})}
   queuePlayhead(scheduledStep,scheduledBank,scheduledPatternId,scheduledAt);
   nextStepTime+=beat;if(!advanceTransportStep())break;
-  if(stepIndex===loopStart&&songMode&&songOrder.length){songPosition=(songPosition+1)%songOrder.length;activePatternId=songOrder[songPosition];publishPianoState();refreshSteps()}
  }
 }
 function startTransport(continuePosition=false,countInComplete=false,scheduledStartTime=null){
  const c=audio();if(playing)return {state:"playing"};
  if(recordArmed&&countInEnabled&&!countInComplete){beginCountIn(continuePosition);return {state:"count-in"}}
- transportGeneration++;stopPlayheadClock();playing=true;
+ transportGeneration++;stopPlayheadClock();transportPatternId=activePatternId;playing=true;
  if(!continuePosition)stepIndex=loopStart;else stepIndex=Math.max(loopStart,Math.min(loopEnd,stepIndex));
  playheadStep=-1;const beat=60/bpm/4,transportAt=Number.isFinite(scheduledStartTime)?Math.max(c.currentTime+.003,scheduledStartTime):c.currentTime+.06;sequenceStartTime=transportAt-(stepIndex-loopStart)*beat;nextStepTime=transportAt;if(metronomeEnabled){const quarter=60/bpm*(4/Math.max(1,Number(timeSignature.split("/")[1])||4));nextMetronomeTime=sequenceStartTime+Math.ceil((transportAt-sequenceStartTime)/quarter)*quarter;updateMetronomeTimer()}scheduler=setInterval(scheduleStep,20);transport.textContent="REPRODUCIENDO";playButton.textContent="STOP";
  if(recordArmed){recordArmed=false;recording=true;beginRecording()}
@@ -838,7 +838,7 @@ runtime.register("creator.loop.record.toggle",async()=>{loopRecordEnabled=!loopR
 runtime.register("creator.loop.state",()=>({looping,loopStart,loopEnd,loopRecordEnabled,stepIndex}));
 runtime.register("creator.song.toggle",()=>{songMode=!songMode;songButton.classList.toggle("on",songMode);songPosition=0;publishRadioState();notify(songMode?"SONG MODE · "+songOrder.map(id=>patternMeta[id]?.name||id).join(" → "):"PATTERN MODE");return {songMode,songOrder:songOrder.slice()}});
 runtime.register("creator.bank.select",p=>{if(manualChopMode&&p.bank!==manualChopBank)cancelManualChop();selectedStepIndex=null;if(!BANKS.includes(p.bank))throw Object.assign(new Error("Banco inválido: "+p.bank),{code:"INVALID_INPUT"});activeBank=p.bank;bankButtons.forEach(x=>x.classList.toggle("active",x.dataset.bank===activeBank));refreshSteps();publishPianoState();updatePadLabels();updateScreen();publishTrimState();publishRadioState();notify("BANK "+activeBank);return {bank:activeBank,patternId:activePatternId}});
-runtime.register("creator.pattern.select",p=>{selectedStepIndex=null;const id=String(p.patternId||p.id||"");if(!patternData[id])throw Object.assign(new Error("Patrón no encontrado: "+id),{code:"NOT_FOUND"});activePatternId=id;songMode=false;songButton.classList.remove("on");songPosition=Math.max(0,songOrder.indexOf(id));refreshSteps();publishPianoState();updateScreen();publishRadioState();notify("PATTERN "+(patternMeta[id]?.name||id));return {patternId:activePatternId,bank:activeBank}});
+runtime.register("creator.pattern.select",p=>{selectedStepIndex=null;const id=String(p.patternId||p.id||"");if(!patternData[id])throw Object.assign(new Error("Patrón no encontrado: "+id),{code:"NOT_FOUND"});activePatternId=id;transportPatternId=id;songMode=false;songButton.classList.remove("on");songPosition=Math.max(0,songOrder.indexOf(id));refreshSteps();publishPianoState();updateScreen();publishRadioState();notify("PATTERN "+(patternMeta[id]?.name||id));return {patternId:activePatternId,bank:activeBank}});
 runtime.register("creator.pattern.list",()=>({items:listPatterns(),activePatternId,songOrder:songOrder.slice()}));
 runtime.register("creator.pattern.create",async p=>{const id=nextPatternId();ensurePattern(id,p?.name||"PATTERN "+id.slice(8));activePatternId=id;songOrder.push(id);songMode=false;songButton.classList.remove("on");refreshSteps();publishPianoState();await saveSession(true);publishRadioState();notify("PATTERN CREADO · "+id);return {patternId:id,patterns:listPatterns()}});
 runtime.register("creator.pattern.duplicate",async p=>{const source=String(p?.patternId||activePatternId);if(!patternData[source])throw Object.assign(new Error("Patrón no encontrado: "+source),{code:"NOT_FOUND"});const id=nextPatternId();clonePatternData(source,id);activePatternId=id;const at=songOrder.indexOf(source);songOrder.splice(at<0?songOrder.length:at+1,0,id);songMode=false;songButton.classList.remove("on");refreshSteps();publishPianoState();await saveSession(true);publishRadioState();notify("PATRÓN DUPLICADO · "+id);return {patternId:id,source,patterns:listPatterns()}});
