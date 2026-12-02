@@ -60,7 +60,8 @@ assert.ok(engine.includes("function ensureTransportScheduler()") &&
   engine.includes("function handleAudioContextStateChange()"),
   "transport scheduler recovery handlers must exist");
 console.log("PASS audio lifecycle: AudioContext state changes are wired to transport recovery");
-assert.ok(engine.includes(".catch(handleAudioResumeFailure)") &&
+assert.ok(engine.includes("function resumeAudioContext()") &&
+  engine.includes("handleAudioResumeFailure(error)") &&
   engine.includes('if(ctx.state==="closed")') &&
   engine.includes("const wasPlaying=playing,wasArmed=recordArmed"),
   "AudioContext resume failures and closed contexts must stop playback or cancel armed count-in visibly");
