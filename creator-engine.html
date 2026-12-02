@@ -558,7 +558,8 @@ function scheduleStep(){
  if(transportEndTime){if(looping)transportEndTime=0;else if(now>=transportEndTime){stopTransport(true);return}else if(nextStepTime>=transportEndTime)return}
  if(recoverTransportSchedule(now,beat).stopped)return;
  while(nextStepTime<horizon){
-  const scheduledStep=stepIndex,scheduledBank=activeBank,scheduledPatternId=transportPatternId,scheduledAt=Math.max(nextStepTime,now+.003),generation=transportGeneration;
+  const scheduledStep=stepIndex,scheduledBank=activeBank,scheduledPatternId=transportPatternId,scheduledAt=Math.max(nextStepTime,now+.003),generation=transportGeneration,lateness=Math.max(0,scheduledAt-nextStepTime);
+  if(lateness>0){transportMaxLateness=Math.max(transportMaxLateness,lateness);transportLastRecoveryAt=now}
   for(let n=1;n<=9;n++){const notes=pianoData[scheduledPatternId]?.[n]||[],atStep=notes.filter(note=>note.step===scheduledStep);if(atStep.length)atStep.forEach(note=>playPad(n,scheduledAt+(Math.max(0,Math.min(.999,Number(note.micro)||0))*beat),{pitch:note.pitch,velocity:note.velocity,length:note.length,bank:scheduledBank}));else if(patternData[scheduledPatternId]?.[n]?.[scheduledStep])playPad(n,scheduledAt,{bank:scheduledBank})}
   queuePlayhead(scheduledStep,scheduledBank,scheduledPatternId,scheduledAt);
   nextStepTime+=beat;if(!advanceTransportStep())break;
