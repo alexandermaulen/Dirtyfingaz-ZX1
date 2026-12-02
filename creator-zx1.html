@@ -2380,7 +2380,12 @@ $('#transientChop').addEventListener('click',()=>window.zpBridgeSend?.('creator.
  lcd.append(menu);
  const list=menu.querySelector('.menu-list'),hint=menu.querySelector('small');
  let items=[],index=0,startAngle=null,originAngle=0,remainder=0,startX=0,startY=0,moved=false;
- const tick=()=>{try{navigator.vibrate?.(6)}catch(_){}};
+ const tick=()=>{
+  try{
+   if(typeof navigator!=='undefined'&&typeof navigator.vibrate==='function')navigator.vibrate(4);
+   else if(typeof window.__zpNativeHaptic==='function')window.__zpNativeHaptic('selection',4);
+  }catch(_){}
+ };
  const isPiano=()=>document.querySelector('.mid')?.classList.contains('piano-roll-mode');
  const isSteps=()=>document.querySelector('.mid')?.classList.contains('step-sequencer-mode');
  const selected=()=>window.__zpLxTarget||document.activeElement;
@@ -2484,7 +2489,7 @@ $('#transientChop').addEventListener('click',()=>window.zpBridgeSend?.('creator.
   if(!steps)return;
   remainder-=steps*7;
   const current=items[index];
-  if(current?.adjusting&&current.adjustable){current.adjust(steps);render();tick();return;}
+  if(current?.adjusting&&current.adjustable){for(let n=0;n<Math.min(12,Math.abs(steps));n++)tick();current.adjust(steps);render();return;}
   if(items.length){index=(index+steps%items.length+items.length)%items.length;render();tick();}
  },{passive:true});
  knob.addEventListener('pointerup',e=>{
