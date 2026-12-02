@@ -820,7 +820,7 @@ if(trimPhaseButton){trimPhaseButton.classList.add("trim-phase-button");trimPhase
 /* Rx adaptativo: desplaza el contenedor del elemento elegido por Lx cuando no hay edición activa. */
 (()=>{let previous=null;const scrollTarget=el=>{let node=el instanceof Element?el:null;while(node&&node!==unit){const style=getComputedStyle(node),y=/auto|scroll/.test(style.overflowY)&&node.scrollHeight>node.clientHeight+2,x=/auto|scroll/.test(style.overflowX)&&node.scrollWidth>node.clientWidth+2;if(y||x)return {node,axis:y?'y':'x'};node=node.parentElement}return null};
  pe.addEventListener('pointerdown',()=>{previous=parseFloat(getComputedStyle(pe).getPropertyValue('--r'))||0});
- pe.addEventListener('pointermove',()=>{if(window.__zpPianoEncoderMode||window.__zpTrimRotor?.active||window.__zpMidiRotorActive)return;const angle=parseFloat(getComputedStyle(pe).getPropertyValue('--r'))||0;if(previous===null){previous=angle;return}let delta=angle-previous;previous=angle;if(delta>180)delta-=360;if(delta<-180)delta+=360;if(Math.abs(delta)<.25)return;const selected=window.__zpLxTarget||document.activeElement;if(!selected||selected===pe||selected===lx||selected.matches?.('[data-trim-target],[data-midi-target]')||selected.closest?.('.piano-grid,.piano-note,.piano-cell'))return;const target=scrollTarget(selected);if(!target)return;const amount=Math.max(10,Math.abs(delta)*2.0)*Math.sign(delta);target.node.scrollBy(target.axis==='y'?{top:amount,behavior:'auto'}:{left:amount,behavior:'auto'});window.__zpRx={mode:'context-scroll',axis:target.axis,target:target.node.id||target.node.className||target.node.tagName}});
+ pe.addEventListener('pointermove',()=>{if(window.__zpRxMenuActive||window.__zpPianoEncoderMode||window.__zpTrimRotor?.active||window.__zpMidiRotorActive)return;const angle=parseFloat(getComputedStyle(pe).getPropertyValue('--r'))||0;if(previous===null){previous=angle;return}let delta=angle-previous;previous=angle;if(delta>180)delta-=360;if(delta<-180)delta+=360;if(Math.abs(delta)<.25)return;const selected=window.__zpLxTarget||document.activeElement;if(!selected||selected===pe||selected===lx||selected.matches?.('[data-trim-target],[data-midi-target]')||selected.closest?.('.piano-grid,.piano-note,.piano-cell'))return;const target=scrollTarget(selected);if(!target)return;const amount=Math.max(10,Math.abs(delta)*2.0)*Math.sign(delta);target.node.scrollBy(target.axis==='y'?{top:amount,behavior:'auto'}:{left:amount,behavior:'auto'});window.__zpRx={mode:'context-scroll',axis:target.axis,target:target.node.id||target.node.className||target.node.tagName}});
  ['pointerup','pointercancel'].forEach(type=>pe.addEventListener(type,()=>{previous=null}));
 })();
 row('repeat(8,1fr)',[['UNDO',1],['SAMPLING',2],['CHOP',1],['ENVELOPE',2],['SAMPLE MODE',2]],
@@ -1412,7 +1412,7 @@ sampleTime?.setAttribute("aria-label","Velocidad de reproducción de la muestra"
   const state=encoderEdit[side],axis=side==='lx'?'x':'y',trimTarget=side==='lx'?'start':'end';
   encoder.addEventListener('pointerdown',()=>{state.angle=encoderAngle(encoder);state.remainder=0;state.dirty=false;state.midiDirty=false;state.midiId=null;});
   encoder.addEventListener('pointermove',e=>{
-   if(!window.__zpPianoEncoderMode)return;
+   if(window.__zpRxMenuActive||!window.__zpPianoEncoderMode)return;
    const angle=encoderAngle(encoder);
    if(state.angle===null){state.angle=angle;return}
    let delta=angle-state.angle;state.angle=angle;
@@ -1437,6 +1437,7 @@ sampleTime?.setAttribute("aria-label","Velocidad de reproducción de la muestra"
    else changed=moveSelectedSample(trimTarget,delta,fine);
    if(changed&&!note)state.dirty=true;
    encoder.dataset.editTarget=note?("MIDI "+selectedTarget.toUpperCase()):(trimTarget==='start'?'SAMPLE IN':'SAMPLE OUT');
+   if(changed){try{navigator.vibrate?.(7)}catch(_){}}
   });
   const finish=()=>{
    state.angle=null;state.remainder=0;
@@ -1501,6 +1502,14 @@ sampleTime?.setAttribute("aria-label","Velocidad de reproducción de la muestra"
  stepModeButton.onclick=()=>setPianoMode(!pianoMode);
  buildPiano();setPianoMode(false);
  const animatePianoPlayhead=()=>{const state=window.__zpPlayheadState,head=$('#zpPianoPlayhead');if(state&&head&&!pianoViewport.hidden){const stepDuration=60000/Math.max(40,Math.min(240,state.bpm||120))/4,progress=Math.min(.999,Math.max(0,(performance.now()-state.at)/stepDuration));head.style.gridColumn=String(state.step+2);head.style.transform='translateX('+(progress*100)+'%)';}requestAnimationFrame(animatePianoPlayhead)};requestAnimationFrame(animatePianoPlayhead);
+ pianoGrid.addEventListener('dblclick',e=>{
+  const noteEl=e.target.closest('.piano-note');if(!noteEl)return;
+  e.preventDefault();e.stopPropagation();
+  const id=noteEl.dataset.id;
+  if(!id)return;
+  selectedNoteId=id;window.__zpSelectedMidiNoteId=id;
+  window.__zpDeleteSelectedMidiNote?.();
+ });
  pianoGrid.addEventListener('click',e=>{const cell=e.target.closest('.piano-cell');if(!cell||!drawMode)return;const step=clamp(Math.round(Number(cell.dataset.step)/snapSize)*snapSize,0,16-snapSize),pitch=Number(cell.dataset.pitch),existing=activeNotes.find(n=>n.step===step&&n.pitch===pitch);if(existing){setSelected(existing);return}upsertNote({id:'ui-midi-'+Date.now()+'-'+(++noteSequence),step,pitch,length:Math.min(defaultLength,16-step),velocity:Number(velocityInput.value)||100})});
  const swipePattern={active:false,lastStep:-1,lastPad:0,visited:new Set()};
  const gridCellPadId=cell=>clamp(Number(cell?.dataset?.pad)||1,1,9);
@@ -2353,5 +2362,113 @@ $('#transientChop').addEventListener('click',()=>window.zpBridgeSend?.('creator.
 .mid.piano-roll-mode .piano-playhead{will-change:transform;transition:none!important;border-left:1px solid #ff4545!important;box-shadow:0 0 3px #ff2525!important}
 .mid.step-sequencer-mode .grid-viewport .gr .c.hd2{transition:none!important}
 </style>
+
+<style id="zx1-rx-push-menu-style">
+#zx1-rx-push-menu{z-index:100!important;max-height:88%;overflow:auto;touch-action:pan-y}
+#zx1-rx-push-menu .menu-list button[aria-selected="true"]{outline:2px solid #dfff68;background:linear-gradient(180deg,#c8ff70,#4a9b22);color:#061904;box-shadow:0 0 8px #b5ff54}
+#zx1-rx-push-menu header{position:sticky;top:0;z-index:2}
+#zx1-rx-push-menu small{position:sticky;bottom:0;display:block;background:#031204;padding:6px}
+</style>
+<script id="zx1-rx-push-controller">
+(()=>{
+ const knob=document.querySelector('.knob.pe.rx'),lcd=document.getElementById('scr');
+ if(!knob||!lcd)return;
+ const menu=document.createElement('section');
+ menu.id='zx1-rx-push-menu';menu.className='lcd-menu';menu.hidden=true;
+ menu.innerHTML='<header><b>RX CONTROL</b><span>PUSH / ROTATE</span></header><div class="menu-list"></div><small>GIRAR: NAVEGAR · PULSAR: CONFIRMAR</small>';
+ lcd.append(menu);
+ const list=menu.querySelector('.menu-list'),hint=menu.querySelector('small');
+ let items=[],index=0,startAngle=null,remainder=0,startX=0,startY=0,moved=false;
+ const tick=()=>{try{navigator.vibrate?.(6)}catch(_){}};
+ const isPiano=()=>document.querySelector('.mid')?.classList.contains('piano-roll-mode');
+ const isSteps=()=>document.querySelector('.mid')?.classList.contains('step-sequencer-mode');
+ const selected=()=>window.__zpLxTarget||document.activeElement;
+ const close=()=>{menu.hidden=true;window.__zpRxMenuActive=false;startAngle=null};
+ const build=()=>{
+  const piano=isPiano(),steps=isSteps();
+  if(piano){
+   items=[
+    {label:'DELETE SELECTED MIDI',run:()=>window.__zpDeleteSelectedMidiNote?.()},
+    {label:'DRAW MODE',run:()=>document.getElementById('zpDraw')?.click()},
+    {label:'STEP SEQUENCER',run:()=>document.getElementById('zpStepMode')?.click()},
+    {label:'OCTAVE DOWN',run:()=>document.getElementById('zpOctDown')?.click()},
+    {label:'OCTAVE UP',run:()=>document.getElementById('zpOctUp')?.click()},
+    {label:'CLEAR MIDI NOTES',run:()=>document.getElementById('zpClear')?.click()}
+   ];
+  }else if(steps){
+   items=[
+    {label:'PIANO ROLL',run:()=>document.getElementById('zpStepMode')?.click()},
+    {label:'STEP OPTIONS',run:()=>window.__zx1OpenStepMenu?.()},
+    {label:'CLOSE PATTERN EDIT',run:()=>window.dispatchEvent(new CustomEvent('zp-pattern-edit-close'))},
+    {label:'SYSTEM MENU',run:()=>document.getElementById('lcdMenu')?.click()}
+   ];
+  }else{
+   items=[
+    {label:'CONFIRM CURRENT SELECTION',run:()=>{const el=selected();if(el&&el!==knob&&typeof el.click==='function')el.click()}},
+    {label:'OPEN LCD MENU',run:()=>document.getElementById('lcdMenu')?.click()},
+    {label:'PATTERN EDIT',run:()=>document.querySelector('#rows .pattern-edit-trigger')?.click()},
+    {label:'WAVE EDIT',run:()=>document.getElementById('wavEditMode')?.click()}
+   ];
+  }
+  index=0;render();
+ };
+ const render=()=>{
+  list.replaceChildren();
+  items.forEach((item,i)=>{
+   const b=document.createElement('button');b.type='button';b.className='wide';b.textContent=item.label;
+   b.setAttribute('aria-selected',String(i===index));
+   b.addEventListener('click',()=>{index=i;confirm()});
+   list.append(b);
+  });
+  hint.textContent='RX GIRAR: '+(index+1)+'/'+items.length+' · PULSAR: CONFIRMAR';
+ };
+ const confirm=()=>{
+  const item=items[index];if(!item)return;
+  close();item.run();
+ };
+ const open=()=>{
+  build();menu.hidden=false;window.__zpRxMenuActive=true;
+  window.__zpPianoEncoderMode=!!isPiano();
+  knob.classList.add('rx-push-active');tick();
+ };
+ knob.addEventListener('pointerdown',e=>{
+  startAngle=parseFloat(getComputedStyle(knob).getPropertyValue('--r'))||0;
+  startX=e.clientX;startY=e.clientY;moved=false;remainder=0;
+ },{passive:true});
+ knob.addEventListener('pointermove',e=>{
+  if(startAngle===null)return;
+  if(Math.hypot(e.clientX-startX,e.clientY-startY)>5)moved=true;
+  const angle=parseFloat(getComputedStyle(knob).getPropertyValue('--r'))||0;
+  let delta=angle-startAngle;startAngle=angle;
+  if(delta>180)delta-=360;if(delta<-180)delta+=360;
+  if(menu.hidden||!window.__zpRxMenuActive)return;
+  remainder+=delta;
+  const steps=Math.trunc(remainder/7);
+  if(!steps)return;
+  remainder-=steps*7;
+  index=(index+steps%items.length+items.length)%items.length;
+  render();tick();
+ },{passive:true});
+ knob.addEventListener('pointerup',e=>{
+  if(startAngle===null)return;
+  const angle=parseFloat(getComputedStyle(knob).getPropertyValue('--r'))||0;
+  const movedAngle=Math.abs(angle-(parseFloat(knob.dataset.rxStartAngle)||angle));
+  const wasMoved=moved||Math.hypot(e.clientX-startX,e.clientY-startY)>5;
+  startAngle=null;
+  if(wasMoved||movedAngle>4)return;
+  if(menu.hidden)open();else confirm();
+ },{passive:true});
+ knob.addEventListener('pointercancel',()=>{startAngle=null},{passive:true});
+ knob.addEventListener('keydown',e=>{
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();if(menu.hidden)open();else confirm()}
+  if(!menu.hidden&&(e.key==='ArrowDown'||e.key==='ArrowRight')){e.preventDefault();index=(index+1)%items.length;render();tick()}
+  if(!menu.hidden&&(e.key==='ArrowUp'||e.key==='ArrowLeft')){e.preventDefault();index=(index-1+items.length)%items.length;render();tick()}
+  if(e.key==='Escape'&&!menu.hidden){e.preventDefault();close()}
+ });
+ menu.addEventListener('click',e=>{if(e.target===menu)close()});
+ window.addEventListener('zp-pattern-edit-close',()=>{if(!menu.hidden)close()});
+})();
+</script>
+
 </body>
 </html>
