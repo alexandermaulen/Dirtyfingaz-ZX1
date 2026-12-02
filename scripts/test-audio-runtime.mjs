@@ -483,6 +483,69 @@ function schedulerHarness(options = {}) {
   log("PASS · non-looping transport stops after the last scheduled step reaches audio time");
 }
 
+// PAD MIDI recording honors the integer-step quantization divisions supported by the step grid.
+{
+  const state = { quantizeEnabled: true, quantizeDivision: "1/4" };
+  loadFunctions(["recordedPadStep"], state);
+  assert.equal(state.recordedPadStep(5.4), 4);
+  assert.equal(state.recordedPadStep(6.1), 8);
+  state.quantizeDivision = "1/8";
+  assert.equal(state.recordedPadStep(5.1), 6);
+  state.quantizeDivision = "1/16";
+  assert.equal(state.recordedPadStep(5.6), 6);
+  state.quantizeEnabled = false;
+  assert.equal(state.recordedPadStep(5.6), 6);
+  state.quantizeEnabled = true;
+  state.quantizeDivision = "1/32";
+  assert.equal(state.recordedPadStep(5.6), 6, "sub-step division falls back to the representable 1/16 grid");
+  state.quantizeDivision = "1/16T";
+  assert.equal(state.recordedPadStep(5.6), 6, "triplet division falls back until the step grid supports sub-steps");
+  log("PASS · PAD MIDI recording applies 1/4, 1/8 and 1/16 quantization; unsupported sub-step grids fall back explicitly");
+}
+
+// PAD MIDI recording selects the pattern audible at AudioContext time, not a future lookahead pattern.
+{
+  const state = {
+    audio() {},
+    setActivePad() {},
+    playPad() {},
+    recording: true,
+    playing: true,
+    recordMode: "MIDI",
+    bpm: 120,
+    ctx: { currentTime: 0.13 },
+    sequenceStartTime: 0,
+    loopStart: 0,
+    loopEnd: 15,
+    quantizeEnabled: true,
+    quantizeDivision: "1/8",
+    activePatternId: "PATTERN_01",
+    playheadQueue: [
+      { step: 1, bank: "A", patternId: "PATTERN_02", at: 0.1 },
+      { step: 2, bank: "A", patternId: "PATTERN_03", at: 0.2 },
+    ],
+    songMode: true,
+    songOrder: ["PATTERN_01", "PATTERN_02", "PATTERN_03"],
+    songPosition: 0,
+    patternData: {
+      PATTERN_01: { 2: Array(16).fill(false) },
+      PATTERN_02: { 2: Array(16).fill(false) },
+      PATTERN_03: { 2: Array(16).fill(false) },
+    },
+    publishPianoState() {},
+    refreshSteps() {},
+    publishRadioState() {},
+  };
+  loadFunctions(["recordedPadStep", "audiblePatternAtCurrentTime", "hitPad"], state);
+  state.hitPad(2);
+  assert.equal(state.patternData.PATTERN_02[2][2], true);
+  assert.equal(state.patternData.PATTERN_01[2][2], false);
+  assert.equal(state.patternData.PATTERN_03[2][2], false);
+  assert.equal(state.activePatternId, "PATTERN_02");
+  assert.equal(state.songPosition, 1);
+  log("PASS · PAD MIDI hits are written to the currently audible Song Mode pattern, not a future queued pattern");
+}
+
 // RadioRoom Playlist import must retain existing PATTERN_IDs, not only BANK IDs.
 {
   const start = engine.indexOf('runtime.register("creator.radio.apply-state"');
