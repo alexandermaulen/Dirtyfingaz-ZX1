@@ -64,6 +64,11 @@ assert.ok(engine.includes(".catch(handleAudioResumeFailure)") &&
   engine.includes('if(ctx.state==="closed")') &&
   engine.includes("const wasPlaying=playing,wasArmed=recordArmed"),
   "AudioContext resume failures and closed contexts must stop playback or cancel armed count-in visibly");
+assert.ok(engine.includes('function discardClosedAudioContext()') &&
+  engine.includes('if(ctx?.state==="closed"){ctx=null;return true}') &&
+  engine.includes('function audio(resume=true){\n discardClosedAudioContext();'),
+  "a closed AudioContext must be discarded before the next user-gesture audio graph is created");
+console.log("PASS audio lifecycle: closed AudioContext can be recreated on the next user gesture");
 console.log("PASS audio lifecycle: resume rejection and closed context cannot leave transport falsely playing");
 const transportStart = sliceBetween("function startTransport(", "function stopTransport(");
 assert.ok(transportStart.includes("primeTransportScheduler()"),
