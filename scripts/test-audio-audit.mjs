@@ -196,5 +196,18 @@ if (knownGaps.length) {
   console.log("PASS audio audit: no known static gaps detected by this baseline");
 }
 
+const ui = read("creator-zx1.html");
+assert.ok(ui.includes("window.__zpTimelineFrame=requestAnimationFrame(paintTimeline)") &&
+  ui.includes("if(!window.__zpTimelineFrame)window.__zpTimelineFrame=requestAnimationFrame(paintTimeline)"),
+  "timeline animation must be demand-driven rather than continuously scheduled while idle");
+assert.ok(ui.includes("window.__zpPianoFrame=requestAnimationFrame(animatePianoPlayhead)") &&
+  ui.includes("if(!window.__zpPianoFrame)window.__zpPianoFrame=requestAnimationFrame(animatePianoPlayhead)"),
+  "piano playhead animation must be demand-driven rather than continuously scheduled while idle");
+assert.ok(ui.includes("d.type==='zp-engine-transport-state'") &&
+  ui.includes("cancelAnimationFrame(window.__zpTimelineFrame)") &&
+  ui.includes("cancelAnimationFrame(window.__zpPianoFrame)"),
+  "transport stop must cancel idle UI animation frames");
+console.log("PASS mobile rendering: timeline and piano RAF loops run only during transport playback");
+
 console.log("AUDIO AUDIT BASELINE OK · " + slots.length + " sample slots · " +
   knownGaps.length + " known gaps · no browser/device audio test was performed");
