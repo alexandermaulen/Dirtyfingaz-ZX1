@@ -71,6 +71,9 @@ function schedulerHarness(options = {}) {
     nextStepTime: options.next || 0,
     transportGeneration: 1,
     transportEndTime: 0,
+    transportMissedSteps: 0,
+    transportMaxLateness: 0,
+    transportLastRecoveryAt: 0,
     scheduler: null,
     setInterval(fn, ms) { assert.equal(ms, 20); return 51; },
     playheadQueue: [],
@@ -95,7 +98,7 @@ function schedulerHarness(options = {}) {
     scheduleMetronome() {},
     stopTransport() { state.playing = false; },
   };
-  loadFunctions(["transportLookaheadSeconds", "advanceTransportStep", "scheduleStep"], state);
+  loadFunctions(["transportLookaheadSeconds", "recoverTransportSchedule", "advanceTransportStep", "scheduleStep"], state);
   return { state, scheduled };
 }
 
@@ -164,7 +167,34 @@ function schedulerHarness(options = {}) {
   const result = schedulerHarness({ now: 0.2, next: 0, step: 0 });
   result.state.scheduleStep();
   assert.equal(result.scheduled[0] && result.scheduled[0].step, 2);
-  log("REPRODUCED · cold scheduler with no primed lookahead discards stale steps rather than emitting a burst");
+  assert.equal(result.state.transportMissedSteps, 2);
+  assert.equal(result.state.transportLastRecoveryAt, 0.2);
+  assert.ok(Math.abs(result.state.transportMaxLateness - 0.2) < 1e-9);
+  assert.deepEqual(result.scheduled.map(item => item.at), [0.203, 0.25, 0.375, 0.5]);
+  log("PASS · cold-start recovery counts two expired steps, resumes on the original grid and never emits a catch-up burst");
+}
+
+// Recovery keeps loop/song transport state deterministic across a multi-step stall.
+{
+  const result = schedulerHarness({ now: 1.9, next: 0, step: 14 });
+  const state = result.state;
+  state.looping = true;
+  state.loopEnd = 15;
+  state.songMode = true;
+  state.songOrder = ["PATTERN_01", "PATTERN_02"];
+  state.transportSongPosition = 0;
+  state.recording = false;
+  state.loopRecordEnabled = false;
+  state.stopRecordingOnly = () => {};
+  const recovery = state.recoverTransportSchedule(1.9, 0.125);
+  assert.equal(recovery.stopped, false);
+  assert.equal(recovery.skipped, 15);
+  assert.equal(state.transportMissedSteps, 15);
+  assert.equal(state.stepIndex, 14);
+  assert.equal(state.transportSongPosition, 1);
+  assert.equal(state.transportPatternId, "PATTERN_02");
+  assert.ok(Math.abs(state.nextStepTime - 2) < 1e-9);
+  log("PASS · long-stall recovery crosses a loop boundary once and preserves Song Mode pattern order");
 }
 
 // Song-pattern changes happen once at the loop boundary and use the transport cursor, not UI state.
