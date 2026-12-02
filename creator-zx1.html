@@ -849,6 +849,7 @@ if(patternEditControl&&patternEditControl.tagName!=="BUTTON"){
 }
 /* estados fijos como en la imagen */
 const all=[...document.querySelectorAll('#rows .b')];const by=t=>all.find(b=>b.textContent.replace(/\s/g,'')===t.replace(/\s/g,''));
+const shiftControl=by("SHIFT");
 by('A').classList.add('lit');
 const bank=['A','B','C','D','E'].map(by);
 bank.forEach((b,i)=>{b.dataset.bank=["A","B","C","D","E"][i];b.addEventListener('click',()=>{window.zpBridgeSend?.("creator.bank.select",{bank:b.dataset.bank})})});
@@ -1251,6 +1252,7 @@ adsrPanel.addEventListener("pointercancel",()=>{adsrDrag=null});
  const midContainer=document.querySelector('.mid');
  const leftEncoder=document.querySelector('.knob.lx');
  const rightEncoder=document.querySelector('.knob.pe.rx');
+ const nudgeButton=$('#zpNudge');
  const patternButton=document.querySelector('#rows .pattern-edit-trigger')||[...document.querySelectorAll('#rows .b')].find(el=>el.textContent.replace(/\s/g,'').toUpperCase()==='PATTERNEDIT');
  let setPianoMode=()=>{};
  const setPatternEditOpen=open=>{
@@ -1296,7 +1298,7 @@ adsrPanel.addEventListener("pointercancel",()=>{adsrDrag=null});
  const noteCommand=(command,payload={})=>window.zpBridgeSend?.(command,payload);
  window.addEventListener('zp-agent-runtime-context',event=>{const state=event.detail||{};if(typeof state.quantizeEnabled==='boolean'&&['OFF','1/16','1/8','1/4','1/32','1/4T','1/8T','1/16T'].includes(state.quantizeDivision)){pianoEngineState={...pianoEngineState,quantizeEnabled:state.quantizeEnabled,quantizeDivision:state.quantizeDivision};syncPianoControls()}});
 
- const nudgeButton=$('#zpNudge'),freeCursor=mk('div','piano-free-cursor'),noteTools=mk('div','piano-note-tools');freeCursor.setAttribute('aria-hidden','true');noteTools.hidden=true;noteTools.innerHTML='<b>MIDI TOOLS</b><span id="zpNoteInfo"></span><div class="midi-targets"><button type="button" data-midi-target="step">STEP</button><button type="button" data-midi-target="pitch" class="selected">PITCH</button><button type="button" data-midi-target="length">LEN</button><button type="button" data-midi-target="velocity">VEL</button></div><label>VELOCITY <input id="zpLongVelocity" type="range" min="1" max="127" value="100"></label><button type="button" id="zpLongDelete">DEL</button><button type="button" id="zpLongClose">×</button>';pianoViewport.append(freeCursor,noteTools);
+ const freeCursor=mk('div','piano-free-cursor'),noteTools=mk('div','piano-note-tools');freeCursor.setAttribute('aria-hidden','true');noteTools.hidden=true;noteTools.innerHTML='<b>MIDI TOOLS</b><span id="zpNoteInfo"></span><div class="midi-targets"><button type="button" data-midi-target="step">STEP</button><button type="button" data-midi-target="pitch" class="selected">PITCH</button><button type="button" data-midi-target="length">LEN</button><button type="button" data-midi-target="velocity">VEL</button></div><label>VELOCITY <input id="zpLongVelocity" type="range" min="1" max="127" value="100"></label><button type="button" id="zpLongDelete">DEL</button><button type="button" id="zpLongClose">×</button>';pianoViewport.append(freeCursor,noteTools);
 
 /* AUD-012 · Accessible names and state for generated Creator controls */
 patternMenu.querySelector(".zp-pattern-close")?.setAttribute("aria-label","Cerrar gestor de patrones");
