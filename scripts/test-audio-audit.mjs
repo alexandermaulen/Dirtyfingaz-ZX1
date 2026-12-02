@@ -1,0 +1,110 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+
+const read = (path) => fs.readFileSync(path, "utf8");
+const engine = read("creator-engine.html");
+const storage = read("zp-storage.js");
+
+const sampleSlotStart = engine.lastIndexOf("const sampleSlot=");
+assert.notEqual(sampleSlotStart, -1, "sampleSlot declaration must exist");
+const sampleSlotEnd = engine.indexOf(";", sampleSlotStart);
+assert.notEqual(sampleSlotEnd, -1, "sampleSlot declaration must terminate");
+const sampleSlotSource = engine.slice(sampleSlotStart, sampleSlotEnd + 1);
+const sampleSlotContext = { activeBank: "A" };
+vm.runInNewContext(sampleSlotSource + "; globalThis.sampleSlot = sampleSlot;", sampleSlotContext);
+
+const banks = ["A", "B", "C", "D", "E"];
+const slots = banks.flatMap((bank) => Array.from({ length: 9 }, (_, index) =>
+  sampleSlotContext.sampleSlot(index + 1, bank)
+));
+assert.equal(slots.length, 45, "the sample matrix must contain 45 slots");
+assert.equal(new Set(slots).size, 45, "every bank/PAD sample slot must be unique");
+assert.ok(slots.includes("A:1") && slots.includes("E:9"), "the matrix must include its first and last slots");
+console.log("PASS audio storage: 45 unique bank/PAD sample slots");
+
+assert.ok(storage.includes('keyPath: ["projectId", "bank", "pad"]'),
+  "project sample storage must use projectId + bank + pad as its compound key");
+console.log("PASS audio storage: samples are keyed by project, bank and PAD");
+
+const snapshotMatch = engine.match(/function projectSnapshot\(\)\{return \{([\s\S]*?)\}\}/);
+assert.ok(snapshotMatch, "projectSnapshot() must exist");
+for (const field of [
+  "padLevels", "padPitch", "padFilter", "padPan", "padTime", "padChoke",
+  "padRouting", "padFx", "envelopes", "muted", "soloed"
+]) {
+  assert.ok(snapshotMatch[1].includes(field), "project snapshot must include " + field);
+}
+console.log("PASS audio persistence: current PAD parameter maps are included in project snapshots");
+
+for (const token of [
+  "activeVoiceNodes.add(src)", "activeVoicePad.set(src,n)",
+  "activeVoiceNodes.delete(src)", "activeVoicePad.delete(src)"
+]) {
+  assert.ok(engine.includes(token), "sample voice lifecycle must include " + token);
+}
+assert.ok(engine.includes("src.onended="), "sample voices must have an ended callback");
+console.log("PASS audio voices: sample sources are registered and removed from active voice registries");
+
+const knownGaps = [];
+const sliceBetween = (startToken, endToken) => {
+  const start = engine.indexOf(startToken);
+  if (start < 0) return "";
+  const end = engine.indexOf(endToken, start + startToken.length);
+  return engine.slice(start, end < 0 ? engine.length : end);
+};
+
+const padGetter = sliceBetween(
+  'runtime.register("creator.pad.setting.get"',
+  'runtime.register("creator.pad.setting.set"'
+);
+const padSetter = sliceBetween(
+  'runtime.register("creator.pad.setting.set"',
+  'runtime.register("creator.pad.setting.reset"'
+);
+const envelopeCommands = sliceBetween(
+  'runtime.register("creator.envelope.get"',
+  'runtime.register("creator.system.menu.open"'
+);
+
+if (padGetter.includes("padLevels[pad]") && !padGetter.includes("p.bank")) {
+  knownGaps.push("PAD settings getter ignores bank; configuration remains PAD-only");
+}
+if (padSetter.includes("padLevels[pad]") && !padSetter.includes("p.bank")) {
+  knownGaps.push("PAD settings setter ignores bank; configuration remains PAD-only");
+}
+if (envelopeCommands.includes("envelopes[pad]") && !envelopeCommands.includes("p.bank")) {
+  knownGaps.push("ADSR commands ignore bank; envelopes remain PAD-only");
+}
+
+const sampleEndedStart = engine.indexOf("src.onended=");
+const sampleEndedEnd = engine.indexOf(";return", sampleEndedStart);
+const sampleEnded = sampleEndedStart >= 0
+  ? engine.slice(sampleEndedStart, sampleEndedEnd < 0 ? sampleEndedStart + 1200 : sampleEndedEnd)
+  : "";
+if (sampleEnded.includes("src.disconnect()") && !sampleEnded.includes("panner.disconnect()")) {
+  knownGaps.push("sample voice cleanup does not explicitly disconnect its per-voice panner");
+}
+
+const metronome = sliceBetween("function updateMetronomeTimer()", "function setBpm(");
+if (metronome.includes("setInterval(")) {
+  knownGaps.push("metronome has its own interval rather than a shared musical clock");
+}
+if (engine.includes("scheduler=setInterval(scheduleStep,20)")) {
+  knownGaps.push("sequencer scheduler polls every 20ms; timing drift needs browser runtime measurement");
+}
+
+const loadSession = sliceBetween('async function loadSession(projectId="current")', "function makeProjectId()");
+if (loadSession.includes("Object.assign(padLevels,d.padLevels)") && !loadSession.includes("padConfigsByBank")) {
+  knownGaps.push("project loading restores PAD-only maps; a versioned bank/PAD migration is still required");
+}
+
+if (knownGaps.length) {
+  console.warn("KNOWN AUDIO GAPS (diagnostic findings, not CI failures):");
+  for (const gap of knownGaps) console.warn(" - " + gap);
+} else {
+  console.log("PASS audio audit: no known static gaps detected by this baseline");
+}
+
+console.log("AUDIO AUDIT BASELINE OK · " + slots.length + " sample slots · " +
+  knownGaps.length + " known gaps · no browser/device audio test was performed");
