@@ -65,7 +65,7 @@ try {
     throw new Error(`Expected 144 step cells, found ${count}. Browser diagnostic: ${JSON.stringify({ diagnostic, pageErrors, consoleErrors })}`);
   }
 
-  const patternButton = page.locator("#rows .b").filter({ hasText: /PATTERN\\s*EDIT/i }).first();
+  const patternButton = page.locator("#rows .pattern-edit-trigger").first();
   await patternButton.waitFor({ state: "visible" });
   await patternButton.click();
 
