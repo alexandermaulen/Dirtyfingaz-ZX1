@@ -162,7 +162,7 @@ function schedulerHarness(options = {}) {
   state.scheduleStep();
   assert.equal(state.schedulerPollTicks, 2);
   assert.equal(state.schedulerMaxPollGapMs, 200);
-  assert.equal(state.transportLookaheadSeconds(60 / 120 / 4), 0.42);
+  assert.ok(Math.abs(state.transportLookaheadSeconds(60 / 120 / 4) - 0.42) < 1e-9);
   log("PASS · scheduler measures a 200 ms main-thread gap and extends lookahead to 420 ms");
 }
 
