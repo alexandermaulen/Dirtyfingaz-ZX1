@@ -482,7 +482,7 @@ function updatePlayheadFromAudioClock(){
  if(latest&&(playheadStep!==latest.step||activePatternId!==latest.patternId)){
   playheadStep=latest.step;
   if(activePatternId!==latest.patternId){activePatternId=latest.patternId;if(songMode){const position=songOrder.indexOf(activePatternId);if(position>=0)songPosition=position}publishPianoState()}
-  parent.postMessage({type:"zp-engine-playhead",protocolVersion:1,source:"creator.engine",step:latest.step,bank:latest.bank,patternId:latest.patternId,activePad:activePad},location.origin);
+  parent.postMessage({type:"zp-engine-playhead",protocolVersion:1,source:"creator.engine",step:latest.step,bank:latest.bank,patternId:latest.patternId,activePad:activePad,scheduledAt:latest.at,stepDuration:60/Math.max(40,Math.min(240,bpm))/4,audioTime:ctx.currentTime},location.origin);
   refreshSteps()
  }
  if(playing)playheadFrame=requestAnimationFrame(updatePlayheadFromAudioClock)
