@@ -266,6 +266,7 @@ function schedulerHarness(options = {}) {
   const state = {
     playing: true,
     ctx: { currentTime: 1 },
+    bpm: 120,
     playheadQueue: [
       { step: 2, bank: "A", patternId: "PATTERN_01", at: 0.5 },
       { step: 3, bank: "A", patternId: "PATTERN_02", at: 0.75 },
