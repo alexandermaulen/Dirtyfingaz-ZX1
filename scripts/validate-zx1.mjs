@@ -692,8 +692,8 @@ if (errors.length) {
 /* AGENT-A01 · opaque interaction and eight-direction resize contract */
 const agentCss = read("zp-agent.css");
 check(agentCss.includes("#zp-agent-window,#zp-agent-window.engaged") && agentCss.includes("opacity:1!important") && agentCss.includes("#zp-agent-window.idle-resting"), "AGENT-A01: agent window must remain fully opaque in every interaction/idle state");
-check(agent.includes("const resizeDirections=[\"n\",\"s\",\"e\",\"w\",\"ne\",\"nw\",\"se\",\"sw\"]") && agent.includes("zx1.agent.geometry.v1") && agent.includes("function restoreAgentGeometry()"), "AGENT-A01: agent window must resize from all edges/corners and persist geometry locally");
+check(agentSource.includes("const resizeDirections=[\"n\",\"s\",\"e\",\"w\",\"ne\",\"nw\",\"se\",\"sw\"]") && agentSource.includes("zx1.agent.geometry.v1") && agentSource.includes("function restoreAgentGeometry()"), "AGENT-A01: agent window must resize from all edges/corners and persist geometry locally");
 
 /* AGENT-A02 · local command memory contract */
-check(agent.includes("zx1.agent.commands.v1") && agent.includes("function renderCommandMemory()") && agent.includes("commandItems.push") && agent.includes("data-command-view") && agent.includes("window.confirm("), "AGENT-A02: command memory must persist locally and expose CRUD, filters and delete confirmation");
-check(agent.includes("Object.entries(actions).forEach") && agent.includes("runAction(item.actionId)"), "AGENT-A02: saved commands must bind only to registered allowlisted actions");
+check(agentSource.includes("zx1.agent.commands.v1") && agentSource.includes("function renderCommandMemory()") && agentSource.includes("commandItems.push") && agentSource.includes("data-command-view") && agentSource.includes("window.confirm("), "AGENT-A02: command memory must persist locally and expose CRUD, filters and delete confirmation");
+check(agentSource.includes("Object.entries(actions).forEach") && agentSource.includes("runAction(item.actionId)"), "AGENT-A02: saved commands must bind only to registered allowlisted actions");
