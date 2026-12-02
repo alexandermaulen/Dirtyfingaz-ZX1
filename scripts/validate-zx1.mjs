@@ -646,8 +646,8 @@ check(sessionStart>=0&&projectListAt>sessionStart&&projectReadAt>projectListAt&&
 
 /* AUD-021 · Production deployment target isolation */
 const pagesWorkflow=read(".github/workflows/pages.yml");
-check(pagesWorkflow.includes("workflow_dispatch:")&&!/^\s{2}push:\s*$/m.test(pagesWorkflow),
-  "GitHub Pages must remain manual-only; production auto-deploy is reserved for the configured Cloudflare Worker");
+check(pagesWorkflow.includes("workflow_dispatch:")&&pagesWorkflow.includes("push:")&&pagesWorkflow.includes("branches: [main]"),
+  "GitHub Pages must publish the validated main branch automatically and remain manually runnable");
 const wranglerConfig=JSON.parse(read("wrangler.jsonc"));
 check(wranglerConfig.name==="dirtyfingaz-zx1",
   "Cloudflare production worker name must remain dirtyfingaz-zx1");
@@ -663,6 +663,12 @@ check(gui.includes("if(pianoMode)window.__zx1CloseStepMenu?.();") &&
 check(gui.includes("const stepMenu=document.createElement(\"div\")") &&
   gui.includes("function openStepMenu()") && gui.includes("window.__zx1OpenStepMenu=openStepMenu"),
   "The contextual STEP MENU must reuse the existing single menu instance");
+check(gui.includes('const setPatternEditOpen=open=>')&&
+  gui.includes('setPianoMode(false);')&&
+  gui.includes('midContainer.classList.toggle("step-sequencer-mode",patternOpen&&!pianoMode)')&&
+  gui.includes('.mid.step-sequencer-mode .grid-viewport{')&&
+  gui.includes('display:block!important;flex:1 1 auto!important;min-height:0!important;'),
+  "Opening PATTERN EDIT must select Step mode and keep the grid viewport visible");
 check(gui.includes('const corner=mk(\'em\',\'grid-corner\',\'PAD\')') &&
   gui.includes('for(let s=1;s<=16;s++)') && gui.includes('for(let pad=1;pad<=9;pad++)') &&
   gui.includes('for(let step=0;step<16;step++)'),
