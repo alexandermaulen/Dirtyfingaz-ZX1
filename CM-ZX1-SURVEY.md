@@ -1444,3 +1444,26 @@ Conservar e integrar el Creator ZX1 y su motor, nueve PADs, PATTERN EDIT/Piano R
 - `auxiliary` fast-forward al mismo SHA que `main`; `test` intacta.
 - Cloudflare: no se ejecutó despliegue en esta revisión. `wrangler.jsonc` confirma Worker `dirtyfingaz-zx1`, assets `.`, `not_found_handling: 404-page`; no existe workflow de deploy automático a Cloudflare en este repositorio. El workflow `pages.yml` es manual y publica GitHub Pages, no Cloudflare. La conexión actual no expone una sesión/API autorizada de Cloudflare para revisar Workers Builds o publicar.
 - QA manual Safari/Chrome en iPhone 11 sigue pendiente; el CI valida contratos y sintaxis, no interacción visual/táctil real.
+
+
+## STEP GRID · CORRECCIÓN REAL Y PUBLICACIÓN · 2026-12-02
+
+- El navegador real (Chromium, viewport móvil 390×844) detectó y permitió corregir fallos de arranque que la validación estática no veía:
+  - `shiftControl` se usaba fuera del ámbito donde se declaraba.
+  - `nudgeButton` se consultaba antes de insertar `piano-tools` en el DOM.
+  - `AUTO_CLOSE_MS` no estaba declarado en `zp-agent.js`.
+  - `waveOffset` y `waveZoomButton` se usaban antes de inicializarse.
+  - una llamada residual a `fit` apuntaba a una función inexistente.
+  - los mensajes de trim accedían a `sampleEditState` antes de que el módulo Sample Edit estuviera disponible.
+  - el contexto de agente podía invocar `syncPianoControls` antes de inicializarse; se creó un puente global seguro.
+  - el panel Sample Edit se expuso explícitamente al módulo Step/Piano para evitar referencias fuera de ámbito.
+- PATTERN EDIT ahora fuerza explícitamente `piano-open` + `step-sequencer-mode`, oculta Piano Viewport y deja Piano Roll como modo alternativo. La cuadrícula conserva 9 PAD × 16 steps = 144 celdas.
+- El LCD Step ahora calcula su ancho desde el contenedor central real, eliminando el límite móvil que lo reducía a ~177 px. El ajuste de ancho del Creator aplica prioridad inline para superar el max-width CSS heredado.
+- La interacción se reforzó: selección del step ocurre antes de intentar pointer capture; el capture se protege con try/catch. La prueba real verifica toque en PAD 01 / STEP 01 y arrastre hasta STEP 02.
+- `scripts/smoke-step-grid.mjs` ejecuta Chromium real en viewport 390×844 y valida: 144 celdas, apertura PATTERN EDIT, modo Step (no Piano Roll), LCD con ancho visible, selección por toque y dibujo por arrastre, además de errores de runtime.
+- `.github/workflows/pages.yml` publica automáticamente en cada push a `main`, pero solo después de validar fuente y superar la prueba browser smoke. No publica si falla.
+- GitHub Actions CI [46836729389](https://github.com/alexandermaulen/Dirtyfingaz-ZX1/actions/runs/46836729389): SUCCESS en SHA `0f7fe7f62ed1e6c56dcd2782925ab4577018d9e8`.
+- GitHub Pages [46836729420](https://github.com/alexandermaulen/Dirtyfingaz-ZX1/actions/runs/46836729420): SUCCESS; los pasos browser smoke, upload y deploy finalizaron SUCCESS con el mismo SHA.
+- URL GitHub Pages: https://alexandermaulen.github.io/Dirtyfingaz-ZX1/
+- `auxiliary` sincronizada exactamente con `main`; `test` no se modificó.
+- QA físico final aún pendiente: Safari y Chrome reales en iPhone 11, confirmar tacto/arrastre y revisar visualmente que no haya recortes ni interferencia con LX/RX. La prueba Chromium es un gate automatizado, no sustituye esa revisión física.
