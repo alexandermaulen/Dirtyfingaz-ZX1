@@ -47,7 +47,7 @@ try {
   });
   const pageErrors = [];
   const consoleErrors = [];
-  page.on("pageerror", error => pageErrors.push(error.message));
+  page.on("pageerror", error => pageErrors.push(error.stack || error.message));
   page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
 
   await page.goto(`http://127.0.0.1:${address.port}/creator-zx1.html`, { waitUntil: "domcontentloaded" });
