@@ -2378,7 +2378,7 @@ $('#transientChop').addEventListener('click',()=>window.zpBridgeSend?.('creator.
  menu.innerHTML='<header><b>RX CONTROL</b><span>PUSH / ROTATE</span></header><div class="menu-list"></div><small>GIRAR: NAVEGAR · PULSAR: CONFIRMAR</small>';
  lcd.append(menu);
  const list=menu.querySelector('.menu-list'),hint=menu.querySelector('small');
- let items=[],index=0,startAngle=null,remainder=0,startX=0,startY=0,moved=false;
+ let items=[],index=0,startAngle=null,originAngle=0,remainder=0,startX=0,startY=0,moved=false;
  const tick=()=>{try{navigator.vibrate?.(6)}catch(_){}};
  const isPiano=()=>document.querySelector('.mid')?.classList.contains('piano-roll-mode');
  const isSteps=()=>document.querySelector('.mid')?.classList.contains('step-sequencer-mode');
@@ -2432,7 +2432,7 @@ $('#transientChop').addEventListener('click',()=>window.zpBridgeSend?.('creator.
   knob.classList.add('rx-push-active');tick();
  };
  knob.addEventListener('pointerdown',e=>{
-  startAngle=parseFloat(getComputedStyle(knob).getPropertyValue('--r'))||0;
+  startAngle=parseFloat(getComputedStyle(knob).getPropertyValue('--r'))||0;originAngle=startAngle;
   startX=e.clientX;startY=e.clientY;moved=false;remainder=0;
  },{passive:true});
  knob.addEventListener('pointermove',e=>{
@@ -2452,7 +2452,7 @@ $('#transientChop').addEventListener('click',()=>window.zpBridgeSend?.('creator.
  knob.addEventListener('pointerup',e=>{
   if(startAngle===null)return;
   const angle=parseFloat(getComputedStyle(knob).getPropertyValue('--r'))||0;
-  const movedAngle=Math.abs(angle-(parseFloat(knob.dataset.rxStartAngle)||angle));
+  let movedAngle=Math.abs(angle-originAngle);if(movedAngle>180)movedAngle=360-movedAngle;
   const wasMoved=moved||Math.hypot(e.clientX-startX,e.clientY-startY)>5;
   startAngle=null;
   if(wasMoved||movedAngle>4)return;
