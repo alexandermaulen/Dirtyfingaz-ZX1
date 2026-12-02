@@ -100,9 +100,17 @@ const sampleEndedEnd = engine.indexOf(";return", sampleEndedStart);
 const sampleEnded = sampleEndedStart >= 0
   ? engine.slice(sampleEndedStart, sampleEndedEnd < 0 ? sampleEndedStart + 1200 : sampleEndedEnd)
   : "";
-if (sampleEnded.includes("src.disconnect()") && !sampleEnded.includes("panner.disconnect()")) {
-  knownGaps.push("sample voice cleanup does not explicitly disconnect its per-voice panner");
+if (sampleEnded.includes("src.disconnect()")) {
+  assert.ok(sampleEnded.includes("panner.disconnect()"),
+    "sample voice cleanup must disconnect its per-voice panner");
+  console.log("PASS audio voices: sample voice cleanup disconnects its per-voice panner");
 }
+const sharedNoiseVoice = sliceBetween('}else if(n===2||n===3||n===4){', '}else{');
+assert.ok(sharedNoiseVoice.includes("let voiceParts=2") &&
+  sharedNoiseVoice.includes("finishVoicePart") &&
+  sharedNoiseVoice.includes("if(panner)panner.disconnect()"),
+  "shared noise/tone voice must disconnect its panner only after both parts end");
+console.log("PASS audio voices: shared noise/tone cleanup waits for both voice parts");
 
 const metronome = sliceBetween("function updateMetronomeTimer()", "function setBpm(");
 if (metronome.includes("setInterval(scheduleMetronome,20)")) {
