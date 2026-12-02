@@ -1663,7 +1663,10 @@ $('#transientChop').addEventListener('click',()=>window.zpBridgeSend?.('creator.
    const scale=Math.min(1,availableWidth/naturalWidth,availableHeight/naturalHeight);
    /* En móvil, compensar el escalado vertical expandiendo el ancho real:
       así el Creator ocupa todo el ancho visible sin mover controles ni recortar altura. */
-   if(width<=600)unit.style.setProperty("width",(availableWidth/Math.max(.2,scale))+"px","important");
+   if(width<=600){
+    unit.style.setProperty("width",(availableWidth/Math.max(.2,scale))+"px","important");
+    unit.style.setProperty("max-width","none","important");
+   }
    unit.style.position="fixed";
    unit.style.left=(offsetLeft+inset.left+availableWidth/2)+"px";
    unit.style.top=(offsetTop+inset.top+availableHeight/2)+"px";
