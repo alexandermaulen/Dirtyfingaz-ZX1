@@ -919,8 +919,12 @@ function schedulerHarness(options = {}) {
 // Source-level guards protect the hot paths against reintroducing known per-tick allocations.
 {
   assert.ok(!extractFunction(engine, "scheduleStep").includes(".filter("));
-  assert.ok(!extractFunction(engine, "tunerLoop").includes("new Float32Array"));
-  assert.ok(!extractFunction(engine, "startMeterTimer").includes("new Uint8Array"));
+  const tunerLoopSource = extractFunction(engine, "tunerLoop");
+  assert.ok(tunerLoopSource.includes("if(!tunerData||tunerData.length!==tunerAnalyser.fftSize)tunerData=new Float32Array"));
+  assert.ok(tunerLoopSource.includes("getFloatTimeDomainData(tunerData)"));
+  const meterSource = extractFunction(engine, "startMeterTimer");
+  assert.ok(meterSource.includes("if(!meterData||meterData.length!==analyser.fftSize)meterData=new Uint8Array"));
+  assert.ok(meterSource.includes("getByteTimeDomainData(meterData)"));
   assert.ok(extractFunction(engine, "playPad").includes("playbackCursors.splice(cursorIndex,1)"));
   log("PASS · scheduler, tuner, meter and sample-cursor cleanup hot-path guards");
 }
