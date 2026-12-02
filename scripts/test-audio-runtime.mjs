@@ -174,6 +174,21 @@ function schedulerHarness(options = {}) {
   log("PASS · cold-start recovery counts two expired steps, resumes on the original grid and never emits a catch-up burst");
 }
 
+// Late-but-not-skipped events contribute to measured transport lateness.
+{
+  const result = schedulerHarness({ now: 0.2, next: 0.18, step: 1 });
+  const state = result.state;
+  state.transportMissedSteps = 0;
+  state.transportMaxLateness = 0;
+  state.transportLastRecoveryAt = 0;
+  state.scheduleStep();
+  assert.equal(result.scheduled[0].at, 0.203);
+  assert.equal(state.transportMissedSteps, 0);
+  assert.ok(Math.abs(state.transportMaxLateness - 0.023) < 1e-9);
+  assert.equal(state.transportLastRecoveryAt, 0.2);
+  log("PASS · late-but-not-skipped events contribute their real AudioContext scheduling delay to telemetry");
+}
+
 // Transport state exposes measurable missed-step and lateness diagnostics in milliseconds.
 {
   const state = {
