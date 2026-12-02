@@ -1277,6 +1277,13 @@ adsrPanel.addEventListener("pointercancel",()=>{adsrDrag=null});
   patternButton?.setAttribute('aria-pressed',String(active));
   /* PATTERN EDIT abre siempre la matriz 9x16; Piano Roll queda como modo alternativo. */
   setPianoMode(false);
+  midContainer.classList.toggle("piano-open",active);
+  midContainer.classList.toggle("step-sequencer-mode",active);
+  midContainer.classList.remove("piano-roll-mode");
+  if(active){
+   viewport.hidden=false;
+   pianoViewport.hidden=true;
+  }
  };
  const wavEditShortcut=document.querySelector('#wavEditMode');
  wavEditShortcut?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();setPatternEditOpen(false);openSampleEditPanel('edit');});
