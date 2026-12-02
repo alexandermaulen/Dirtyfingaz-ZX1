@@ -177,6 +177,27 @@ function schedulerHarness(options = {}) {
   log("PASS · audio-clock playhead applies latest due event and does not replay stale visual callbacks");
 }
 
+// The playhead queue collapses stale visual backlog while preserving the latest due and future events.
+{
+  let raf = null;
+  const state = {
+    ctx: { currentTime: 0.5 },
+    playheadQueue: [
+      { step: 0, bank: "A", patternId: "PATTERN_01", at: 0.1 },
+      { step: 1, bank: "A", patternId: "PATTERN_01", at: 0.3 },
+      { step: 2, bank: "A", patternId: "PATTERN_01", at: 0.8 },
+    ],
+    playheadFrame: 0,
+    requestAnimationFrame(fn) { raf = fn; return 12; },
+  };
+  loadFunctions(["queuePlayhead"], state);
+  state.queuePlayhead(3, "A", "PATTERN_02", 1.0);
+  assert.deepEqual(state.playheadQueue.map(item => item.step), [1, 2, 3]);
+  assert.equal(state.playheadQueue[0].at, 0.3);
+  assert.equal(typeof raf, "function");
+  log("PASS · delayed playhead backlog is bounded to the latest due event and upcoming events");
+}
+
 // BPM changes must preserve the scheduled audio-clock phase and must not emit an immediate click.
 {
   let intervalId = 0;
