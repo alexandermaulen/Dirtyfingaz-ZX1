@@ -925,7 +925,7 @@ function schedulerHarness(options = {}) {
   const meterSource = extractFunction(engine, "startMeterTimer");
   assert.ok(meterSource.includes("if(!meterData||meterData.length!==analyser.fftSize)meterData=new Uint8Array"));
   assert.ok(meterSource.includes("getByteTimeDomainData(meterData)"));
-  assert.ok(extractFunction(engine, "playPad").includes("playbackCursors.splice(cursorIndex,1)"));
+  assert.ok(engine.includes("const cursorIndex=playbackCursors.indexOf(cursor);if(cursorIndex!==-1)playbackCursors.splice(cursorIndex,1)"));
   log("PASS · scheduler, tuner, meter and sample-cursor cleanup hot-path guards");
 }
 
