@@ -106,10 +106,23 @@ try {
   }));
   if (!mode.step || mode.piano) throw new Error(`PATTERN EDIT opened the wrong mode: ${JSON.stringify(mode)}`);
 
+  await page.evaluate(() => {
+    window.__zpPointerTrace=[];
+    document.addEventListener("pointerdown",event=>{
+      window.__zpPointerTrace.push({
+        target:event.target?.className||event.target?.id||event.target?.tagName,
+        closestCell:!!event.target?.closest?.(".c"),
+        x:event.clientX,y:event.clientY
+      });
+    },true);
+  });
   await cells.nth(0).click();
   const selected = await page.evaluate(() => ({
     step: window.__zpSelectedStepIndex,
-    pad: window.__zpSelectedStepPadId
+    pad: window.__zpSelectedStepPadId,
+    pointerTrace:window.__zpPointerTrace.slice(-4),
+    firstCell:document.querySelector("#gr .c")?.outerHTML,
+    gridClasses:document.querySelector("#gr")?.className
   }));
   if (selected.step !== 0 || selected.pad !== 1) {
     throw new Error(`Tap did not select PAD 01 / STEP 01: ${JSON.stringify(selected)}`);
