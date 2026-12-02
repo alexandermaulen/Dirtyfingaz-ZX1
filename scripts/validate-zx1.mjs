@@ -700,7 +700,7 @@ check(gui.includes('id="zx1-piano-roll-crt-reference"') &&
 
 /* Existing ZX1 full-bleed viewport contract */
 check(gui.includes('id="zx1-full-bleed-viewport"') && gui.includes('width:auto!important') && gui.includes('max-width:none!important') && gui.includes('border:0!important') && gui.includes('box-shadow:none!important') &&
-  gui.includes('const naturalWidth=430') && gui.includes('unit.style.width=(availableWidth/Math.max(.2,scale))+"px"'),
+  gui.includes('const naturalWidth=430') && gui.includes('unit.style.setProperty("width",(availableWidth/Math.max(.2,scale))+"px","important")') && gui.includes('unit.style.setProperty("max-width","none","important")'),
   "mobile viewport must expand dynamically to the available width without the outer chassis frame");
 
 if (errors.length) {
