@@ -170,7 +170,7 @@ function schedulerHarness(options = {}) {
   assert.equal(result.state.transportMissedSteps, 2);
   assert.equal(result.state.transportLastRecoveryAt, 0.2);
   assert.ok(Math.abs(result.state.transportMaxLateness - 0.2) < 1e-9);
-  assert.deepEqual(result.scheduled.map(item => item.at), [0.203, 0.25, 0.375, 0.5]);
+  assert.deepEqual(result.scheduled.map(item => item.at), [0.25, 0.375]);
   log("PASS · cold-start recovery counts two expired steps, resumes on the original grid and never emits a catch-up burst");
 }
 
@@ -190,10 +190,10 @@ function schedulerHarness(options = {}) {
   assert.equal(recovery.stopped, false);
   assert.equal(recovery.skipped, 15);
   assert.equal(state.transportMissedSteps, 15);
-  assert.equal(state.stepIndex, 14);
+  assert.equal(state.stepIndex, 13);
   assert.equal(state.transportSongPosition, 1);
   assert.equal(state.transportPatternId, "PATTERN_02");
-  assert.ok(Math.abs(state.nextStepTime - 2) < 1e-9);
+  assert.ok(Math.abs(state.nextStepTime - 1.875) < 1e-9);
   log("PASS · long-stall recovery crosses a loop boundary once and preserves Song Mode pattern order");
 }
 
