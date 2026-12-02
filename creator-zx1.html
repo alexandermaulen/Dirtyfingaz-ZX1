@@ -535,14 +535,16 @@ body{background:#041a06;touch-action:manipulation}html,body{overscroll-behavior:
 #unit.unit .mid>.scr:not(.pr){
   left:50%!important;
   top:50%!important;
-  width:min(232px,calc(100% - 20px))!important;
-  max-width:232px!important;
-  height:auto!important;
+  width:min(100%,190px)!important;
+  max-width:100%!important;
+  height:min(100%,190px)!important;
+  max-height:100%!important;
   aspect-ratio:1 / 1!important;
   margin:0!important;
   transform:translate(-50%,-50%)!important;
   border-radius:50%!important;
   overflow:hidden!important;
+  box-sizing:border-box!important;
 }
 #unit.unit .mid>.scr:not(.pr)::after{
   border-radius:50%;
