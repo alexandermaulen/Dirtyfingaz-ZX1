@@ -64,6 +64,13 @@ const transportStart = sliceBetween("function startTransport(", "function stopTr
 assert.ok(transportStart.includes("primeTransportScheduler()"),
   "transport start must prime audio events before starting the polling timer");
 console.log("PASS audio scheduler: transport primes the AudioContext lookahead synchronously");
+const stopTransportSource = sliceBetween("function stopTransport(", "function stopRecordingOnly(");
+assert.ok(stopTransportSource.includes("reconcileTransportPosition()") &&
+  stopTransportSource.includes("releaseAllNotes()"),
+  "transport stop must reconcile the audible position and stop active voices");
+assert.ok(engine.includes("transportEndTime=nextStepTime"),
+  "non-looping playback must defer stop until the final scheduled audio step ends");
+console.log("PASS audio transport: stop/continue position, voice stop and natural end are guarded");
 
 const padGetter = sliceBetween(
   'runtime.register("creator.pad.setting.get"',
