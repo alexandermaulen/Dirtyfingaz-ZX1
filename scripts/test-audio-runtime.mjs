@@ -143,6 +143,37 @@ function schedulerHarness(options = {}) {
   log("PASS · BPM change preserves metronome phase and polling timer without an immediate click");
 }
 
+// Count-in clicks are queued against absolute AudioContext time and transport receives the scheduled start.
+{
+  const clicks = [];
+  let poll = null, finish = null, finishDelay = 0;
+  const state = {
+    ctx: { currentTime: 0 },
+    bpm: 120,
+    recordArmed: true,
+    countInTimer: null,
+    transport: { textContent: "" },
+    metronomeTick(force, at) { clicks.push(at); },
+    setInterval(fn) { poll = fn; return 7; },
+    clearInterval() {},
+    setTimeout(fn, delay) { finish = fn; finishDelay = delay; return 8; },
+    beginRecording() {},
+    startTransport(...args) { state.started = args; },
+  };
+  loadFunctions(["beginCountIn"], state);
+  state.beginCountIn(false);
+  for (const now of [0, 0.4, 0.9, 1.4]) {
+    state.ctx.currentTime = now;
+    poll();
+  }
+  assert.deepEqual(clicks, [0.06, 0.56, 1.06, 1.56]);
+  assert.ok(finishDelay > 0);
+  state.ctx.currentTime = 2.06;
+  finish();
+  assert.deepEqual(state.started, [false, true, 2.06]);
+  log("PASS · count-in queues four clicks on absolute audio times and hands transport its scheduled start");
+}
+
 // RadioRoom Playlist import must retain existing PATTERN_IDs, not only BANK IDs.
 {
   const start = engine.indexOf('runtime.register("creator.radio.apply-state"');
