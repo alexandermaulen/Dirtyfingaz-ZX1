@@ -60,6 +60,10 @@ assert.ok(engine.includes("function ensureTransportScheduler()") &&
   engine.includes("function handleAudioContextStateChange()"),
   "transport scheduler recovery handlers must exist");
 console.log("PASS audio lifecycle: AudioContext state changes are wired to transport recovery");
+assert.ok(engine.includes(".catch(handleAudioResumeFailure)") &&
+  engine.includes('ctx.state==="closed"&&playing'),
+  "AudioContext resume failures and closed contexts must stop the transport visibly");
+console.log("PASS audio lifecycle: resume rejection and closed context cannot leave transport falsely playing");
 const transportStart = sliceBetween("function startTransport(", "function stopTransport(");
 assert.ok(transportStart.includes("primeTransportScheduler()"),
   "transport start must prime audio events before starting the polling timer");
