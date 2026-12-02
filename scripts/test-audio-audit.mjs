@@ -117,6 +117,10 @@ const metronomeScheduler = sliceBetween("function scheduleMetronome()", "functio
 assert.ok(metronomeScheduler.includes("Math.max(.25,Math.min(.5,interval))"),
   "metronome must use adaptive lookahead to protect beat scheduling from brief stalls");
 console.log("PASS audio metronome: adaptive lookahead is applied to scheduled clicks");
+assert.ok(metronome.includes('ctx.state!=="running"') &&
+  metronome.includes("stopMetronomeTimer()"),
+  "standalone metronome polling must stop while AudioContext is suspended");
+console.log("PASS audio metronome: standalone polling respects AudioContext lifecycle");
 if (metronome.includes("setInterval(scheduleMetronome,20)")) {
   knownGaps.push("metronome shares the AudioContext clock and adaptive 250–500ms lookahead; standalone/count-in polling remains timer-driven and browser drift measurement is pending");
 }
