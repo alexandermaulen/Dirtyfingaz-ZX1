@@ -123,10 +123,10 @@ try {
     pointerTrace:window.__zpPointerTrace.slice(-4),
     handlerCount:window.__zx1GridPointerDownCount||0,
     pointerCaptureError:window.__zx1PointerCaptureError||null,
-    pageErrors,
     firstCell:document.querySelector("#gr .c")?.outerHTML,
     gridClasses:document.querySelector("#gr")?.className
   }));
+  selected.pageErrors=pageErrors;
   if (selected.step !== 0 || selected.pad !== 1) {
     throw new Error(`Tap did not select PAD 01 / STEP 01: ${JSON.stringify(selected)}`);
   }
