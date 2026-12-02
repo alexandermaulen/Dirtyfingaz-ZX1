@@ -155,7 +155,7 @@ if (countIn.includes('recordMode==="MIDI"') && countIn.includes("startTransport(
   console.log("PASS audio count-in: MIDI transport is started against its scheduled AudioContext time");
 }
 if (countIn.includes('recordMode==="AUDIO"') && countIn.includes("setTimeout(")) {
-  knownGaps.push("Audio MediaRecorder start after count-in still uses a wall-clock timeout; actual capture alignment needs browser/device verification");
+  knownGaps.push("Audio MediaRecorder handoff now follows AudioContext time; actual capture-start latency and 20ms polling need Safari/device measurement");
 }
 if (countIn.includes("setInterval(")) {
   knownGaps.push("count-in beat polling still uses a 20ms wall-clock interval to queue AudioContext clicks; long-stall behavior needs browser measurement");
