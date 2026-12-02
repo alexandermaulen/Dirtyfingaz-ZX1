@@ -882,8 +882,8 @@ function setTrimPhase(phase){
  wave();
  window.dispatchEvent(new CustomEvent("zp-trim-phase-change",{detail:{phase,label:labels[phase]}}));
 }
-setTrimPhase(1);
 let waveZoom=1,waveOffset=0,waveZoomIndex=0;
+setTrimPhase(1);
 const waveZoomLevels=[1,2,4,8],waveZoomButton=$('#waveZoom');
 function wave(){
  const c=$('#wv'),x=c.getContext('2d'),w=c.width,h=c.height,viewStart=waveOffset,viewSpan=1/waveZoom,viewEnd=Math.min(1,viewStart+viewSpan);
