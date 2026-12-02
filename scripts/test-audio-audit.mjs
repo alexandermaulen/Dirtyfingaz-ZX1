@@ -138,7 +138,7 @@ if (metronome.includes("setInterval(scheduleMetronome,20)")) {
 const schedulerLifecycle = sliceBetween("function ensureTransportScheduler()", "function handleAudioContextStateChange()");
 const stepScheduler = sliceBetween("function scheduleStep()", "function startTransport(");
 if (schedulerLifecycle.includes("scheduler=setInterval(scheduleStep,20)")) {
-  knownGaps.push("sequencer scheduler polls every 20ms with adaptive 250–500ms lookahead; real browser drift and long-stall recovery still need measurement");
+  knownGaps.push("sequencer scheduler polls every 20ms with adaptive 250–750ms lookahead based on observed main-thread stalls; real browser drift and long-stall recovery still need device measurement");
 }
 if (!stepScheduler.includes("transportLookaheadSeconds(beat)")) {
   knownGaps.push("sequencer scheduler is missing adaptive AudioContext lookahead");
