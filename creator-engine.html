@@ -500,11 +500,12 @@ function beginCountIn(continuePosition){
   }
  },20);
 }
+function transportLookaheadSeconds(beat){return Math.max(.25,Math.min(.5,beat*2))}
 function scheduleStep(){
  if(!ctx)return;
  scheduleMetronome();
  if(!playing)return;
- const beat=60/bpm/4,now=ctx.currentTime,horizon=now+.12;
+ const beat=60/bpm/4,now=ctx.currentTime,horizon=now+transportLookaheadSeconds(beat);
  while(nextStepTime<now-.045){
   nextStepTime+=beat;if(!advanceTransportStep())return;
  }
