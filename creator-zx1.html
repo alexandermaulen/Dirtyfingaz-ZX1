@@ -787,11 +787,22 @@ projectDialog.querySelector("#zp-project-file").onchange=event=>{const file=even
 
 /* El ajuste único de viewport se inicializa al final del documento.
    Evita que un segundo escalador pise el cálculo para Safari/iPhone. */
+/* HAPTIC FEEDBACK · capa web compartida por perillas y RX */
+window.__zpHaptic=window.__zpHaptic||function(kind='selection',duration=4){
+ const now=performance.now(),last=window.__zpHapticLast||0;
+ if(kind==='selection'&&now-last<24)return false;
+ window.__zpHapticLast=now;
+ try{
+  if(typeof window.__zpNativeHaptic==='function'){window.__zpNativeHaptic(kind,duration);return true;}
+  if(typeof navigator!=='undefined'&&typeof navigator.vibrate==='function')return navigator.vibrate(duration)===true;
+ }catch(_){}
+ return false;
+};
 /* perillas */
 [['VOLUME','<span>MIN</span><span>MAX</span>'],['CTRL 1','ATTACK'],['CTRL 2','DECAY'],['CTRL 3','RELEASE']].forEach(([n,s])=>{
  const k=mk('div','k','<label>'+n+'</label>'),kb=mk('div','knob','<i></i>');k.append(kb,mk('div','sub',s));$('#kn').append(k);bindKnob(kb)});
-function bindKnob(el,inf){let a=0,y0=0,a0=0,on=0,lx=0,ly=0,lastPulse=0;const set=v=>{a=inf?v:Math.max(-135,Math.min(135,v));el.style.setProperty('--r',a+'deg')};const pulse=()=>{if(!el.dataset.rotor)return;const now=performance.now();if(now-lastPulse<90)return;lastPulse=now;document.querySelectorAll('.scr .v1,.scr .v2,.scr .l1,.scr .l2').forEach(node=>{node.classList.remove('zp-value-tick');void node.offsetWidth;node.classList.add('zp-value-tick')})};
- el.addEventListener('pointerdown',e=>{on=1;y0=e.clientY;lx=e.clientX;ly=e.clientY;a0=a;el.setPointerCapture(e.pointerId)});
+function bindKnob(el,inf){let a=0,y0=0,a0=0,on=0,lx=0,ly=0,lastPulse=0,lastHaptic=0,limitSide=0;const set=v=>{const previous=a,next=inf?v:Math.max(-135,Math.min(135,v));a=next;el.style.setProperty('--r',a+'deg');if(Math.abs(next-previous)>.001){const now=performance.now();if(!inf&&(next===-135||next===135)){const side=next<0?-1:1;if(limitSide!==side){window.__zpHaptic('limit',9);limitSide=side}}else{limitSide=0;if(now-lastHaptic>=24){window.__zpHaptic('selection',4);lastHaptic=now}}}};const pulse=()=>{if(!el.dataset.rotor)return;const now=performance.now();if(now-lastPulse<90)return;lastPulse=now;document.querySelectorAll('.scr .v1,.scr .v2,.scr .l1,.scr .l2').forEach(node=>{node.classList.remove('zp-value-tick');void node.offsetWidth;node.classList.add('zp-value-tick')})};
+ el.addEventListener('pointerdown',e=>{on=1;y0=e.clientY;lx=e.clientX;ly=e.clientY;a0=a;el.setPointerCapture(e.pointerId);window.__zpHaptic('press',6)});
  el.addEventListener('pointermove',e=>{if(!on)return;if(inf){set(a+((e.clientX-lx)-(e.clientY-ly))*1.8);lx=e.clientX;ly=e.clientY}else set(a0+(y0-e.clientY)*2.2);pulse()});
  const up=()=>on=0;el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
 /* botones */
@@ -1438,7 +1449,7 @@ sampleTime?.setAttribute("aria-label","Velocidad de reproducción de la muestra"
    else changed=moveSelectedSample(trimTarget,delta,fine);
    if(changed&&!note)state.dirty=true;
    encoder.dataset.editTarget=note?("MIDI "+selectedTarget.toUpperCase()):(trimTarget==='start'?'SAMPLE IN':'SAMPLE OUT');
-   if(changed){try{navigator.vibrate?.(7)}catch(_){}}
+   if(changed)window.__zpHaptic('selection',4)
   });
   const finish=()=>{
    state.angle=null;state.remainder=0;
@@ -2380,12 +2391,7 @@ $('#transientChop').addEventListener('click',()=>window.zpBridgeSend?.('creator.
  lcd.append(menu);
  const list=menu.querySelector('.menu-list'),hint=menu.querySelector('small');
  let items=[],index=0,startAngle=null,originAngle=0,remainder=0,startX=0,startY=0,moved=false;
- const tick=()=>{
-  try{
-   if(typeof navigator!=='undefined'&&typeof navigator.vibrate==='function')navigator.vibrate(4);
-   else if(typeof window.__zpNativeHaptic==='function')window.__zpNativeHaptic('selection',4);
-  }catch(_){}
- };
+ const tick=()=>window.__zpHaptic('selection',4);
  const isPiano=()=>document.querySelector('.mid')?.classList.contains('piano-roll-mode');
  const isSteps=()=>document.querySelector('.mid')?.classList.contains('step-sequencer-mode');
  const selected=()=>window.__zpLxTarget||document.activeElement;
