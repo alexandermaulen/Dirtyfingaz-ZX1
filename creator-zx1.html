@@ -1254,14 +1254,20 @@ adsrPanel.addEventListener("pointercancel",()=>{adsrDrag=null});
  const rightEncoder=document.querySelector('.knob.pe.rx');
  const nudgeButton=$('#zpNudge');
  const patternButton=document.querySelector('#rows .pattern-edit-trigger')||[...document.querySelectorAll('#rows .b')].find(el=>el.textContent.replace(/\s/g,'').toUpperCase()==='PATTERNEDIT');
+ const fitStepLCD=()=>{
+  if(!scr.classList.contains('pr'))return;
+  const width=Math.max(160,(midContainer.clientWidth||430)-8);
+  scr.style.setProperty("width",width+"px","important");
+  scr.style.setProperty("max-width","none","important");
+ };
+ window.addEventListener("resize",fitStepLCD,{passive:true});
  let setPianoMode=()=>{};
  const setPatternEditOpen=open=>{
   const active=!!open;
   if(!active)window.__zx1CloseStepMenu?.();
   scr.classList.toggle('pr',active);
   if(active){
-   scr.style.setProperty("width","calc(100% - 8px)","important");
-   scr.style.setProperty("max-width","none","important");
+   fitStepLCD();
   }else{
    scr.style.removeProperty("width");
    scr.style.removeProperty("max-width");
