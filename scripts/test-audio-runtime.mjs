@@ -143,17 +143,18 @@ function schedulerHarness(options = {}) {
   log("REPRODUCED · setBpm clears/restarts the independent metronome interval and triggers an immediate tick");
 }
 
-// Confirm the RadioRoom state-import path contains the bank-only Playlist filter.
+// RadioRoom Playlist import must retain existing PATTERN_IDs, not only BANK IDs.
 {
   const start = engine.indexOf('runtime.register("creator.radio.apply-state"');
   assert.notEqual(start, -1);
-  const end = engine.indexOf('\nruntime.on("command:failed"', start);
+  const end = engine.indexOf('\\nruntime.on("command:failed"', start);
   assert.ok(end > start);
   const handler = engine.slice(start, end);
-  assert.ok(handler.includes("songOrder=Array.isArray(d.songOrder)?d.songOrder.filter(x=>BANKS.includes(x)):songOrder"));
-  const accepted = ["PATTERN_01", "PATTERN_02"].filter(id => ["A", "B", "C", "D", "E"].includes(id));
-  assert.deepEqual(accepted, []);
-  log("REPRODUCED · RadioRoom state import filters Playlist PATTERN_IDs as if they were banks");
+  assert.ok(handler.includes('songOrder=Array.isArray(d.songOrder)?d.songOrder.filter(x=>typeof x==="string"&&!!patternData[x]):songOrder'));
+  const availablePatterns = new Set(["PATTERN_01", "PATTERN_02", "A"]);
+  const requested = ["PATTERN_01", "PATTERN_02", "UNKNOWN"];
+  const accepted = requested.filter(id => availablePatterns.has(id));
+  assert.deepEqual(accepted, ["PATTERN_01", "PATTERN_02"]);
+  log("RadioRoom Playlist import retains valid PATTERN_IDs and rejects unknown IDs");
 }
-
 console.log("ZX1 AUDIO RUNTIME REGRESSION BASELINE COMPLETE · simulated clock only · no real device audio test");
