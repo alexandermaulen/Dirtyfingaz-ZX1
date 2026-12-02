@@ -54,6 +54,13 @@ const sliceBetween = (startToken, endToken) => {
   return engine.slice(start, end < 0 ? engine.length : end);
 };
 
+assert.ok(engine.includes('ctx.addEventListener("statechange",handleAudioContextStateChange)'),
+  "AudioContext state changes must be connected to transport recovery");
+assert.ok(engine.includes("function ensureTransportScheduler()") &&
+  engine.includes("function handleAudioContextStateChange()"),
+  "transport scheduler recovery handlers must exist");
+console.log("PASS audio lifecycle: AudioContext state changes are wired to transport recovery");
+
 const padGetter = sliceBetween(
   'runtime.register("creator.pad.setting.get"',
   'runtime.register("creator.pad.setting.set"'
@@ -90,8 +97,21 @@ const metronome = sliceBetween("function updateMetronomeTimer()", "function setB
 if (metronome.includes("setInterval(scheduleMetronome,20)")) {
   knownGaps.push("metronome shares the transport AudioContext scheduler during playback; standalone/count-in polling remains timer-driven and browser drift measurement is pending");
 }
-if (engine.includes("scheduler=setInterval(scheduleStep,20)")) {
-  knownGaps.push("sequencer scheduler polls every 20ms; timing drift needs browser runtime measurement");
+const schedulerLifecycle = sliceBetween("function ensureTransportScheduler()", "function handleAudioContextStateChange()");
+const stepScheduler = sliceBetween("function scheduleStep()", "function startTransport(");
+if (schedulerLifecycle.includes("scheduler=setInterval(scheduleStep,20)")) {
+  knownGaps.push("sequencer scheduler polls every 20ms with adaptive 250–500ms lookahead; real browser drift and long-stall recovery still need measurement");
+}
+if (!stepScheduler.includes("transportLookaheadSeconds(beat)")) {
+  knownGaps.push("sequencer scheduler is missing adaptive AudioContext lookahead");
+}
+const countIn = sliceBetween("function beginCountIn(", "function scheduleStep(");
+if (countIn.includes("setTimeout(")) {
+  knownGaps.push("count-in completion still uses a wall-clock timeout; suspension/long-stall continuity needs browser verification");
+}
+const padRecord = sliceBetween("function hitPad(", "function projectSnapshot(");
+if (padRecord.includes('recordMode==="MIDI"') && !padRecord.includes("quantizeDivision")) {
+  knownGaps.push("PAD MIDI recording snaps to the step grid but does not apply the selected quantization division; triplet/sub-step capture needs an explicit representation decision");
 }
 
 const loadSession = sliceBetween('async function loadSession(projectId="current")', "function makeProjectId()");
