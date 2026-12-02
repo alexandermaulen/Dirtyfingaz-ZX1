@@ -659,6 +659,10 @@ check(gui.includes("noteCommand('creator.pattern.step.toggle',{step,padId})") &&
   engine.includes('runtime.register("creator.pattern.step.toggle"') &&
   engine.includes('parent.postMessage({type:"zp-engine-pattern-state"'),
   "The 9×16 LCD grid must toggle and render the real engine pattern state");
+check(gui.includes('run("creator.clipboard.copy",{type:"sequencer-step",pad:padId,step})') &&
+  gui.includes('run("creator.clipboard.paste",{pad:padId,step})') &&
+  engine.includes('else if(type==="sequencer-step")'),
+  "STEP MENU copy/paste must preserve the selected PAD and step through the engine clipboard contract");
 
 /* AUD-022 · Main CI must validate without deploying */
 const mainWorkflow=read(".github/workflows/ci.yml");
