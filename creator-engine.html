@@ -436,8 +436,24 @@ function beginRecording(){
 }
 function beginCountIn(continuePosition){
  if(countInTimer)return;
- let beat=1;transport.textContent="COUNT IN · 1/4";metronomeTick(true);
- countInTimer=setInterval(()=>{if(!recordArmed){clearInterval(countInTimer);countInTimer=null;transport.textContent="DETENIDO";return}beat++;if(beat>4){clearInterval(countInTimer);countInTimer=null;recordArmed=false;recording=true;beginRecording();startTransport(continuePosition,true)}else{transport.textContent="COUNT IN · "+beat+"/4";metronomeTick(true)}},60000/bpm);
+ const c=audio(),interval=60/bpm,startAt=c.currentTime+.06;let scheduledBeat=0;
+ transport.textContent="COUNT IN · 1/4";
+ countInTimer=setInterval(()=>{
+  if(!recordArmed){clearInterval(countInTimer);countInTimer=null;transport.textContent="DETENIDO";return}
+  const now=ctx.currentTime;
+  while(scheduledBeat<4&&startAt+scheduledBeat*interval<now+.12){
+   transport.textContent="COUNT IN · "+(scheduledBeat+1)+"/4";
+   metronomeTick(true,startAt+scheduledBeat*interval);scheduledBeat++;
+  }
+  if(scheduledBeat===4){
+   clearInterval(countInTimer);
+   const transportAt=startAt+4*interval;
+   countInTimer=setTimeout(()=>{
+    countInTimer=null;if(!recordArmed)return;
+    recordArmed=false;recording=true;beginRecording();startTransport(continuePosition,true,transportAt);
+   },Math.max(0,(transportAt-ctx.currentTime)*1000));
+  }
+ },20);
 }
 function scheduleStep(){
  if(!playing||!ctx)return;
@@ -455,12 +471,12 @@ function scheduleStep(){
   if(stepIndex===loopStart&&songMode&&songOrder.length){songPosition=(songPosition+1)%songOrder.length;activePatternId=songOrder[songPosition];publishPianoState();refreshSteps()}
  }
 }
-function startTransport(continuePosition=false,countInComplete=false){
+function startTransport(continuePosition=false,countInComplete=false,scheduledStartTime=null){
  const c=audio();if(playing)return {state:"playing"};
  if(recordArmed&&countInEnabled&&!countInComplete){beginCountIn(continuePosition);return {state:"count-in"}}
  transportGeneration++;playing=true;
  if(!continuePosition)stepIndex=loopStart;else stepIndex=Math.max(loopStart,Math.min(loopEnd,stepIndex));
- playheadStep=-1;const beat=60/bpm/4;sequenceStartTime=c.currentTime+.06-(stepIndex-loopStart)*beat;nextStepTime=c.currentTime+.06;if(metronomeEnabled){const quarter=60/bpm*(4/Math.max(1,Number(timeSignature.split("/")[1])||4));nextMetronomeTime=sequenceStartTime+Math.ceil((c.currentTime+.06-sequenceStartTime)/quarter)*quarter;updateMetronomeTimer()}scheduler=setInterval(scheduleStep,20);transport.textContent="REPRODUCIENDO";playButton.textContent="STOP";
+ playheadStep=-1;const beat=60/bpm/4,transportAt=Number.isFinite(scheduledStartTime)?Math.max(c.currentTime+.003,scheduledStartTime):c.currentTime+.06;sequenceStartTime=transportAt-(stepIndex-loopStart)*beat;nextStepTime=transportAt;if(metronomeEnabled){const quarter=60/bpm*(4/Math.max(1,Number(timeSignature.split("/")[1])||4));nextMetronomeTime=sequenceStartTime+Math.ceil((transportAt-sequenceStartTime)/quarter)*quarter;updateMetronomeTimer()}scheduler=setInterval(scheduleStep,20);transport.textContent="REPRODUCIENDO";playButton.textContent="STOP";
  if(recordArmed){recordArmed=false;recording=true;beginRecording()}
  refreshSteps();publishRadioState();return {state:"playing",stepIndex}
 }
