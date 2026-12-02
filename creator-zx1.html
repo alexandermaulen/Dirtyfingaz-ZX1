@@ -2056,22 +2056,22 @@ $('#transientChop').addEventListener('click',()=>window.zpBridgeSend?.('creator.
 #unit.unit .mid{
   height:clamp(360px,calc(42dvh + 40px),430px)!important;
 }
-#unit.unit .mid>.scr:not(.pr){
+#unit.unit .mid>#scr{
   left:50%!important;
   top:50%!important;
   width:min(100%,230px)!important;
   max-width:100%!important;
-  height:min(100%,230px)!important;
-  max-height:100%!important;
-  aspect-ratio:1 / 1!important;
+  height:min(100%,190px)!important;
+  max-height:190px!important;
+  aspect-ratio:230 / 190!important;
   margin:0!important;
   transform:translate(-50%,-50%)!important;
-  border-radius:50%!important;
+  border-radius:50% / 50%!important;
   overflow:hidden!important;
   box-sizing:border-box!important;
 }
-#unit.unit .mid>.scr:not(.pr)::after{
-  border-radius:50%!important;
+#unit.unit .mid>#scr::after{
+  border-radius:50% / 50%!important;
 }
 @media(max-width:500px){
   #unit.unit .mid{height:clamp(340px,calc(42dvh + 40px),410px)!important}
