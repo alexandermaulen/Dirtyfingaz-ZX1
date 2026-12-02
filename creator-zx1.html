@@ -1131,6 +1131,7 @@ function renderAdsrPanel(){adsrPanel.querySelector("#zp-adsr-title").textContent
 function openAdsrPanel(padId){closeSampleEditPanel(true);adsrPad=Math.max(1,Math.min(9,Number(padId)||configuredPad||1));adsrCurveOpen=false;adsrPanel.hidden=false;padConfig.hidden=true;adsrValues={attack:.01,decay:.18,sustain:.72,release:.2};renderAdsrPanel();zpBridgeSend("creator.envelope.get",{pad:adsrPad})}
 function saveAdsr(commit=false){zpBridgeSend("creator.envelope.set",{pad:adsrPad,...adsrValues,commit})}
 function updateAdsrValue(param,value,commit=false){adsrValues[param]=adsrClamp(param,value);renderAdsrPanel();saveAdsr(commit)}
+window.__zpAdsrControl={get:param=>adsrValues[param],set:(param,value,commit=false)=>updateAdsrValue(param,value,commit)};
 adsrPanel.addEventListener("click",event=>{const action=event.target.closest("[data-adsr-action]")?.dataset.adsrAction;if(!action)return;if(action==="close"){adsrPanel.hidden=true;return}if(action==="curve"){adsrCurveOpen=!adsrCurveOpen;renderAdsrPanel()}else if(action==="listen")zpBridgeSend("creator.envelope.preview",{pad:adsrPad});else if(action==="reset")zpBridgeSend("creator.envelope.reset",{pad:adsrPad});else if(action==="zoom-in"){adsrZoom=Math.min(1.6,adsrZoom+.1);renderAdsrCurve()}else if(action==="zoom-out"){adsrZoom=Math.max(.8,adsrZoom-.1);renderAdsrCurve()}else if(action==="grid"){adsrGrid=!adsrGrid;event.target.classList.toggle("active",adsrGrid);renderAdsrCurve()}else if(action==="shift"){window.__zpAdsrFine=!window.__zpAdsrFine;event.target.classList.toggle("active",!!window.__zpAdsrFine)}});
 adsrPanel.addEventListener("pointerdown",event=>{const knob=event.target.closest(".zp-adsr-knob"),handle=event.target.closest(".adsr-handle"),target=knob||handle;if(!target)return;const param=target.dataset.param;adsrDrag={param,kind:knob?"knob":"curve",x:event.clientX,y:event.clientY,value:adsrValues[param],pointerId:event.pointerId};target.setPointerCapture?.(event.pointerId);event.preventDefault()});
 adsrPanel.addEventListener("pointermove",event=>{if(!adsrDrag)return;const p=adsrDrag.param,fine=window.__zpShiftHeld||window.__zpAdsrFine?.2:1,dx=(event.clientX-adsrDrag.x)*fine,dy=(adsrDrag.y-event.clientY)*fine,sensitivity={attack:2,decay:3,sustain:1,release:4};let value=adsrDrag.value;if(adsrDrag.kind==="knob")value+=dy/120*sensitivity[p];else value+=p==="sustain"?dy/82:dx/82*sensitivity[p];updateAdsrValue(p,value,false)});
@@ -2383,7 +2384,7 @@ $('#transientChop').addEventListener('click',()=>window.zpBridgeSend?.('creator.
  const isPiano=()=>document.querySelector('.mid')?.classList.contains('piano-roll-mode');
  const isSteps=()=>document.querySelector('.mid')?.classList.contains('step-sequencer-mode');
  const selected=()=>window.__zpLxTarget||document.activeElement;
- const close=()=>{menu.hidden=true;window.__zpRxMenuActive=false;startAngle=null};
+ const close=()=>{menu.hidden=true;window.__zpRxMenuActive=false;window.__zpPianoEncoderMode=false;window.__zpRxAdjusting=false;knob.classList.remove('rx-push-active');startAngle=null};
  const visible=el=>!!el&&!el.hidden&&el.getAttribute('aria-hidden')!=='true'&&el.getClientRects().length>0;
  const panelRoots=()=>[
   ...lcd.querySelectorAll('.lcd-menu:not(#zx1-rx-push-menu)'),
@@ -2392,6 +2393,12 @@ $('#transientChop').addEventListener('click',()=>window.zpBridgeSend?.('creator.
  const labelOf=el=>String(el.getAttribute('aria-label')||el.getAttribute('data-param')||el.getAttribute('data-pad-action')||el.getAttribute('data-sample-action')||el.getAttribute('data-adsr-action')||el.textContent||el.name||el.id||el.type||'CONTROL').trim().replace(/\s+/g,' ').slice(0,48).toUpperCase();
  const makeControlItem=el=>{
   const tag=el.tagName.toLowerCase(),type=(el.type||'').toLowerCase(),label=labelOf(el);
+  if(el.matches('.zp-adsr-knob[data-param]')){
+   const param=el.dataset.param,limits={attack:2,decay:3,sustain:1,release:4},step=param==='sustain'?.01:.01;
+   return {label,value:()=>{const v=window.__zpAdsrControl?.get(param)??0;return param==='sustain'?(v*100).toFixed(0)+'%':v.toFixed(2)+'s';},adjustable:true,adjusting:false,
+    adjust:direction=>{const v=window.__zpAdsrControl?.get(param)??0;window.__zpAdsrControl?.set(param,Math.max(0,Math.min(limits[param],v+direction*step)),false);},
+    run:()=>window.__zpAdsrControl?.set(param,window.__zpAdsrControl.get(param),true)};
+  }
   if((tag==='input'&&['range','number'].includes(type))||tag==='select'){
    return {label,value:()=>tag==='select'?(el.options[el.selectedIndex]?.text||el.value):el.value,adjustable:true,adjusting:false,
     adjust:direction=>{
@@ -2408,7 +2415,7 @@ $('#transientChop').addEventListener('click',()=>window.zpBridgeSend?.('creator.
   const roots=panelRoots();
   const activeRoot=roots.find(root=>root.matches('.zp-adsr-panel,.zp-pad-config,.zp-sample-edit-panel,[role="dialog"],dialog[open]'))||roots[0];
   if(activeRoot){
-   const controls=[...activeRoot.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),[role="button"],[data-action]')].filter(el=>visible(el)&&!el.closest('#zp-agent-window'));
+   const controls=[...activeRoot.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),[role="button"],[data-action],.zp-adsr-knob[ data-param ],.zp-adsr-knob[data-param]')].filter(el=>visible(el)&&!el.closest('#zp-agent-window'));
    items=controls.map(makeControlItem);
    if(items.length){const focused=controls.indexOf(document.activeElement);index=focused>=0?focused:0;render();return;}
   }
@@ -2453,6 +2460,7 @@ $('#transientChop').addEventListener('click',()=>window.zpBridgeSend?.('creator.
  const confirm=()=>{
   const item=items[index];if(!item)return;
   if(item.adjustable&&!item.adjusting){item.adjusting=true;window.__zpRxAdjusting=true;render();tick();return;}
+  if(item.adjustable&&item.adjusting){close();item.run();return;}
   close();item.run();
  };
  const open=()=>{
