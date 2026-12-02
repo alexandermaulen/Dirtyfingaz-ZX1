@@ -62,7 +62,7 @@ function schedulerHarness(options = {}) {
   const scheduled = [];
   const state = {
     playing: true,
-    ctx: { currentTime: options.now || 0 },
+    ctx: { currentTime: options.now || 0, state: "running" },
     bpm: 120,
     loopStart: 0,
     loopEnd: 15,
@@ -70,6 +70,8 @@ function schedulerHarness(options = {}) {
     stepIndex: options.step || 0,
     nextStepTime: options.next || 0,
     transportGeneration: 1,
+    scheduler: null,
+    setInterval(fn, ms) { assert.equal(ms, 20); return 51; },
     playheadQueue: [],
     songMode: false,
     transportPatternId: "PATTERN_01",
@@ -117,6 +119,24 @@ function schedulerHarness(options = {}) {
   assert.equal(state.transportLookaheadSeconds(60 / 240 / 4), 0.25);
   assert.equal(state.transportLookaheadSeconds(60 / 40 / 4), 0.5);
   log("PASS · adaptive scheduler lookahead is 250–500 ms across 40–240 BPM");
+}
+
+// Production start primes the AudioContext lookahead synchronously before the polling timer.
+{
+  const result = schedulerHarness();
+  const state = result.state;
+  loadFunctions(["ensureTransportScheduler", "primeTransportScheduler"], state);
+  assert.equal(state.primeTransportScheduler(), true);
+  assert.deepEqual(result.scheduled.map(item => item.step), [0, 1]);
+  assert.equal(state.scheduler, 51);
+  state.ctx.currentTime = 0.2; // 200 ms stall immediately after transport start
+  state.scheduleStep();
+  assert.deepEqual(result.scheduled.map(item => item.step), [0, 1, 2, 3]);
+  const expected = [0.003, 0.125, 0.25, 0.375];
+  result.scheduled.forEach((item, index) => {
+    assert.ok(Math.abs(item.at - expected[index]) <= 0.003);
+  });
+  log("PASS · transport start primes two musical steps before polling; 200 ms startup stall preserves phase");
 }
 
 // A 200 ms main-thread stall after the lookahead is primed must not lose queued musical steps.
