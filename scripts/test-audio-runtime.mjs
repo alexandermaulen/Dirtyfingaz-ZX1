@@ -162,7 +162,7 @@ function schedulerHarness(options = {}) {
   };
   loadFunctions(["beginCountIn"], state);
   state.beginCountIn(false);
-  for (const now of [0, 0.4, 0.9, 1.4]) {
+  for (const now of [0, 0.45, 0.95, 1.45]) {
     state.ctx.currentTime = now;
     poll();
   }
