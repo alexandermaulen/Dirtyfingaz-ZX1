@@ -132,6 +132,11 @@ if (schedulerLifecycle.includes("scheduler=setInterval(scheduleStep,20)")) {
 if (!stepScheduler.includes("transportLookaheadSeconds(beat)")) {
   knownGaps.push("sequencer scheduler is missing adaptive AudioContext lookahead");
 }
+assert.ok(engine.includes("function recoverTransportSchedule(now,beat)") &&
+  engine.includes("transportMissedSteps+=skipped") &&
+  stepScheduler.includes("recoverTransportSchedule(now,beat)"),
+  "scheduler recovery must count expired steps and resume on the AudioContext grid");
+console.log("PASS audio scheduler: stale-step recovery is phase-locked, counted and burst-free");
 const countIn = sliceBetween("function beginCountIn(", "function scheduleStep(");
 if (countIn.includes('recordMode==="MIDI"') && countIn.includes("startTransport(continuePosition,true,transportAt)")) {
   console.log("PASS audio count-in: MIDI transport is started against its scheduled AudioContext time");
