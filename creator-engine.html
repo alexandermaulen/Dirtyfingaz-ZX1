@@ -562,7 +562,7 @@ function beginCountIn(continuePosition){
   }
  },20);
 }
-function transportLookaheadSeconds(beat){const musical=Math.max(.25,Math.min(.5,beat*2)),stallGuard=Math.max(0,Math.min(.25,((schedulerMaxPollGapMs||0)-30)/1000));return Math.min(.75,musical+stallGuard)}
+function transportLookaheadSeconds(beat){const musical=Math.max(.25,Math.min(.5,beat*2)),stallGuard=Math.max(0,Math.min(.25,(((typeof schedulerMaxPollGapMs==="number"?schedulerMaxPollGapMs:0))-30)/1000));return Math.min(.75,musical+stallGuard)}
 function recoverTransportSchedule(now,beat){
  let skipped=0;
  while(nextStepTime<now-.045){
