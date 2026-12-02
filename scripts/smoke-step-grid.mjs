@@ -121,6 +121,9 @@ try {
     step: window.__zpSelectedStepIndex,
     pad: window.__zpSelectedStepPadId,
     pointerTrace:window.__zpPointerTrace.slice(-4),
+    handlerCount:window.__zx1GridPointerDownCount||0,
+    pointerCaptureError:window.__zx1PointerCaptureError||null,
+    pageErrors,
     firstCell:document.querySelector("#gr .c")?.outerHTML,
     gridClasses:document.querySelector("#gr")?.className
   }));
