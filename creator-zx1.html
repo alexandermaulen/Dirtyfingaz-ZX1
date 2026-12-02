@@ -1495,9 +1495,11 @@ sampleTime?.setAttribute("aria-label","Velocidad de reproducción de la muestra"
   const cell=e.target.closest('.c');if(!cell)return;
   e.preventDefault();
   const padId=gridCellPadId(cell),step=clamp(Number(cell.dataset.s)||0,0,15);
+  window.__zx1GridPointerDownCount=(window.__zx1GridPointerDownCount||0)+1;
   swipePattern.active=true;swipePattern.lastStep=step;swipePattern.lastPad=padId;
   swipePattern.visited.clear();swipePattern.visited.add(padId+':'+step);
-  gr.setPointerCapture?.(e.pointerId);selectGridCell(cell,padId,step);
+  selectGridCell(cell,padId,step);
+  try{gr.setPointerCapture?.(e.pointerId)}catch(error){window.__zx1PointerCaptureError=error.message}
   noteCommand('creator.pad.select',{padId});
   cell.classList.add('pattern-swipe-active');
   noteCommand('creator.pattern.step.toggle',{step,padId});
