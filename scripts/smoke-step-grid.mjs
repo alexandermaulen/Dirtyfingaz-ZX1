@@ -73,8 +73,22 @@ try {
   await gridViewport.waitFor({ state: "visible" });
   const gridBox = await gridViewport.boundingBox();
   const cellBox = await cells.nth(0).boundingBox();
-  if (!gridBox || gridBox.width < 180 || gridBox.height < 90) {
-    throw new Error(`Step Grid viewport is not visibly laid out: ${JSON.stringify(gridBox)}`);
+  if (!gridBox || gridBox.width < 300 || gridBox.height < 90) {
+    const layoutDiagnostic = await page.evaluate(() => {
+      const rect = selector => {
+        const el = document.querySelector(selector);
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        const css = getComputedStyle(el);
+        return { x:r.x, y:r.y, width:r.width, height:r.height, cssWidth:css.width, maxWidth:css.maxWidth };
+      };
+      const unit = document.querySelector("#unit");
+      return {
+        viewport:{width:innerWidth,height:innerHeight,scale:unit?.dataset.viewportScale,unitWidth:unit?.style.width,unitTransform:unit?.style.transform},
+        unit:rect("#unit"),mid:rect(".mid"),lcd:rect("#scr"),stepViewport:rect(".grid-viewport")
+      };
+    });
+    throw new Error(`Step Grid viewport must expand across the mobile LCD: ${JSON.stringify({gridBox,layoutDiagnostic})}`);
   }
   if (!cellBox || cellBox.width < 5 || cellBox.height < 5) {
     throw new Error(`Step cell has no visible hit area: ${JSON.stringify(cellBox)}`);
