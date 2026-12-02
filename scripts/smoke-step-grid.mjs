@@ -1,0 +1,101 @@
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import { chromium } from "playwright";
+
+const root = process.cwd();
+const mime = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".woff2": "font/woff2"
+};
+
+const server = http.createServer((req, res) => {
+  const pathname = decodeURIComponent(new URL(req.url, "http://127.0.0.1").pathname);
+  const target = path.resolve(root, "." + pathname);
+  if (!target.startsWith(root + path.sep) && target !== root) {
+    res.writeHead(403).end("Forbidden");
+    return;
+  }
+  const file = target === root ? path.join(root, "index.html") : target;
+  if (!fs.existsSync(file) || !fs.statSync(file).isFile()) {
+    res.writeHead(404).end("Not found");
+    return;
+  }
+  res.writeHead(200, { "content-type": mime[path.extname(file)] || "application/octet-stream" });
+  fs.createReadStream(file).pipe(res);
+});
+
+const listen = () => new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+const close = () => new Promise(resolve => server.close(resolve));
+let browser;
+
+try {
+  await listen();
+  const address = server.address();
+  browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    screen: { width: 390, height: 844 },
+    deviceScaleFactor: 1,
+    isMobile: true,
+    hasTouch: true
+  });
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+
+  await page.goto(`http://127.0.0.1:${address.port}/creator-zx1.html`, { waitUntil: "networkidle" });
+  const cells = page.locator("#gr .c");
+  await cells.first().waitFor({ state: "attached" });
+  const count = await cells.count();
+  if (count !== 144) throw new Error(`Expected 144 step cells, found ${count}`);
+
+  const patternButton = page.locator("#rows .b").filter({ hasText: /PATTERN\\s*EDIT/i }).first();
+  await patternButton.waitFor({ state: "visible" });
+  await patternButton.click();
+
+  const gridViewport = page.locator(".grid-viewport");
+  await gridViewport.waitFor({ state: "visible" });
+  const gridBox = await gridViewport.boundingBox();
+  const cellBox = await cells.nth(0).boundingBox();
+  if (!gridBox || gridBox.width < 180 || gridBox.height < 90) {
+    throw new Error(`Step Grid viewport is not visibly laid out: ${JSON.stringify(gridBox)}`);
+  }
+  if (!cellBox || cellBox.width < 5 || cellBox.height < 5) {
+    throw new Error(`Step cell has no visible hit area: ${JSON.stringify(cellBox)}`);
+  }
+
+  const mode = await page.locator(".mid").evaluate(el => ({
+    step: el.classList.contains("step-sequencer-mode"),
+    piano: el.classList.contains("piano-roll-mode")
+  }));
+  if (!mode.step || mode.piano) throw new Error(`PATTERN EDIT opened the wrong mode: ${JSON.stringify(mode)}`);
+
+  await cells.nth(0).click();
+  const selected = await page.evaluate(() => ({
+    step: window.__zpSelectedStepIndex,
+    pad: window.__zpSelectedStepPadId
+  }));
+  if (selected.step !== 0 || selected.pad !== 1) {
+    throw new Error(`Tap did not select PAD 01 / STEP 01: ${JSON.stringify(selected)}`);
+  }
+
+  const second = await cells.nth(1).boundingBox();
+  if (!second) throw new Error("Second step cell has no bounding box");
+  await page.mouse.move(cellBox.x + cellBox.width / 2, cellBox.y + cellBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(second.x + second.width / 2, second.y + second.height / 2, { steps: 5 });
+  await page.mouse.up();
+  const dragged = await page.evaluate(() => window.__zpSelectedStepIndex);
+  if (dragged !== 1) throw new Error(`Drag did not reach STEP 02; selected step is ${dragged}`);
+
+  if (pageErrors.length) throw new Error("Browser runtime errors: " + pageErrors.join(" | "));
+  console.log("STEP GRID BROWSER SMOKE OK: 144 cells, visible LCD viewport, Step mode, tap and drag on iPhone-sized viewport.");
+} finally {
+  if (browser) await browser.close();
+  await close();
+}
