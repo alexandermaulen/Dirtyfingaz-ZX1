@@ -675,6 +675,8 @@ function schedulerHarness(options = {}) {
   const state = {
     playing: true,
     ctx: { currentTime: 0.2 },
+    parent: { postMessage() {} },
+    location: { origin: "https://zx1.test" },
     playheadQueue: [
       { step: 3, bank: "A", patternId: "PATTERN_01", at: 0.1 },
       { step: 4, bank: "A", patternId: "PATTERN_01", at: 0.3 },
