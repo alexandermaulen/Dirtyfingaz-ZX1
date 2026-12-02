@@ -127,9 +127,9 @@ function schedulerHarness(options = {}) {
   assert.equal(state.transportLookaheadSeconds(60 / 240 / 4), 0.25);
   assert.equal(state.transportLookaheadSeconds(60 / 40 / 4), 0.5);
   state.schedulerMaxPollGapMs = 200;
-  assert.equal(state.transportLookaheadSeconds(60 / 120 / 4), 0.42);
+  assert.ok(Math.abs(state.transportLookaheadSeconds(60 / 120 / 4) - 0.42) < 1e-9);
   state.schedulerMaxPollGapMs = 1000;
-  assert.equal(state.transportLookaheadSeconds(60 / 120 / 4), 0.5);
+  assert.ok(Math.abs(state.transportLookaheadSeconds(60 / 120 / 4) - 0.5) < 1e-9);
   log("PASS · adaptive lookahead expands after measured scheduler stalls and remains bounded");
 }
 
