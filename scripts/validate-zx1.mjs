@@ -663,11 +663,14 @@ check(gui.includes("if(pianoMode)window.__zx1CloseStepMenu?.();") &&
 check(gui.includes("const stepMenu=document.createElement(\"div\")") &&
   gui.includes("function openStepMenu()") && gui.includes("window.__zx1OpenStepMenu=openStepMenu"),
   "The contextual STEP MENU must reuse the existing single menu instance");
+const stepGridCssStart=gui.indexOf(".mid.step-sequencer-mode .grid-viewport{");
+const stepGridCssEnd=gui.indexOf("}",stepGridCssStart);
+const stepGridCss=stepGridCssStart>=0&&stepGridCssEnd>stepGridCssStart?gui.slice(stepGridCssStart,stepGridCssEnd):"";
 check(gui.includes('const setPatternEditOpen=open=>')&&
   gui.includes('setPianoMode(false);')&&
   gui.includes("step-sequencer-mode',patternOpen&&!pianoMode)")&&
-  gui.includes('.mid.step-sequencer-mode .grid-viewport{')&&
-  /\\.mid\\.step-sequencer-mode \\.grid-viewport\\s*\\{[^}]*display:block!important;[^}]*min-height:0!important;[^}]*flex:1 1 auto!important;/.test(gui),
+  stepGridCss.includes("display:block!important")&&stepGridCss.includes("min-height:0!important")&&
+  stepGridCss.includes("flex:1 1 auto!important"),
   "Opening PATTERN EDIT must select Step mode and keep the grid viewport visible");
 check(gui.includes('const corner=mk(\'em\',\'grid-corner\',\'PAD\')') &&
   gui.includes('for(let s=1;s<=16;s++)') && gui.includes('for(let pad=1;pad<=9;pad++)') &&
