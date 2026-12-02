@@ -404,6 +404,34 @@ function schedulerHarness(options = {}) {
   log("PASS · metronome primes high-tempo beat before a 200 ms main-thread stall");
 }
 
+// Count-in polling must not queue clicks while the AudioContext is suspended; it resumes on its frozen clock.
+{
+  const clicks = [];
+  let poll = null;
+  const state = {
+    ctx: { currentTime: 0, state: "suspended" },
+    audio() { return state.ctx; },
+    bpm: 120,
+    recordArmed: true,
+    recording: false,
+    recordMode: "MIDI",
+    metronomeBeat: 0,
+    countInTimer: null,
+    transport: { textContent: "" },
+    metronomeTick(force, at) { clicks.push(at); },
+    setInterval(fn, ms) { assert.equal(ms, 20); poll = fn; return 5; },
+    clearInterval() {},
+  };
+  loadFunctions(["beginCountIn"], state);
+  state.beginCountIn(false);
+  poll();
+  assert.deepEqual(clicks, []);
+  state.ctx.state = "running";
+  poll();
+  assert.deepEqual(clicks, [0.06]);
+  log("PASS · count-in pauses click scheduling during AudioContext suspension and resumes from audio time");
+}
+
 // MIDI count-in schedules the transport immediately on AudioContext time after queuing four clicks.
 {
   const clicks = [];
