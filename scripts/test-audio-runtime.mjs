@@ -286,6 +286,34 @@ function schedulerHarness(options = {}) {
   log("PASS · BPM change preserves metronome phase and polling timer without an immediate click");
 }
 
+// Standalone metronome polling is stopped while AudioContext is suspended and restarted on resume.
+{
+  const cleared = [];
+  let nextInterval = 30, starts = 0;
+  const state = {
+    metronomeEnabled: true,
+    ctx: { state: "suspended", currentTime: 0 },
+    metronomeTimer: 12,
+    nextMetronomeTime: 0.5,
+    playing: false,
+    clearInterval(id) { cleared.push(id); },
+    setInterval(fn, ms) { assert.equal(ms, 20); starts++; return ++nextInterval; },
+  };
+  loadFunctions(["stopMetronomeTimer", "updateMetronomeTimer"], state);
+  state.updateMetronomeTimer();
+  assert.deepEqual(cleared, [12]);
+  assert.equal(state.metronomeTimer, null);
+  state.ctx.state = "running";
+  state.updateMetronomeTimer();
+  assert.equal(starts, 1);
+  assert.equal(state.metronomeTimer, 31);
+  state.playing = true;
+  state.updateMetronomeTimer();
+  assert.deepEqual(cleared, [12, 31]);
+  assert.equal(state.metronomeTimer, null);
+  log("PASS · standalone metronome polling pauses on AudioContext suspension and restarts only when running");
+}
+
 // Metronome lookahead must prime the next beat before a 200 ms main-thread stall at high tempo.
 {
   const ticks = [];
