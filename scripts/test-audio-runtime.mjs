@@ -268,6 +268,41 @@ function schedulerHarness(options = {}) {
   log("PASS · count-in queues four clicks on absolute audio times and hands transport its scheduled start");
 }
 
+// AudioContext suspension pauses the scheduler and preserves pending visual events; resume restarts once.
+{
+  let intervalId = 40, rafId = 70;
+  const cleared = [], cancelled = [];
+  let intervalStarts = 0, rafStarts = 0;
+  const state = {
+    playing: true,
+    ctx: { state: "suspended" },
+    scheduler: 9,
+    playheadFrame: 12,
+    playheadQueue: [{ step: 3, bank: "A", patternId: "PATTERN_01", at: 1.5 }],
+    metronomeEnabled: false,
+    clearInterval(id) { cleared.push(id); },
+    cancelAnimationFrame(id) { cancelled.push(id); },
+    setInterval(fn, ms) { assert.equal(ms, 20); intervalStarts++; return ++intervalId; },
+    requestAnimationFrame() { rafStarts++; return ++rafId; },
+    scheduleStep() {},
+    updatePlayheadFromAudioClock() {},
+  };
+  loadFunctions(["ensureTransportScheduler", "handleAudioContextStateChange"], state);
+  state.handleAudioContextStateChange();
+  assert.deepEqual(cleared, [9]);
+  assert.deepEqual(cancelled, [12]);
+  assert.equal(state.scheduler, null);
+  assert.equal(state.playheadFrame, 0);
+  assert.equal(state.playheadQueue.length, 1, "pending playhead events survive suspension");
+  state.ctx.state = "running";
+  state.handleAudioContextStateChange();
+  state.handleAudioContextStateChange();
+  assert.equal(intervalStarts, 1, "resume starts only one scheduler interval");
+  assert.equal(rafStarts, 1, "resume restarts one visual clock for pending events");
+  assert.equal(state.scheduler, 41);
+  log("PASS · AudioContext suspension pauses transport polling; resume restarts scheduler once and preserves playhead timeline");
+}
+
 // RadioRoom Playlist import must retain existing PATTERN_IDs, not only BANK IDs.
 {
   const start = engine.indexOf('runtime.register("creator.radio.apply-state"');
