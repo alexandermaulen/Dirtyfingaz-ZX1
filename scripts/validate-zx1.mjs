@@ -671,6 +671,13 @@ check(mainWorkflow.includes("name: ZX1 main CI")&&mainWorkflow.includes("branche
   !mainWorkflow.includes("pages: write")&&!mainWorkflow.includes("deploy-pages"),
   "Main must have a read-only CI workflow that validates the source without deploying");
 
+check(gui.includes('id="zx1-piano-roll-crt-reference"') &&
+  gui.includes('grid-template-columns:32px repeat(16,minmax(29px,1fr))!important') &&
+  gui.includes('border-left:2px solid #ff3939!important') &&
+  gui.includes('pianoGrid.style.minWidth=(520*zoom)'),
+  "Piano Roll must preserve the reference CRT grid, glowing note treatment, red playhead and horizontal zoom");
+
+/* Existing ZX1 full-bleed viewport contract */
 check(gui.includes('id="zx1-full-bleed-viewport"') && gui.includes('width:100vw!important') && gui.includes('border:0!important') && gui.includes('box-shadow:none!important'),
   "mobile viewport must be full-bleed without the outer chassis frame");
 
