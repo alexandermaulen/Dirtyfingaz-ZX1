@@ -2049,14 +2049,21 @@ $('#transientChop').addEventListener('click',()=>window.zpBridgeSend?.('creator.
 </style>
 
 
-<style id="zx1-circular-crt-plus-40">
-/* Aumento solicitado: +40 px sobre el diámetro anterior de 190 px. */
+<style id="zx1-crt-expand-opposite-40">
+/* Mantener el LCD ancho; ampliar 40 px en el eje vertical, sin forzarlo a 230 px circular. */
+#unit.unit .mid{
+  height:clamp(360px,calc(42dvh + 40px),430px)!important;
+}
 #unit.unit .mid>.scr:not(.pr){
-  width:min(100%,230px)!important;
-  max-width:100%!important;
-  height:230px!important;
+  width:calc(100% - 4px)!important;
+  max-width:none!important;
+  height:100%!important;
   max-height:none!important;
-  aspect-ratio:1 / 1!important;
+  aspect-ratio:auto!important;
+  border-radius:14px!important;
+}
+@media(max-width:500px){
+  #unit.unit .mid{height:clamp(340px,calc(42dvh + 40px),410px)!important}
 }
 </style>
 
