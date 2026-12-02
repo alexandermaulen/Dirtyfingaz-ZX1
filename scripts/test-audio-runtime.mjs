@@ -70,7 +70,9 @@ function schedulerHarness(options = {}) {
     stepIndex: options.step || 0,
     nextStepTime: options.next || 0,
     transportGeneration: 1,
+    playheadQueue: [],
     songMode: false,
+    transportPatternId: "PATTERN_01",
     songOrder: [],
     songPosition: 0,
     activePatternId: "PATTERN_01",
@@ -82,6 +84,7 @@ function schedulerHarness(options = {}) {
     location: { origin: "https://zx1.test" },
     parent: { postMessage() {} },
     setTimeout(fn) { fn(); },
+    queuePlayhead(step, bank, patternId, at) { state.playheadQueue.push({ step, bank, patternId, at }); },
     playPad(pad, at, options) { scheduled.push({ step: state.stepIndex, pad, at, options }); },
     refreshSteps() {},
     publishPianoState() {},
@@ -111,6 +114,61 @@ function schedulerHarness(options = {}) {
   result.state.scheduleStep();
   assert.equal(result.scheduled[0] && result.scheduled[0].step, 2);
   log("REPRODUCED · 200 ms scheduler delay discards steps 0 and 1 before scheduling step 2");
+}
+
+// Song-pattern changes happen once at the loop boundary and use the transport cursor, not UI state.
+{
+  const result = schedulerHarness({ step: 1, next: 0.5 });
+  const state = result.state;
+  state.loopEnd = 1;
+  state.looping = true;
+  state.songMode = true;
+  state.songOrder = ["PATTERN_01", "PATTERN_02"];
+  state.songPosition = 0;
+  state.transportPatternId = "PATTERN_01";
+  state.advanceTransportStep();
+  assert.equal(state.stepIndex, 0);
+  assert.equal(state.songPosition, 1);
+  assert.equal(state.transportPatternId, "PATTERN_02");
+  assert.equal(state.activePatternId, "PATTERN_01");
+  log("PASS · loop boundary advances one transport pattern without changing UI pattern before audio boundary");
+}
+
+// Playhead consumes due events using AudioContext time and collapses delayed frames to the latest due event.
+{
+  const messages = [];
+  let raf = null;
+  const state = {
+    playing: true,
+    ctx: { currentTime: 1 },
+    playheadQueue: [
+      { step: 2, bank: "A", patternId: "PATTERN_01", at: 0.5 },
+      { step: 3, bank: "A", patternId: "PATTERN_02", at: 0.75 },
+      { step: 4, bank: "A", patternId: "PATTERN_02", at: 1.25 },
+    ],
+    playheadFrame: 9,
+    playheadStep: 1,
+    activePatternId: "PATTERN_01",
+    songMode: true,
+    songOrder: ["PATTERN_01", "PATTERN_02"],
+    songPosition: 0,
+    activePad: 1,
+    parent: { postMessage(message) { messages.push(message); } },
+    location: { origin: "https://zx1.test" },
+    refreshSteps() {},
+    publishPianoState() {},
+    requestAnimationFrame(fn) { raf = fn; return 10; },
+  };
+  loadFunctions(["updatePlayheadFromAudioClock"], state);
+  state.updatePlayheadFromAudioClock();
+  assert.equal(state.playheadStep, 3);
+  assert.equal(state.activePatternId, "PATTERN_02");
+  assert.equal(state.songPosition, 1);
+  assert.equal(messages.length, 1);
+  assert.equal(messages[0].step, 3);
+  assert.equal(state.playheadQueue.length, 1);
+  assert.equal(typeof raf, "function");
+  log("PASS · audio-clock playhead applies latest due event and does not replay stale visual callbacks");
 }
 
 // BPM changes must preserve the scheduled audio-clock phase and must not emit an immediate click.
