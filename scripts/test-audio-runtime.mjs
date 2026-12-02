@@ -326,6 +326,7 @@ function schedulerHarness(options = {}) {
     metronomeTimer: 12,
     nextMetronomeTime: 0.5,
     playing: false,
+    scheduleMetronome() {},
     clearInterval(id) { cleared.push(id); },
     setInterval(fn, ms) { assert.equal(ms, 20); starts++; return ++nextInterval; },
   };
