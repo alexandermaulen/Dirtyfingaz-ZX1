@@ -982,13 +982,14 @@ trimPhaseButton?.addEventListener("click",()=>setTrimPhase(window.__zpTrimPhase%
 
 /* piano roll: botón PATTERN EDIT */
 const gr=$('#gr');
+const pianoCells=[];let activePlayheadCell=null;
 const corner=mk('em','grid-corner','PAD');gr.append(corner);
 for(let s=1;s<=16;s++){const tick=mk('em','step-number',s);tick.dataset.step=String(s-1);gr.append(tick)}
 for(let pad=1;pad<=9;pad++){
  const label=mk('em','pad-label',String(pad).padStart(2,'0'));label.dataset.pad=String(pad);gr.append(label);
  for(let step=0;step<16;step++){
   const cell=mk('div','c');cell.dataset.s=String(step);cell.dataset.pad=String(pad);
-  cell.setAttribute('role','button');cell.setAttribute('aria-label','PAD '+String(pad).padStart(2,'0')+' · STEP '+(step+1));cell.setAttribute('aria-pressed','false');gr.append(cell);
+  cell.setAttribute('role','button');cell.setAttribute('aria-label','PAD '+String(pad).padStart(2,'0')+' · STEP '+(step+1));cell.setAttribute('aria-pressed','false');pianoCells.push(cell);gr.append(cell);
  }
 }
 
@@ -1059,7 +1060,7 @@ document.querySelectorAll('.tg span').forEach(s=>{const t=s.textContent;if(['UND
    if(data.type==="zp-engine-error")console.error("Creator engine:",data.command,data.error||data.message);
   }
  });
- window.addEventListener("message",ev=>{const d=ev.data;if(ev.source!==frame.contentWindow||ev.origin!==location.origin||!d||d.type!=="zp-engine-playhead"||d.protocolVersion!==1||d.source!=="creator.engine")return;document.querySelectorAll("#gr .c").forEach(cell=>{const padId=Number(cell.dataset.pad),step=Number(cell.dataset.s);cell.classList.toggle("hd2",padId===Number(d.activePad)&&step===Number(d.step))});});
+ window.addEventListener("message",ev=>{const d=ev.data;if(ev.source!==frame.contentWindow||ev.origin!==location.origin||!d||d.type!=="zp-engine-playhead"||d.protocolVersion!==1||d.source!=="creator.engine")return;const index=(Number(d.activePad)-1)*16+Number(d.step),next=pianoCells[index];if(activePlayheadCell===next)return;activePlayheadCell?.classList.remove("hd2");activePlayheadCell=next||null;activePlayheadCell?.classList.add("hd2");});
  window.addEventListener("message",ev=>{const d=ev.data;if(ev.source!==frame.contentWindow||ev.origin!==location.origin||!d||d.type!=="zp-engine-pattern-state"||d.protocolVersion!==1||d.source!=="creator.engine")return;if(Array.isArray(d.patternList))latestPatternState={items:d.patternList,activePatternId:d.patternId||latestPatternState.activePatternId};if(!patternMenu.hidden)renderPatternMenu();document.querySelectorAll("#gr .c").forEach(cell=>{const padId=Number(cell.dataset.pad),step=Number(cell.dataset.s),active=!!d.patterns?.[padId]?.[step];cell.classList.toggle("on",active);cell.setAttribute("aria-pressed",String(active))});});
  window.addEventListener("message",ev=>{const d=ev.data;if(ev.source!==frame.contentWindow||ev.origin!==location.origin||d?.type!=="zp-engine-tuner-state"||d.protocolVersion!==1||d.source!=="creator.engine")return;window.__zpTunerText=d.active?(d.frequency?d.note+" · "+d.frequency.toFixed(1)+" HZ · "+(d.cents>0?"+":"")+d.cents+" CENTS":"LISTENING · NO PITCH"): "TUNER OFF";latestEngineState.tunerActive=!!d.active;const el=document.getElementById("utility-tuner-status");if(el)el.textContent=window.__zpTunerText;const toggle=document.querySelector(".utility-tuner-toggle");if(toggle)toggle.textContent=d.active?"STOP TUNER":"START TUNER"});
 window.addEventListener("message",ev=>{const d=ev.data;if(ev.source!==frame.contentWindow||ev.origin!==location.origin||d?.type!=="zp-engine-meter"||d.protocolVersion!==1||d.source!=="creator.engine")return;window.__zpMasterPeak=d.peak||0;const bar=document.getElementById("utility-master-meter-bar");if(bar)bar.style.width=Math.max(0,Math.min(1,d.peak||0))*100+"%";const label=document.getElementById("utility-master-peak");if(label)label.textContent="PEAK · "+Math.round((d.peak||0)*100)+"%"});
