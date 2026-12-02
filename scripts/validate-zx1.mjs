@@ -25,6 +25,12 @@ for (const file of ["index.html", "creator-zx1.html", "creator-engine.html"]) {
   console.log("JS syntax OK:", file, "(" + parsed + " inline scripts)");
 }
 
+const agent = read("zp-agent.js");
+check(agent.includes('root.addEventListener("touchstart"') &&
+  agent.includes('root.addEventListener("touchmove"') &&
+  agent.includes('event.touches.length!==2') &&
+  agent.includes('persistAgentGeometry()'),
+  "Agent window must support persistent two-finger pinch resizing");
 const registry = JSON.parse(read("zp-agent-registry.json"));
 const engine = read("creator-engine.html");
 const shell = read("index.html");
