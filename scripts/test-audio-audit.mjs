@@ -146,6 +146,10 @@ assert.ok(engine.includes("function transportStateSnapshot()") &&
   engine.includes("maxLatenessMs"),
   "transport state must expose missed-step and lateness telemetry");
 console.log("PASS audio scheduler: missed-step and maximum-lateness telemetry is exposed");
+assert.ok(stepScheduler.includes("scheduledAt-nextStepTime") &&
+  stepScheduler.includes("transportMaxLateness=Math.max"),
+  "late-but-retained scheduled events must contribute to measured maximum lateness");
+console.log("PASS audio scheduler: retained late events contribute to lateness telemetry");
 const countIn = sliceBetween("function beginCountIn(", "function scheduleStep(");
 if (countIn.includes('recordMode==="MIDI"') && countIn.includes("startTransport(continuePosition,true,transportAt)")) {
   console.log("PASS audio count-in: MIDI transport is started against its scheduled AudioContext time");
