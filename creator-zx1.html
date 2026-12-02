@@ -1259,6 +1259,13 @@ adsrPanel.addEventListener("pointercancel",()=>{adsrDrag=null});
   const active=!!open;
   if(!active)window.__zx1CloseStepMenu?.();
   scr.classList.toggle('pr',active);
+  if(active){
+   scr.style.setProperty("width","calc(100% - 8px)","important");
+   scr.style.setProperty("max-width","none","important");
+  }else{
+   scr.style.removeProperty("width");
+   scr.style.removeProperty("max-width");
+  }
   patternButton?.classList.toggle('lit',active);
   patternButton?.setAttribute('aria-expanded',String(active));
   patternButton?.setAttribute('aria-pressed',String(active));
