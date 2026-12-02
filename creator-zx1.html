@@ -2384,7 +2384,7 @@ $('#transientChop').addEventListener('click',()=>window.zpBridgeSend?.('creator.
  const isPiano=()=>document.querySelector('.mid')?.classList.contains('piano-roll-mode');
  const isSteps=()=>document.querySelector('.mid')?.classList.contains('step-sequencer-mode');
  const selected=()=>window.__zpLxTarget||document.activeElement;
- const close=()=>{menu.hidden=true;window.__zpRxMenuActive=false;window.__zpPianoEncoderMode=false;window.__zpRxAdjusting=false;knob.classList.remove('rx-push-active');startAngle=null};
+ const close=()=>{menu.hidden=true;window.__zpRxMenuActive=false;window.__zpRxAdjusting=false;knob.classList.remove('rx-push-active');startAngle=null};
  const visible=el=>!!el&&!el.hidden&&el.getAttribute('aria-hidden')!=='true'&&el.getClientRects().length>0;
  const panelRoots=()=>[
   ...lcd.querySelectorAll('.lcd-menu:not(#zx1-rx-push-menu)'),
@@ -2415,7 +2415,7 @@ $('#transientChop').addEventListener('click',()=>window.zpBridgeSend?.('creator.
   const roots=panelRoots();
   const activeRoot=roots.find(root=>root.matches('.zp-adsr-panel,.zp-pad-config,.zp-sample-edit-panel,[role="dialog"],dialog[open]'))||roots[0];
   if(activeRoot){
-   const controls=[...activeRoot.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),[role="button"],[data-action],.zp-adsr-knob[ data-param ],.zp-adsr-knob[data-param]')].filter(el=>visible(el)&&!el.closest('#zp-agent-window'));
+   const controls=[...activeRoot.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),[role="button"],[data-action],.zp-adsr-knob[data-param]')].filter(el=>visible(el)&&!el.closest('#zp-agent-window'));
    items=controls.map(makeControlItem);
    if(items.length){const focused=controls.indexOf(document.activeElement);index=focused>=0?focused:0;render();return;}
   }
