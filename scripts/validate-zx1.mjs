@@ -697,3 +697,6 @@ check(agentSource.includes("const resizeDirections=[\"n\",\"s\",\"e\",\"w\",\"ne
 /* AGENT-A02 · local command memory contract */
 check(agentSource.includes("zx1.agent.commands.v1") && agentSource.includes("function renderCommandMemory()") && agentSource.includes("commandItems.push") && agentSource.includes("data-command-view") && agentSource.includes("window.confirm("), "AGENT-A02: command memory must persist locally and expose CRUD, filters and delete confirmation");
 check(agentSource.includes("Object.entries(actions).forEach") && agentSource.includes("runAction(item.actionId)"), "AGENT-A02: saved commands must bind only to registered allowlisted actions");
+
+/* AGENT-A03 · bank commands must target the bank selector, not the pattern selector */
+for (const bank of ["A","B","C","D","E"]) check(agentSource.includes(`"bank.${bank}":{label:"Seleccionar banco ${bank}",risk:"low",run:()=>send("creator.bank.select",{bank:"${bank}"})}`), "AGENT-A03: bank "+bank+" command must call creator.bank.select");
