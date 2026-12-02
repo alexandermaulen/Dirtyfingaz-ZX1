@@ -410,7 +410,7 @@ function schedulerHarness(options = {}) {
   let poll = null, finish = null;
   let recordings = 0;
   const state = {
-    ctx: { currentTime: 0 },
+    ctx: { currentTime: 0, state: "running" },
     audio() { return state.ctx; },
     bpm: 120,
     recordArmed: true,
