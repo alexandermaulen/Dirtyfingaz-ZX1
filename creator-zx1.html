@@ -2050,17 +2050,28 @@ $('#transientChop').addEventListener('click',()=>window.zpBridgeSend?.('creator.
 
 
 <style id="zx1-crt-expand-opposite-40">
-/* Mantener el LCD ancho; ampliar 40 px en el eje vertical, sin forzarlo a 230 px circular. */
+/* ZX1 · conservar el CRT circular y aplicar +40 px al diámetro respecto a la base de 190 px.
+   El círculo usa el máximo espacio cuadrado disponible dentro del panel verde.
+   PATTERN EDIT (.scr.pr) mantiene su formato horizontal independiente. */
 #unit.unit .mid{
   height:clamp(360px,calc(42dvh + 40px),430px)!important;
 }
 #unit.unit .mid>.scr:not(.pr){
-  width:calc(100% - 4px)!important;
-  max-width:none!important;
-  height:100%!important;
-  max-height:none!important;
-  aspect-ratio:auto!important;
-  border-radius:14px!important;
+  left:50%!important;
+  top:50%!important;
+  width:min(100%,230px)!important;
+  max-width:100%!important;
+  height:min(100%,230px)!important;
+  max-height:100%!important;
+  aspect-ratio:1 / 1!important;
+  margin:0!important;
+  transform:translate(-50%,-50%)!important;
+  border-radius:50%!important;
+  overflow:hidden!important;
+  box-sizing:border-box!important;
+}
+#unit.unit .mid>.scr:not(.pr)::after{
+  border-radius:50%!important;
 }
 @media(max-width:500px){
   #unit.unit .mid{height:clamp(340px,calc(42dvh + 40px),410px)!important}
