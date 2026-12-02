@@ -138,6 +138,7 @@ function schedulerHarness(options = {}) {
   sandbox.setBpm(128);
   assert.deepEqual(cleared, [41]);
   assert.equal(immediateTicks, 1);
+  assert.equal(sandbox.metronomeBeat, 0);
   assert.equal(sandbox.metronomeTimer, 1);
   log("REPRODUCED · setBpm clears/restarts the independent metronome interval and triggers an immediate tick");
 }
