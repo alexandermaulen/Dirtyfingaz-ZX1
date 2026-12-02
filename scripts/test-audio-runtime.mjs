@@ -1,0 +1,158 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+const engine = readFileSync(new URL("../creator-engine.html", import.meta.url), "utf8");
+
+function extractFunction(source, name) {
+  const marker = "function " + name + "(";
+  const start = source.indexOf(marker);
+  assert.notEqual(start, -1, "Production function not found: " + name);
+  const open = source.indexOf("{", start + marker.length);
+  assert.notEqual(open, -1, "Function body not found: " + name);
+
+  let depth = 0;
+  let quote = null;
+  let escaped = false;
+  let lineComment = false;
+  let blockComment = false;
+
+  for (let i = open; i < source.length; i++) {
+    const ch = source[i];
+    const next = source[i + 1];
+
+    if (lineComment) {
+      if (ch === "\n") lineComment = false;
+      continue;
+    }
+    if (blockComment) {
+      if (ch === "*" && next === "/") { blockComment = false; i++; }
+      continue;
+    }
+    if (quote) {
+      if (escaped) { escaped = false; continue; }
+      if (ch === "\\") { escaped = true; continue; }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === "/" && next === "/") { lineComment = true; i++; continue; }
+    if (ch === "/" && next === "*") { blockComment = true; i++; continue; }
+    if (ch === "'" || ch === '"' || ch === "\`") { quote = ch; continue; }
+    if (ch === "{") depth++;
+    if (ch === "}" ) {
+      depth--;
+      if (depth === 0) return source.slice(start, i + 1);
+    }
+  }
+  throw new Error("Unterminated production function: " + name);
+}
+
+function loadFunctions(names, sandbox) {
+  for (const name of names) {
+    const declaration = extractFunction(engine, name);
+    vm.runInNewContext(declaration + "; globalThis.__loaded = " + name + ";", sandbox);
+    sandbox[name] = sandbox.__loaded;
+    delete sandbox.__loaded;
+  }
+}
+
+function log(message) { console.log("PASS · " + message); }
+
+function schedulerHarness(options = {}) {
+  const scheduled = [];
+  const state = {
+    playing: true,
+    ctx: { currentTime: options.now || 0 },
+    bpm: 120,
+    loopStart: 0,
+    loopEnd: 15,
+    looping: false,
+    stepIndex: options.step || 0,
+    nextStepTime: options.next || 0,
+    transportGeneration: 1,
+    songMode: false,
+    songOrder: [],
+    songPosition: 0,
+    activePatternId: "PATTERN_01",
+    activeBank: "A",
+    activePad: 1,
+    playheadStep: -1,
+    pianoData: {},
+    patternData: { PATTERN_01: { 1: Array(16).fill(true) } },
+    location: { origin: "https://zx1.test" },
+    parent: { postMessage() {} },
+    setTimeout(fn) { fn(); },
+    playPad(pad, at, options) { scheduled.push({ step: state.stepIndex, pad, at, options }); },
+    refreshSteps() {},
+    publishPianoState() {},
+    stopTransport() { state.playing = false; },
+  };
+  loadFunctions(["advanceTransportStep", "scheduleStep"], state);
+  return { state, scheduled };
+}
+
+// Normal playback: all 16 steps should be scheduled once and in order.
+{
+  const result = schedulerHarness();
+  const state = result.state;
+  for (let ms = 0; ms <= 2100 && state.playing; ms += 20) {
+    state.ctx.currentTime = ms / 1000;
+    state.scheduleStep();
+  }
+  const steps = result.scheduled.map(item => item.step);
+  assert.deepEqual(steps, Array.from({ length: 16 }, (_, i) => i));
+  log("production scheduler plays a normal 16-step pattern in order");
+}
+
+// Reproduction: after a 200 ms main-thread stall, production skips stale steps.
+{
+  const result = schedulerHarness({ now: 0.2, next: 0, step: 0 });
+  result.state.scheduleStep();
+  assert.equal(result.scheduled[0] && result.scheduled[0].step, 2);
+  log("REPRODUCED · 200 ms scheduler delay discards steps 0 and 1 before scheduling step 2");
+}
+
+// Actual BPM/metronome functions: changing BPM while click is enabled restarts its timer
+// and emits an immediate click rather than preserving its current metronome phase.
+{
+  let intervalId = 0;
+  let immediateTicks = 0;
+  const cleared = [];
+  const sandbox = {
+    bpm: 120,
+    bpmTapTimes: [],
+    bpmText: { textContent: "" },
+    metronomeEnabled: true,
+    metronomeTimer: 41,
+    metronomeBeat: 2,
+    timeSignature: "4/4",
+    metronomeTick() { immediateTicks++; },
+    publishRadioState() {},
+    parent: { postMessage() {} },
+    location: { origin: "https://zx1.test" },
+    readFiniteNumber(value) { return Number(value); },
+    setInterval() { return ++intervalId; },
+    clearInterval(id) { cleared.push(id); },
+  };
+  loadFunctions(["stopMetronomeTimer", "updateMetronomeTimer", "setBpm"], sandbox);
+  sandbox.setBpm(128);
+  assert.deepEqual(cleared, [41]);
+  assert.equal(immediateTicks, 1);
+  assert.equal(sandbox.metronomeTimer, 1);
+  log("REPRODUCED · setBpm clears/restarts the independent metronome interval and triggers an immediate tick");
+}
+
+// Confirm the RadioRoom state-import path contains the bank-only Playlist filter.
+{
+  const start = engine.indexOf('runtime.register("creator.radio.apply-state"');
+  assert.notEqual(start, -1);
+  const end = engine.indexOf('\nruntime.on("command:failed"', start);
+  assert.ok(end > start);
+  const handler = engine.slice(start, end);
+  assert.ok(handler.includes("songOrder=Array.isArray(d.songOrder)?d.songOrder.filter(x=>BANKS.includes(x)):songOrder"));
+  const accepted = ["PATTERN_01", "PATTERN_02"].filter(id => ["A", "B", "C", "D", "E"].includes(id));
+  assert.deepEqual(accepted, []);
+  log("REPRODUCED · RadioRoom state import filters Playlist PATTERN_IDs as if they were banks");
+}
+
+console.log("ZX1 AUDIO RUNTIME REGRESSION BASELINE COMPLETE · simulated clock only · no real device audio test");
