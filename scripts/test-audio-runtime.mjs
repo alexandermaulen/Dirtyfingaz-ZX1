@@ -286,6 +286,26 @@ function schedulerHarness(options = {}) {
   log("PASS · BPM change preserves metronome phase and polling timer without an immediate click");
 }
 
+// Metronome lookahead must prime the next beat before a 200 ms main-thread stall at high tempo.
+{
+  const ticks = [];
+  const state = {
+    ctx: { currentTime: 0.1, state: "running" },
+    metronomeEnabled: true,
+    bpm: 240,
+    timeSignature: "4/4",
+    nextMetronomeTime: 0.25,
+    metronomeTick(force, at) { ticks.push(at); },
+  };
+  loadFunctions(["scheduleMetronome"], state);
+  state.scheduleMetronome();
+  assert.deepEqual(ticks, [0.25]);
+  state.ctx.currentTime = 0.3; // 200 ms main-thread stall
+  state.scheduleMetronome();
+  assert.deepEqual(ticks, [0.25, 0.5]);
+  log("PASS · metronome primes high-tempo beat before a 200 ms main-thread stall");
+}
+
 // MIDI count-in schedules the transport immediately on AudioContext time after queuing four clicks.
 {
   const clicks = [];
