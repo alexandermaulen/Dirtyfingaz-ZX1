@@ -1431,3 +1431,16 @@ Conservar e integrar el Creator ZX1 y su motor, nueve PADs, PATTERN EDIT/Piano R
 - QA real de audio, latencia y fader compartido en dos iPhone sigue pendiente. No se ha desplegado producción y no se ha actualizado auxiliary.
 
 **Estado:** interfaz y primera integración de audio local/P2P guardadas en main; validación automatizada, pruebas físicas y despliegue pendientes.
+
+
+## STEP GRID + RESPONSIVE · CIERRE DE CI · 2026-12-02
+
+- La evidencia del iPhone mostró que PATTERN EDIT entraba a Piano Roll y ocultaba la matriz. Corregido en `creator-zx1.html`: al abrir PATTERN EDIT ejecuta `setPianoMode(false)`; Piano Roll queda como alternativa.
+- El ajuste móvil expande dinámicamente el ancho del Creator para compensar el escalado por altura y eliminar el marco exterior, preservando posiciones LX/RX y geometría base del LCD.
+- CI run [46830931633](https://github.com/alexandermaulen/Dirtyfingaz-ZX1/actions/runs/46830931633) (b05a373) validó el cambio inicial de Step Grid. Runs [46830979271](https://github.com/alexandermaulen/Dirtyfingaz-ZX1/actions/runs/46830979271) y [46831043162](https://github.com/alexandermaulen/Dirtyfingaz-ZX1/actions/runs/46831043162) fallaron porque el validador aún exigía literalmente `width:100vw`, contrato obsoleto tras el ajuste dinámico.
+- Corregida la aserción de `scripts/validate-zx1.mjs` para comprobar `width:auto`, `max-width:none`, ausencia de marco y asignación de ancho dinámico.
+- Commit de alineación del validador: `2634d0b51b692216f291485cbb3fd621cb8322f0`.
+- GitHub Actions [run 84](https://github.com/alexandermaulen/Dirtyfingaz-ZX1/actions/runs/46831455674): `completed / success`; job `validate` y validación del registro JSON: SUCCESS.
+- `auxiliary` fast-forward al mismo SHA que `main`; `test` intacta.
+- Cloudflare: no se ejecutó despliegue en esta revisión. `wrangler.jsonc` confirma Worker `dirtyfingaz-zx1`, assets `.`, `not_found_handling: 404-page`; no existe workflow de deploy automático a Cloudflare en este repositorio. El workflow `pages.yml` es manual y publica GitHub Pages, no Cloudflare. La conexión actual no expone una sesión/API autorizada de Cloudflare para revisar Workers Builds o publicar.
+- QA manual Safari/Chrome en iPhone 11 sigue pendiente; el CI valida contratos y sintaxis, no interacción visual/táctil real.
