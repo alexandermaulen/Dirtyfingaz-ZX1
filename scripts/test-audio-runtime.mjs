@@ -129,10 +129,12 @@ function schedulerHarness(options = {}) {
   state.songMode = true;
   state.songOrder = ["PATTERN_01", "PATTERN_02"];
   state.songPosition = 0;
+  state.transportSongPosition = 0;
   state.transportPatternId = "PATTERN_01";
   state.advanceTransportStep();
   assert.equal(state.stepIndex, 0);
-  assert.equal(state.songPosition, 1);
+  assert.equal(state.songPosition, 0);
+  assert.equal(state.transportSongPosition, 1);
   assert.equal(state.transportPatternId, "PATTERN_02");
   assert.equal(state.activePatternId, "PATTERN_01");
   log("PASS · loop boundary advances one transport pattern without changing UI pattern before audio boundary");
