@@ -281,7 +281,7 @@ function schedulerHarness(options = {}) {
     activePad: 1,
     parent: { postMessage(message) { messages.push(message); } },
     location: { origin: "https://zx1.test" },
-    refreshSteps() {},
+    refreshSteps() { throw new Error("playhead must not trigger a full pattern refresh"); },
     publishPianoState() {},
     requestAnimationFrame(fn) { raf = fn; return 10; },
   };
@@ -851,4 +851,78 @@ function schedulerHarness(options = {}) {
   assert.deepEqual(accepted, ["PATTERN_01", "PATTERN_02"]);
   log("RadioRoom Playlist import retains valid PATTERN_IDs and rejects unknown IDs");
 }
+// Audio diagnostics report PCM estimates separately from JavaScript heap measurements.
+{
+  const state = {
+    samples: {
+      "A:1": { duration: 2, length: 88200, numberOfChannels: 2, sampleRate: 44100 },
+      "B:2": { duration: 1, length: 48000, numberOfChannels: 1, sampleRate: 48000 },
+    },
+    pianoData: {
+      PATTERN_01: { 1: [{}, {}], 2: [{}] },
+      PATTERN_02: { 1: [{}] },
+    },
+    ctx: { state: "running", sampleRate: 44100, baseLatency: 0.01, outputLatency: 0.02 },
+    activeVoiceNodes: new Set([{}, {}]),
+    activeVoicePad: new Map([[{}, 1], [{}, 2]]),
+    playbackCursors: [{}],
+    patternData: { PATTERN_01: {}, PATTERN_02: {} },
+    playing: true,
+    scheduler: 1,
+    playheadFrame: 2,
+    transportMissedSteps: 0,
+    transportMaxLateness: 0.001,
+    recording: false,
+    recordArmed: false,
+    audioRecorder: null,
+    audioRecordChunks: [],
+    meterTimer: 3,
+    metronomeTimer: null,
+    tunerFrame: 0,
+    tunerSource: null,
+    fxState: { delay: false, reverb: true },
+    performance: { memory: { usedJSHeapSize: 1000, totalJSHeapSize: 2000, jsHeapSizeLimit: 3000 } },
+  };
+  loadFunctions(["audioDiagnosticsSnapshot"], state);
+  const report = state.audioDiagnosticsSnapshot();
+  assert.equal(report.samples.count, 2);
+  assert.equal(report.samples.totalDurationSeconds, 3);
+  assert.equal(report.samples.estimatedPcmBytes, 897600);
+  assert.equal(report.voices.activeTrackedNodes, 2);
+  assert.equal(report.patterns.count, 2);
+  assert.equal(report.patterns.midiNotes, 4);
+  assert.equal(report.audioContext.baseLatency, 0.01);
+  assert.equal(report.jsHeap.usedJSHeapSize, 1000);
+  assert.equal(report.knownPersistentGraphNodes, 24);
+  log("PASS · diagnostics separates sample PCM estimates, tracked voices, scheduler state and browser heap");
+}
+
+// Diagnostics must report unavailable heap metrics honestly when performance.memory is absent.
+{
+  const state = {
+    samples: {}, pianoData: {}, ctx: null,
+    activeVoiceNodes: new Set(), activeVoicePad: new Map(), playbackCursors: [],
+    patternData: {}, playing: false, scheduler: null, playheadFrame: 0,
+    transportMissedSteps: 0, transportMaxLateness: 0, recording: false,
+    recordArmed: false, audioRecorder: null, audioRecordChunks: [],
+    meterTimer: null, metronomeTimer: null, tunerFrame: 0, tunerSource: null,
+    fxState: {}, performance: {},
+  };
+  loadFunctions(["audioDiagnosticsSnapshot"], state);
+  const report = state.audioDiagnosticsSnapshot();
+  assert.equal(report.jsHeapSupported, false);
+  assert.equal(report.jsHeap, null);
+  assert.equal(report.audioContext.state, "not-created");
+  log("PASS · diagnostics reports unsupported browser heap metrics as unavailable, not zero");
+}
+
+// Source-level guards protect the hot paths against reintroducing known per-tick allocations.
+{
+  assert.ok(!extractFunction(engine, "scheduleStep").includes(".filter("));
+  assert.ok(!extractFunction(engine, "tunerLoop").includes("new Float32Array"));
+  assert.ok(!extractFunction(engine, "startMeterTimer").includes("new Uint8Array"));
+  assert.ok(extractFunction(engine, "playPad").includes("playbackCursors.splice(cursorIndex,1)"));
+  log("PASS · scheduler, tuner, meter and sample-cursor cleanup hot-path guards");
+}
+
 console.log("ZX1 AUDIO RUNTIME REGRESSION BASELINE COMPLETE · simulated clock only · no real device audio test");
