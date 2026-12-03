@@ -16,6 +16,7 @@
 | ZX1-HOST-01 | ZX1 HOST / HOME | `index.html` | Entrada host, navegación de vistas e iframe Creator | Existente |
 | ZX1-ENGINE-01 | CREATOR AUDIO ENGINE | `creator-engine.html` | Motor de audio aislado, transporte, samples, patrones y comunicación con Creator | Existente; referencia central para futura integración DJ |
 | ZX1-VIEW-02 | DJ MIX / TURNTABLE VIEW | `dj-mix.html` | Página independiente DJ Mix, plato digital, menú curvo, 3 knobs y fader vertical | Prototipo visual/interactivo; audio DJ real pendiente |
+| ZX1-NAV-DJMIX-01 | DJ MIX FULLSCREEN NAVIGATION | `index.html` + `dj-mix.html` | La pestaña MIX abre `dj-mix.html` a pantalla completa como Creator; botón `← ZX1` solicita volver al inicio del host | Integrado; navegación verificada a nivel de código |
 | ZX1-DJMIX-HOST-01 | DJ MIX HOST · DUAL DECK | `index.html` + `dj-mix.js` | Vista DJ Mix existente del host: Deck A/B, carga de archivos, play/pause, CUE, crossfader local y modo AMIGO con señalización P2P | Código presente; QA de audio/dispositivos pendiente |
 | ZX1-DJMIX-HOST-CSS-01 | DJ MIX HOST STYLES | `dj-mix.css` | Estilos de la vista dual-deck existente en el host | Vinculado desde `index.html`; no es el CSS de `dj-mix.html` |
 | ZX1-DJMIX-HOST-AUDIO-01 | DJ MIX HOST AUDIO LOGIC | `dj-mix.js` | Web Audio para dos decks, mezcla/crossfader y conexión P2P entre teléfonos | Implementación existente; no confundir con la vista hardware nueva |
