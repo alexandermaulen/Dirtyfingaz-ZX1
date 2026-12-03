@@ -158,7 +158,7 @@ function schedulerHarness(options = {}) {
   result.state.patternData = { PATTERN_01: { 1: Array(16).fill(false) } };
   result.state.scheduleStep();
   assert.equal(result.scheduled.length, 0);
-  assert.deepEqual(result.state.playheadQueue.map(item => item.step), [0, 1]);
+  assert.deepEqual(result.state.playheadQueue.map(item => item.step), Array.from({ length: 8 }, (_, i) => i));
   log("PASS · empty steps advance the transport and playhead without triggering audio");
 }
 
@@ -204,17 +204,17 @@ function schedulerHarness(options = {}) {
   log("PASS · TAP tempo calculates from a rolling five-tap interval median");
 }
 
-// Adaptive lookahead starts at 250–500 ms and expands only after measured scheduler stalls.
+// Adaptive lookahead keeps at least 900 ms queued and expands after measured scheduler stalls.
 {
   const state = {};
   loadFunctions(["transportLookaheadSeconds"], state);
-  assert.equal(state.transportLookaheadSeconds(60 / 120 / 4), 0.25);
-  assert.equal(state.transportLookaheadSeconds(60 / 240 / 4), 0.25);
-  assert.equal(state.transportLookaheadSeconds(60 / 40 / 4), 0.5);
+  assert.equal(state.transportLookaheadSeconds(60 / 120 / 4), 1);
+  assert.equal(state.transportLookaheadSeconds(60 / 240 / 4), 0.9);
+  assert.equal(state.transportLookaheadSeconds(60 / 40 / 4), 1.5);
   state.schedulerMaxPollGapMs = 200;
-  assert.ok(Math.abs(state.transportLookaheadSeconds(60 / 120 / 4) - 0.42) < 1e-9);
+  assert.ok(Math.abs(state.transportLookaheadSeconds(60 / 120 / 4) - 1.17) < 1e-9);
   state.schedulerMaxPollGapMs = 1000;
-  assert.ok(Math.abs(state.transportLookaheadSeconds(60 / 120 / 4) - 0.5) < 1e-9);
+  assert.ok(Math.abs(state.transportLookaheadSeconds(60 / 120 / 4) - 1.97) < 1e-9);
   log("PASS · adaptive lookahead expands after measured scheduler stalls and remains bounded");
 }
 
@@ -224,16 +224,16 @@ function schedulerHarness(options = {}) {
   const state = result.state;
   loadFunctions(["ensureTransportScheduler", "primeTransportScheduler"], state);
   assert.equal(state.primeTransportScheduler(), true);
-  assert.deepEqual(result.scheduled.map(item => item.step), [0, 1]);
+  assert.deepEqual(result.scheduled.map(item => item.step), Array.from({ length: 8 }, (_, i) => i));
   assert.equal(state.scheduler, 51);
   state.ctx.currentTime = 0.2; // 200 ms stall immediately after transport start
   state.scheduleStep();
-  assert.deepEqual(result.scheduled.map(item => item.step), [0, 1, 2, 3]);
-  const expected = [0.003, 0.125, 0.25, 0.375];
+  assert.deepEqual(result.scheduled.map(item => item.step), Array.from({ length: 10 }, (_, i) => i));
+  const expected = [0.003, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1, 1.125];
   result.scheduled.forEach((item, index) => {
     assert.ok(Math.abs(item.at - expected[index]) <= 0.003);
   });
-  log("PASS · transport start primes two musical steps before polling; 200 ms startup stall preserves phase");
+  log("PASS · transport start primes eight musical steps before polling; 200 ms startup stall preserves phase");
 }
 
 // Real scheduler polling gaps are measured and immediately feed the adaptive lookahead.
@@ -248,7 +248,7 @@ function schedulerHarness(options = {}) {
   assert.equal(state.schedulerPollTicks, 2);
   assert.equal(state.schedulerMaxPollGapMs, 200);
   assert.ok(Math.abs(state.transportLookaheadSeconds(60 / 120 / 4) - 0.42) < 1e-9);
-  log("PASS · scheduler measures a 200 ms main-thread gap and extends lookahead to 420 ms");
+  log("PASS · scheduler measures a 200 ms main-thread gap and extends lookahead to 1170 ms");
 }
 
 // A 200 ms main-thread stall after the lookahead is primed must not lose queued musical steps.
@@ -258,11 +258,11 @@ function schedulerHarness(options = {}) {
   state.scheduleStep();
   state.ctx.currentTime = 0.02;
   state.scheduleStep();
-  assert.deepEqual(result.scheduled.map(item => item.step), [0, 1, 2]);
+  assert.deepEqual(result.scheduled.map(item => item.step), Array.from({ length: 9 }, (_, i) => i));
   state.ctx.currentTime = 0.22; // 200 ms main-thread stall from the preceding scheduler tick
   state.scheduleStep();
-  assert.deepEqual(result.scheduled.map(item => item.step), [0, 1, 2, 3]);
-  const expected = [0.003, 0.125, 0.25, 0.375];
+  assert.deepEqual(result.scheduled.map(item => item.step), Array.from({ length: 10 }, (_, i) => i));
+  const expected = [0.003, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1, 1.125];
   result.scheduled.forEach((item, index) => {
     assert.ok(Math.abs(item.at - expected[index]) <= 0.003,
       "scheduled event must remain on the AudioContext musical phase");
@@ -275,16 +275,16 @@ function schedulerHarness(options = {}) {
   const result = schedulerHarness({ now: 0.2, next: 0, step: 0 });
   const state = result.state;
   state.scheduleStep();
-  assert.deepEqual(result.scheduled.map(item => item.step), [0, 1]);
+  assert.deepEqual(result.scheduled.map(item => item.step), Array.from({ length: 8 }, (_, i) => i));
   assert.equal(state.transportMissedSteps, 0);
   assert.equal(state.transportRecoveredSteps, 2);
-  assert.equal(state.stepIndex, 2);
+  assert.equal(state.stepIndex, 8);
   assert.equal(state.transportLastRecoveryAt, 0.2);
   assert.ok(Math.abs(state.transportMaxLateness - 0.2) < 1e-9);
-  assert.deepEqual(result.scheduled.map(item => item.at), [0.203, 0.328]);
+  assert.deepEqual(result.scheduled.map(item => item.at), [0.203, 0.328, 0.453, 0.578, 0.703, 0.828, 0.953, 1.078]);
   state.ctx.currentTime = 0.22;
   state.scheduleStep();
-  assert.deepEqual(result.scheduled.map(item => item.step), [0, 1, 2]);
+  assert.deepEqual(result.scheduled.map(item => item.step), Array.from({ length: 9 }, (_, i) => i));
   log("PASS · cold-start recovery preserves every pending step and resumes in order without a burst");
 }
 
@@ -336,7 +336,7 @@ function schedulerHarness(options = {}) {
   assert.equal(snapshot.maxPollGapMs, 180);
   assert.equal(snapshot.activeVoiceNodes, 2);
   assert.equal(snapshot.activeVoiceHighWater, 5);
-  assert.equal(snapshot.lookaheadMs, 400);
+  assert.equal(snapshot.lookaheadMs, 1150);
   log("PASS · transport telemetry separates dropped steps from recovered scheduling delays");
 }
 
