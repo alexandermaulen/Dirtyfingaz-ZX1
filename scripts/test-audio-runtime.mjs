@@ -636,7 +636,7 @@ function schedulerHarness(options = {}) {
     beginRecording() { recordings++; },
     startTransport(...args) { state.started = args; },
   };
-  loadFunctions(["beginCountIn"], state);
+  loadFunctions(["musicalTimebase", "beginCountIn"], state);
   state.beginCountIn(false);
   for (const now of [0, 0.45, 0.95, 1.45]) {
     state.ctx.currentTime = now;
