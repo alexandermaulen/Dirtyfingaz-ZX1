@@ -508,11 +508,11 @@ function schedulerHarness(options = {}) {
     setInterval() { return ++intervalId; },
     clearInterval(id) { cleared.push(id); },
   };
-  loadFunctions(["stopMetronomeTimer", "updateMetronomeTimer", "setBpm"], sandbox);
+  loadFunctions(["musicalTimebase", "stopMetronomeTimer", "updateMetronomeTimer", "setBpm"], sandbox);
   sandbox.setBpm(128);
   assert.deepEqual(cleared, []);
-  assert.equal(sandbox.metronomeBeat, 2);
-  assert.equal(sandbox.nextMetronomeTime, 1.25);
+  assert.equal(sandbox.metronomeBeat, 1);
+  assert.equal(sandbox.nextMetronomeTime, 1.375);
   assert.equal(sandbox.metronomeTimer, 41);
   assert.equal(sandbox.bpm, 128);
   assert.ok(Math.abs(sandbox.sequenceStartTime - (1.375 - 4 * (60 / 128 / 4))) < 1e-12);
@@ -560,7 +560,7 @@ function schedulerHarness(options = {}) {
     nextMetronomeTime: 0.25,
     metronomeTick(force, at) { ticks.push(at); },
   };
-  loadFunctions(["scheduleMetronome"], state);
+  loadFunctions(["musicalTimebase", "scheduleMetronome"], state);
   state.scheduleMetronome();
   assert.deepEqual(ticks, [0.25, 0.5, 0.75]);
   state.ctx.currentTime = 0.3; // 200 ms main-thread stall
