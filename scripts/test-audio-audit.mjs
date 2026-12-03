@@ -172,7 +172,9 @@ assert.ok(engine.includes('runtime.register("creator.audio.logger.set"') &&
   engine.includes("audioLoggerEnabled=false") &&
   engine.includes("audioLoggerEvents.length>128") &&
   engine.includes('recordAudioDiagnostic("scheduler-recovery"') &&
-  engine.includes('recordAudioDiagnostic("step-scheduled"'),
+  engine.includes('recordAudioDiagnostic("step-scheduled"') &&
+  engine.includes('recordAudioDiagnostic("audio-context-created"') &&
+  engine.includes('recordAudioDiagnostic("audio-resume-error"'),
   "Creator logger must be opt-in, bounded and capture scheduling events");
 console.log("PASS audio diagnostics: opt-in bounded event logger captures scheduler and step events");
 const countIn = sliceBetween("function beginCountIn(", "function scheduleStep(");
