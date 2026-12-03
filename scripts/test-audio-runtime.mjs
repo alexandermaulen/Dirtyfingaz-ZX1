@@ -139,7 +139,7 @@ function schedulerHarness(options = {}) {
     bpm: 100,
     bpmTapTimes: [],
     performance: { now: () => times.shift() },
-    setBpm(value, preserveTap) { this.bpm = Math.round(value); this.preserveTap = preserveTap; return this.bpm; },
+    setBpm: (value, preserveTap) => { state.bpm = Math.round(value); state.preserveTap = preserveTap; return state.bpm; },
   };
   loadFunctions(["tapBpm"], state);
   for (let i = 0; i < 6; i++) state.tapBpm();
