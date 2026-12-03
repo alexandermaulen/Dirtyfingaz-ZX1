@@ -1480,3 +1480,13 @@ Conservar e integrar el Creator ZX1 y su motor, nueve PADs, PATTERN EDIT/Piano R
 - Estado: estructura visual y controles UI creados; orientación responsive escrita; integración de audio, preservación de estado verificada al rotar, QA físico iPhone 11 y despliegue quedan pendientes. No marcar como función DJ terminada.
 - Secuencia futura: cargar pistas/decks → transporte → scratch real → CUE/SYNC/LOOP → FX/EQ → perillas → fader/mezcla → QA vertical/horizontal.
 - Regla: mantener DJ MIX y CREATOR/SAMPLER como vistas separadas; no alterar el motor Creator ni la superficie Sampler durante ajustes visuales de DJ MIX.
+
+
+## Addendum · precisión de arquitectura DJ MIX · 03 DIC 2026
+
+- Se distinguen dos implementaciones: **DJ MIX HOST** (`index.html` + `dj-mix.css` + `dj-mix.js`) ya contiene un módulo dual-deck con carga de audio A/B, PLAY/PAUSE, CUE, crossfader local y modo AMIGO con señalización P2P. Su QA real aún debe verificarse.
+- **DJ MIX HARDWARE VIEW** (`dj-mix.html`) es la nueva página independiente diseñada según la referencia CRT/Game Boy/Nokia 90s. Su plato, menú, tres perillas y fader responden visualmente, pero todavía no están conectados al módulo de audio host.
+- El trabajo futuro no parte de cero: consiste en conectar la vista hardware con el módulo DJ MIX HOST existente, evitando duplicar motor, AudioContext o estado. No modificar `creator-engine.html` salvo que el contrato técnico demuestre que es necesario.
+- `dj-mix.css` y `dj-mix.js` pertenecen al DJ MIX HOST dentro de `index.html`; no son assets de `dj-mix.html`, que mantiene su CSS/JS interno.
+- IDs de navegación: `ZX1-VIEW-01` Creator/Sampler, `ZX1-VIEW-02` DJ Mix Hardware, `ZX1-DJMIX-HOST-01` DJ Mix Host Dual Deck, `ZX1-ENGINE-01` Creator Audio Engine.
+- Estado: inventario aclarado; conexión hardware ↔ host, validación de audio y QA físico siguen pendientes.
