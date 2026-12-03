@@ -397,10 +397,10 @@ if(ensurePatternStart>=0&&ensurePatternEnd>ensurePatternStart){
     ";return {ensurePattern,patternData,pianoData,patternMeta};")();
   model.ensurePattern("AUDIT_TEST","AUDIT TEST");
   check(Array.from({length:9},(_,i)=>i+1).every(pad=>
-    Array.isArray(model.patternData.AUDIT_TEST[pad])&&model.patternData.AUDIT_TEST[pad].length===16&&
+    Array.isArray(model.patternData.AUDIT_TEST[pad])&&model.patternData.AUDIT_TEST[pad].length===32&&
     model.patternData.AUDIT_TEST[pad].every(value=>value===false)&&
     Array.isArray(model.pianoData.AUDIT_TEST[pad])&&model.pianoData.AUDIT_TEST[pad].length===0),
-    "Each pattern must initialize 9 independent PAD rows with 16 steps and separate MIDI notes");
+    "Each pattern must initialize 9 independent PAD rows with 32-step storage and separate MIDI notes");
 }
 const bankSelectStart=engine.indexOf('runtime.register("creator.bank.select",');
 const patternSelectStart=engine.indexOf('runtime.register("creator.pattern.select",',bankSelectStart);
