@@ -2589,30 +2589,37 @@ $('#transientChop').addEventListener('click',()=>window.zpBridgeSend?.('creator.
 </style>
 <script id="zx1-last-wave-capture">
 (()=>{
- const KEY="dirtyfingaz-zx1-last-wave-v1";
- const canvas=document.getElementById("wv");
+ const KEY="dirtyfingaz-zx1-last-real-output-v2";
+ let memorySnapshot=null;
  const layer=document.createElement("div");
  layer.id="zx1-last-wave-modal";
- layer.innerHTML='<div class="panel"><div><b>ÚLTIMA REPRODUCCIÓN</b></div><div id="zx1-last-wave-meta">Sin captura guardada</div><img id="zx1-last-wave-image" alt="Captura del waveform de la última reproducción" hidden><div class="actions"><button type="button" id="zx1-last-wave-close">CERRAR</button><button type="button" id="zx1-last-wave-delete">BORRAR CAPTURA</button></div></div>';
+ layer.innerHTML='<div class="panel"><div><b>ÚLTIMA SALIDA REAL · POST FX</b></div><div id="zx1-last-wave-meta">Esperando una reproducción</div><img id="zx1-last-wave-image" alt="Forma de onda de la salida real del motor" hidden><div class="actions"><button type="button" id="zx1-last-wave-close">CERRAR</button><button type="button" id="zx1-last-wave-delete">BORRAR CAPTURA</button></div></div>';
  document.body.append(layer);
  const image=layer.querySelector("#zx1-last-wave-image"),meta=layer.querySelector("#zx1-last-wave-meta");
- const button=document.createElement("button");
- button.type="button";button.id="waveLastCapture";button.className="lcd-action";button.textContent="LAST";
- button.setAttribute("aria-label","Ver imagen guardada de la última reproducción");
+ const button=document.createElement("button");button.type="button";button.id="waveLastCapture";button.className="lcd-action";button.textContent="LAST";button.setAttribute("aria-label","Ver captura de la última salida real de audio");
  document.querySelector("#waveZoom")?.insertAdjacentElement("afterend",button);
- const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"null")}catch(_){return null}};
- const render=()=>{const saved=read();image.hidden=!saved?.image;if(saved?.image)image.src=saved.image;meta.textContent=saved?(saved.name+" · "+new Date(saved.time).toLocaleString()):"Sin captura guardada";button.disabled=!saved?.image;button.style.opacity=saved?.image?"1":".45"};
- const capture=()=>{if(!canvas)return;try{const imageData=canvas.toDataURL("image/png");localStorage.setItem(KEY,JSON.stringify({image:imageData,name:document.getElementById("trimSampleName")?.textContent||"WAVEFORM",time:Date.now()}));render()}catch(error){console.warn("ZX1: no se pudo guardar la captura del waveform",error)}};
- button.addEventListener("click",()=>{render();layer.classList.add("open")});
- layer.querySelector("#zx1-last-wave-close").addEventListener("click",()=>layer.classList.remove("open"));
- layer.addEventListener("click",e=>{if(e.target===layer)layer.classList.remove("open")});
- layer.querySelector("#zx1-last-wave-delete").addEventListener("click",()=>{try{localStorage.removeItem(KEY)}catch(_){}render()});
+ const read=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"null")||memorySnapshot}catch(_){return memorySnapshot}};
+ const render=()=>{const saved=read();image.hidden=!saved?.image;if(saved?.image)image.src=saved.image;meta.textContent=saved?(saved.name+" · "+saved.duration+" s · "+new Date(saved.time).toLocaleString()):"Sin captura de salida real guardada";button.disabled=!saved?.image;button.style.opacity=saved?.image?"1":".45"};
+ const buildImage=waveform=>{
+  if(!waveform||waveform.source!=="master-post-fx"||!Array.isArray(waveform.bins)||!Number.isInteger(waveform.frames)||waveform.frames<1)return null;
+  const binsPerFrame=Number(waveform.binsPerFrame)||8,stride=binsPerFrame*2,expected=waveform.frames*stride;
+  if(waveform.bins.length!==expected||expected>8192||waveform.bins.some(v=>!Number.isFinite(v)))return null;
+  const canvas=document.createElement("canvas");canvas.width=1024;canvas.height=256;const x=canvas.getContext("2d");if(!x)return null;
+  x.fillStyle="#001006";x.fillRect(0,0,1024,256);x.strokeStyle="#25451d";x.lineWidth=1;x.beginPath();x.moveTo(0,128);x.lineTo(1024,128);x.stroke();
+  const total=waveform.frames*binsPerFrame,step=1024/total;x.fillStyle="#c9ff4c";
+  for(let frame=0;frame<waveform.frames;frame++)for(let bin=0;bin<binsPerFrame;bin++){const index=frame*stride+bin*2,lo=Math.max(-1,Math.min(1,waveform.bins[index])),hi=Math.max(-1,Math.min(1,waveform.bins[index+1])),top=128-hi*116,bottom=128-lo*116;x.fillRect((frame*binsPerFrame+bin)*step,top,Math.max(1,step),Math.max(1,bottom-top))}
+  return canvas.toDataURL("image/jpeg",.88);
+ };
+ const save=waveform=>{
+  const imageData=buildImage(waveform);if(!imageData){meta.textContent="No llegó una medición válida del motor. Reproduce y detén nuevamente.";return}
+  const duration=Math.max(.1,Number(waveform.sampleWindowSeconds)||0),snapshot={image:imageData,name:"MASTER POST-FX",duration:duration.toFixed(1),time:Number(waveform.capturedAt)||Date.now(),frames:waveform.frames};memorySnapshot=snapshot;
+  try{localStorage.setItem(KEY,JSON.stringify(snapshot));meta.textContent="CAPTURA GUARDADA · MASTER POST-FX"}catch(error){meta.textContent="CAPTURA TEMPORAL · almacenamiento local lleno o bloqueado";console.warn("ZX1 snapshot storage:",error)}
+  render();
+ };
+ button.addEventListener("click",()=>{render();layer.classList.add("open")});layer.querySelector("#zx1-last-wave-close").addEventListener("click",()=>layer.classList.remove("open"));layer.addEventListener("click",event=>{if(event.target===layer)layer.classList.remove("open")});
+ layer.querySelector("#zx1-last-wave-delete").addEventListener("click",()=>{memorySnapshot=null;try{localStorage.removeItem(KEY)}catch(_){}render()});
  let wasPlaying=false;
- window.addEventListener("message",event=>{
-  const d=event.data;if(event.origin!==location.origin||d?.source!=="creator.engine"||d.protocolVersion!==1)return;
-  if(d.type==="zp-engine-transport-state"){if(d.playing)wasPlaying=true;else if(wasPlaying){wasPlaying=false;requestAnimationFrame(()=>requestAnimationFrame(capture))}}
- });
- document.getElementById("stop")?.addEventListener("click",()=>{if(wasPlaying){wasPlaying=false;setTimeout(capture,120)}});
+ window.addEventListener("message",event=>{const d=event.data;if(event.source!==document.getElementById("zp-engine")?.contentWindow||event.origin!==location.origin||d?.source!=="creator.engine"||d.protocolVersion!==1)return;if(d.type==="zp-engine-transport-state"){if(d.playing){wasPlaying=true;meta.textContent="REPRODUCIENDO · MIDIENDO SALIDA REAL"}else if(wasPlaying){wasPlaying=false;if(d.waveform)save(d.waveform);else meta.textContent="No se recibieron muestras de audio. Reproduce y detén nuevamente."}}});
  render();
 })();
 </script>
