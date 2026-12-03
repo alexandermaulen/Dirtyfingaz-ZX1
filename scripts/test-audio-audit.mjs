@@ -151,12 +151,13 @@ assert.ok(engine.includes("function recoverTransportSchedule(now,beat)") &&
   stepScheduler.includes("recoverTransportSchedule(now,beat)"),
   "scheduler recovery must re-anchor late time without advancing past the pending logical step");
 console.log("PASS audio scheduler: late recovery preserves every pending step and avoids catch-up bursts");
-assert.ok(engine.includes('runtime.register("creator.bpm.tap",()=>tapBpm())') &&
+assert.ok(engine.includes('runtime.register("creator.bpm.tap",p=>tapBpm(p?.timeStamp))') &&
+  engine.includes('tapButton.onclick=e=>runtime.execute("creator.bpm.tap",{timeStamp:Number.isFinite(e?.timeStamp)?e.timeStamp:performance.now()})') &&
   engine.includes('bpmOnButton=button("BPM ON"),tapButton=button("TAP")') &&
   engine.includes('stepGrid.classList.toggle("bpm-on",metronomeEnabled)') &&
   engine.includes("button:nth-child(4n+1)"),
   "Creator must expose TAP, BPM ON and four-step visual beat markers");
-console.log("PASS audio tempo: TAP, BPM ON and four-beat visual grouping are wired");
+console.log("PASS audio tempo: event-timestamp TAP, per-step BPM ON and four-beat visual grouping are wired");
 assert.ok(engine.includes("function transportStateSnapshot()") &&
   engine.includes('runtime.register("creator.transport.state",()=>transportStateSnapshot())') &&
   engine.includes("maxLatenessMs"),
