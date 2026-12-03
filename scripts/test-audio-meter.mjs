@@ -33,6 +33,10 @@ check("5/4", {
   stepsPerBeat: 4, stepsPerBar: 20, barSeconds: 2.5,
   groups: [3, 2], accentBeats: [0, 3]
 });
+check("2/8", {
+  stepsPerBeat: 2, stepsPerBar: 4, barSeconds: 0.5,
+  groups: [2], accentBeats: [0]
+});
 check("3/8", {
   stepsPerBeat: 2, stepsPerBar: 6, barSeconds: 0.75,
   groups: [3], accentBeats: [0]
@@ -44,6 +48,10 @@ check("6/8", {
 check("7/8", {
   stepsPerBeat: 2, stepsPerBar: 14,
   groups: [2, 2, 3], accentBeats: [0, 2, 4]
+});
+check("8/8", {
+  stepsPerBeat: 2, stepsPerBar: 16, barSeconds: 2,
+  groups: [3, 3, 2], accentBeats: [0, 3, 6]
 });
 check("9/8", {
   stepsPerBeat: 2, stepsPerBar: 18, barSeconds: 2.25,
