@@ -1083,7 +1083,7 @@ function schedulerHarness(options = {}) {
     publishRadioState() {},
   };
   state.padHitData = { PATTERN_01: { 2: [] }, PATTERN_02: { 2: [] }, PATTERN_03: { 2: [] } };
-  loadFunctions(["musicalTimebase", "recordedPadPosition", "audiblePatternAtCurrentTime", "hitPad"], state);
+  loadFunctions(["musicalTimebase", "padQuantizeQuantum", "recordedPadPosition", "audiblePatternAtCurrentTime", "hitPad"], state);
   state.hitPad(2);
   assert.equal(state.patternData.PATTERN_02[2][2], true);
   assert.equal(state.patternData.PATTERN_01[2][2], false);
@@ -1107,7 +1107,7 @@ function schedulerHarness(options = {}) {
     padHitData: { PATTERN_01: { 1: Array.from({ length: 32 }, () => []) } },
     publishPianoState() {}, refreshSteps() {}, publishRadioState() {},
   };
-  loadFunctions(["musicalTimebase", "recordedPadPosition", "audiblePatternAtCurrentTime", "hitPad"], state);
+  loadFunctions(["musicalTimebase", "padQuantizeQuantum", "recordedPadPosition", "audiblePatternAtCurrentTime", "hitPad"], state);
   state.hitPad(1);
   assert.equal(state.patternData.PATTERN_01[1][1], false);
   assert.deepEqual(state.padHitData.PATTERN_01[1][1], [0.5]);
