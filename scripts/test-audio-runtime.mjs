@@ -395,14 +395,16 @@ function schedulerHarness(options = {}) {
   let raf = null;
   const state = {
     playing: true,
-    ctx: { currentTime: 1 },
+    ctx: { currentTime: 1, state: "running" },
     bpm: 120,
     playheadQueue: [
-      { step: 2, bank: "A", patternId: "PATTERN_01", at: 0.5 },
-      { step: 3, bank: "A", patternId: "PATTERN_02", at: 0.75 },
-      { step: 4, bank: "A", patternId: "PATTERN_02", at: 1.25 },
+      { step: 2, bank: "A", patternId: "PATTERN_01", at: 0.5, duration: 0.125 },
+      { step: 3, bank: "A", patternId: "PATTERN_02", at: 0.75, duration: 0.125 },
+      { step: 4, bank: "A", patternId: "PATTERN_02", at: 1.25, duration: 0.125 },
     ],
     playheadFrame: 9,
+    playheadCurrentEvent: null,
+    transportVisualDiscardedSteps: 0,
     playheadStep: 1,
     activePatternId: "PATTERN_01",
     songMode: true,
@@ -427,25 +429,28 @@ function schedulerHarness(options = {}) {
   log("PASS · audio-clock playhead applies latest due event and does not replay stale visual callbacks");
 }
 
-// The playhead queue collapses stale visual backlog while preserving the latest due and future events.
+// The playhead queue preserves ordered events until the AudioContext-clock render pass can resolve due steps.
 {
   let raf = null;
   const state = {
-    ctx: { currentTime: 0.5 },
+    ctx: { currentTime: 0.5, state: "running" },
+    bpm: 120,
+    transportVisualDiscardedSteps: 0,
     playheadQueue: [
-      { step: 0, bank: "A", patternId: "PATTERN_01", at: 0.1 },
-      { step: 1, bank: "A", patternId: "PATTERN_01", at: 0.3 },
-      { step: 2, bank: "A", patternId: "PATTERN_01", at: 0.8 },
+      { step: 0, bank: "A", patternId: "PATTERN_01", at: 0.1, duration: 0.125 },
+      { step: 1, bank: "A", patternId: "PATTERN_01", at: 0.3, duration: 0.125 },
+      { step: 2, bank: "A", patternId: "PATTERN_01", at: 0.8, duration: 0.125 },
     ],
     playheadFrame: 0,
+    playheadCurrentEvent: null,
     requestAnimationFrame(fn) { raf = fn; return 12; },
   };
   loadFunctions(["updatePlayheadFromAudioClock", "queuePlayhead"], state);
-  state.queuePlayhead(3, "A", "PATTERN_02", 1.0);
-  assert.deepEqual(state.playheadQueue.map(item => item.step), [1, 2, 3]);
-  assert.equal(state.playheadQueue[0].at, 0.3);
+  state.queuePlayhead(3, "A", "PATTERN_02", 1.0, 0.125);
+  assert.deepEqual(state.playheadQueue.map(item => item.step), [0, 1, 2, 3]);
+  assert.equal(state.playheadQueue[0].at, 0.1);
   assert.equal(typeof raf, "function");
-  log("PASS · delayed playhead backlog is bounded to the latest due event and upcoming events");
+  log("PASS · playhead queue preserves ordered due and future events until the audio-clock render pass");
 }
 
 // BPM changes must preserve the scheduled audio-clock phase and must not emit an immediate click.
