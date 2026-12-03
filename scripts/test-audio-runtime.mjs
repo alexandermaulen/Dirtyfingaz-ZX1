@@ -1009,24 +1009,27 @@ function schedulerHarness(options = {}) {
   log("PASS · non-looping transport stops after the last scheduled step reaches audio time");
 }
 
-// PAD MIDI recording honors the integer-step quantization divisions supported by the step grid.
+// PAD hits retain fractional sixteenth positions for 1/32 and triplet recording.
 {
   const state = { quantizeEnabled: true, quantizeDivision: "1/4" };
-  loadFunctions(["recordedPadStep"], state);
-  assert.equal(state.recordedPadStep(5.4), 4);
-  assert.equal(state.recordedPadStep(6.1), 8);
+  loadFunctions(["padQuantizeQuantum", "recordedPadPosition"], state);
+  assert.equal(state.recordedPadPosition(5.4), 4);
+  assert.equal(state.recordedPadPosition(6.1), 8);
   state.quantizeDivision = "1/8";
-  assert.equal(state.recordedPadStep(5.1), 6);
+  assert.equal(state.recordedPadPosition(5.1), 6);
   state.quantizeDivision = "1/16";
-  assert.equal(state.recordedPadStep(5.6), 6);
-  state.quantizeEnabled = false;
-  assert.equal(state.recordedPadStep(5.6), 6);
-  state.quantizeEnabled = true;
+  assert.equal(state.recordedPadPosition(5.6), 6);
   state.quantizeDivision = "1/32";
-  assert.equal(state.recordedPadStep(5.6), 6, "sub-step division falls back to the representable 1/16 grid");
+  assert.equal(state.padQuantizeQuantum(), 0.5);
+  assert.equal(state.recordedPadPosition(5.6), 5.5);
   state.quantizeDivision = "1/16T";
-  assert.equal(state.recordedPadStep(5.6), 6, "triplet division falls back until the step grid supports sub-steps");
-  log("PASS · PAD MIDI recording applies 1/4, 1/8 and 1/16 quantization; unsupported sub-step grids fall back explicitly");
+  assert.ok(Math.abs(state.recordedPadPosition(1.34) - 4/3) < 1e-9);
+  state.quantizeDivision = "1/32T";
+  assert.equal(state.padQuantizeQuantum(), 1/3);
+  assert.ok(Math.abs(state.recordedPadPosition(1.34) - 4/3) < 1e-9);
+  state.quantizeEnabled = false;
+  assert.equal(state.recordedPadPosition(5.375), 5.375);
+  log("PASS · PAD MIDI quantization retains fractional 1/32 and triplet hit positions");
 }
 
 // PAD MIDI recording selects the pattern audible at AudioContext time, not a future lookahead pattern.
@@ -1063,7 +1066,8 @@ function schedulerHarness(options = {}) {
     refreshSteps() {},
     publishRadioState() {},
   };
-  loadFunctions(["recordedPadStep", "audiblePatternAtCurrentTime", "hitPad"], state);
+  state.padHitData = { PATTERN_01: { 2: [] }, PATTERN_02: { 2: [] }, PATTERN_03: { 2: [] } };
+  loadFunctions(["musicalTimebase", "recordedPadPosition", "audiblePatternAtCurrentTime", "hitPad"], state);
   state.hitPad(2);
   assert.equal(state.patternData.PATTERN_02[2][2], true);
   assert.equal(state.patternData.PATTERN_01[2][2], false);
