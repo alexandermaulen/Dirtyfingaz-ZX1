@@ -81,7 +81,7 @@ Pendientes de la nueva vista hardware:
 
 | Nombre fácil | Selector / ID actual en `dj-mix.html` | Estado |
 |---|---|---|
-| DJ DECK SELECTOR | `#selectA`, `#selectB` | Selector A/B conectado al motor host |\n| DJ PLAY | `#play` | PLAY del deck seleccionado, motor host |
+| DJ DECK SELECTOR | `#selectA`, `#selectB` | Selector A/B conectado al motor host |\n| DJ BROWSE / LOAD | `.menu-item[data-menu="BROWSE"]` | Abre el selector de archivo del deck activo en el host |\n| DJ PLAY | `#play` | PLAY del deck seleccionado, motor host |
 | DJ PAUSE | `#pause` | PAUSE del deck seleccionado, motor host |
 | DJ PLATTER / SCRATCH | `#platter` | Scratch mediante ajuste temporal del audio del deck seleccionado; scratch de vinilo avanzado pendiente |
 | DJ MENU | `#menu`, `.menu-item[data-menu]` | Selección visual BROWSE/CUE/SYNC/LOOP/FX/EQ/SETUP |
