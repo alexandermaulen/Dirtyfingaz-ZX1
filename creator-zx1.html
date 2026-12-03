@@ -962,7 +962,7 @@ function wave(){
  const c=$('#wv'),x=c.getContext('2d'),w=c.width,h=c.height,viewStart=waveOffset,viewSpan=1/waveZoom,viewEnd=Math.min(1,viewStart+viewSpan);
  x.clearRect(0,0,w,h);
  const lcd=getComputedStyle(unit).getPropertyValue('--lcd').trim();
- x.fillStyle="#001006";x.fillRect(0,0,w,h);
+ /* Fondo transparente: la onda se integra directamente al CRT. */
  x.strokeStyle="#315b25";x.lineWidth=1;
  for(let i=1;i<8;i++){const px=Math.round(i*w/8)+.5;x.beginPath();x.moveTo(px,0);x.lineTo(px,h);x.stroke()}
  x.strokeStyle="#25451d";x.beginPath();x.moveTo(0,h/2+.5);x.lineTo(w,h/2+.5);x.stroke();
@@ -971,7 +971,7 @@ function wave(){
  if(r.start>viewStart)x.fillRect(0,0,w*ca,h);
  if(r.end<viewEnd)x.fillRect(w*cb,0,w*(1-cb),h);
  x.globalAlpha=1;
- x.fillStyle="#164a19";x.fillRect(w*ca,0,Math.max(0,w*(cb-ca)),h);
+ x.fillStyle="#164a19";x.globalAlpha=.16;x.fillRect(w*ca,0,Math.max(0,w*(cb-ca)),h);x.globalAlpha=1;
  const data=trimState?.waveform;
  if(data?.length){
   const first=Math.min(data.length-1,Math.floor(viewStart*data.length)),last=Math.min(data.length,Math.max(first+1,Math.ceil(viewEnd*data.length))),visible=data.slice(first,last);
@@ -2624,9 +2624,28 @@ $('#transientChop').addEventListener('click',()=>window.zpBridgeSend?.('creator.
 })();
 </script>
 <style id="zx1-waveform-balanced-size">
-/* Waveform más compacto y bordes alineados a píxel entero. */
-#unit.unit .mid>.scr:not(.pr) #wv{flex:0 0 58px!important;height:58px!important;min-height:58px!important;max-height:58px!important;align-self:center!important}
-@media(max-width:500px){#unit.unit .mid>.scr:not(.pr) #wv{flex:0 0 58px!important;height:58px!important;min-height:58px!important;max-height:58px!important}}
+/* ZX1 · waveform integrada al CRT: proporción media, centrada y sin marco. */
+#unit.unit .mid>.scr:not(.pr) #wv{
+ flex:0 0 46px!important;
+ width:92%!important;
+ max-width:92%!important;
+ min-width:0!important;
+ height:46px!important;
+ min-height:46px!important;
+ max-height:46px!important;
+ align-self:center!important;
+ margin:0 auto!important;
+ padding:0!important;
+ border:0!important;
+ border-radius:0!important;
+ outline:0!important;
+ background:transparent!important;
+ box-shadow:none!important;
+ image-rendering:auto!important;
+}
+@media(max-width:500px){
+ #unit.unit .mid>.scr:not(.pr) #wv{flex:0 0 46px!important;width:92%!important;height:46px!important;min-height:46px!important;max-height:46px!important}
+}
 </style>
 </body>
 </html>
