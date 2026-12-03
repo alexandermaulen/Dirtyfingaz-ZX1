@@ -977,8 +977,8 @@ function wave(){
   const first=Math.min(data.length-1,Math.floor(viewStart*data.length)),last=Math.min(data.length,Math.max(first+1,Math.ceil(viewEnd*data.length))),visible=data.slice(first,last);
   x.fillStyle=lcd;
   for(let i=0;i<visible.length;i++){
-   const xx=i*w/visible.length,lo=visible[i][0],hi=visible[i][1],y1=h*(.5-hi*.47),y2=h*(.5-lo*.47);
-   x.fillRect(xx,y1,Math.max(1,w/visible.length-.7),Math.max(1,y2-y1));
+   const xx=i*w/visible.length,lo=visible[i][0],hi=visible[i][1],y1=h*(.5-hi*.38),y2=h*(.5-lo*.38),left=Math.round(xx),top=Math.floor(y1),right=Math.max(left+1,Math.ceil(xx+w/visible.length)),bottom=Math.max(top+1,Math.ceil(y2));
+   x.fillRect(left,top,Math.max(1,right-left),Math.max(1,bottom-top));
   }
  }else{
   x.fillStyle=lcd;
@@ -2623,5 +2623,10 @@ $('#transientChop').addEventListener('click',()=>window.zpBridgeSend?.('creator.
  render();
 })();
 </script>
+<style id="zx1-waveform-balanced-size">
+/* Waveform más compacto y bordes alineados a píxel entero. */
+#unit.unit .mid>.scr:not(.pr) #wv{flex:0 0 58px!important;height:58px!important;min-height:58px!important;max-height:58px!important;align-self:center!important}
+@media(max-width:500px){#unit.unit .mid>.scr:not(.pr) #wv{flex:0 0 58px!important;height:58px!important;min-height:58px!important;max-height:58px!important}}
+</style>
 </body>
 </html>
