@@ -125,6 +125,7 @@ function schedulerHarness(options = {}) {
     activePad: 1,
     playheadStep: -1,
     pianoData: {},
+    padHitData: { PATTERN_01: Object.fromEntries(Array.from({length:9},(_,i)=>[i+1,[]])) },
     patternData: { PATTERN_01: { 1: Array(32).fill(true) } },
     location: { origin: "https://zx1.test" },
     parent: { postMessage() {} },
@@ -140,6 +141,19 @@ function schedulerHarness(options = {}) {
   };
   loadFunctions(["musicalTimebase", "transportLookaheadSeconds", "recoverTransportSchedule", "advanceTransportStep", "scheduleStep"], state);
   return { state, scheduled };
+}
+
+// PAD sub-step events are scheduled at their fractional AudioContext time, independently of the sixteenth grid.
+{
+  const result = schedulerHarness();
+  const state = result.state;
+  state.padHitData.PATTERN_01[1] = [{ step: 2, offset: 0.5 }];
+  state.scheduleStep();
+  const stepTwo = result.scheduled.filter(item => item.step === 2 && item.pad === 1);
+  assert.equal(stepTwo.length, 2);
+  assert.ok(Math.abs(stepTwo[0].at - 0.25) < 1e-9);
+  assert.ok(Math.abs(stepTwo[1].at - 0.3125) < 1e-9);
+  log("PASS · scheduler places a recorded 1/32 PAD hit halfway between sixteenth-note steps");
 }
 
 // Normal playback: all 16 steps should be scheduled once and in order.
@@ -1043,6 +1057,7 @@ function schedulerHarness(options = {}) {
     recordingStartAt: 0,
     recordMode: "MIDI",
     bpm: 120,
+    timeSignature: "4/4",
     ctx: { currentTime: 0.13 },
     sequenceStartTime: 0,
     loopStart: 0,
@@ -1075,6 +1090,30 @@ function schedulerHarness(options = {}) {
   assert.equal(state.activePatternId, "PATTERN_02");
   assert.equal(state.songPosition, 1);
   log("PASS · PAD MIDI hits are written to the currently audible Song Mode pattern, not a future queued pattern");
+}
+
+// A recorded PAD hit can be stored at a fractional step and replayed as a triplet event.
+{
+  const state = {
+    audio() {}, setActivePad() {}, playPad() {},
+    recording: true, playing: true, recordingStartAt: 0, recordMode: "MIDI",
+    bpm: 120, timeSignature: "4/4", ctx: { currentTime: 0.1875 },
+    sequenceStartTime: 0, loopStart: 0, loopEnd: 15,
+    quantizeEnabled: true, quantizeDivision: "1/32",
+    activePatternId: "PATTERN_01", playheadQueue: [], songMode: false,
+    songOrder: ["PATTERN_01"], songPosition: 0,
+    patternData: { PATTERN_01: { 1: Array(32).fill(false) } },
+    padHitData: { PATTERN_01: { 1: [] } },
+    publishPianoState() {}, refreshSteps() {}, publishRadioState() {},
+  };
+  loadFunctions(["musicalTimebase", "recordedPadPosition", "audiblePatternAtCurrentTime", "hitPad"], state);
+  state.hitPad(1);
+  assert.equal(state.patternData.PATTERN_01[1][1], false);
+  assert.deepEqual(state.padHitData.PATTERN_01[1], [{ step: 1, offset: 0.5 }]);
+  state.ctx.currentTime = 1/6;
+  state.quantizeDivision = "1/16T";
+  assert.ok(Math.abs(state.recordedPadPosition(4/3) - 4/3) < 1e-9);
+  log("PASS · PAD recording stores fractional 1/32 hits as event offsets, not rounded boolean steps");
 }
 
 // RadioRoom Playlist import must retain existing PATTERN_IDs, not only BANK IDs.
