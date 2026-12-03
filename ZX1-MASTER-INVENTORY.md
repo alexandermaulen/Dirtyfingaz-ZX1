@@ -76,6 +76,36 @@ Pendientes de la nueva vista hardware:
 6. Conectar el fader visual al crossfader real existente.
 7. Preservar estado al girar y probar vertical/horizontal en Safari iPhone 11.
 
+### 4.1 Búsqueda por controles · DJ MIX HARDWARE VIEW
+
+| Nombre fácil | Selector / ID actual en `dj-mix.html` | Estado |
+|---|---|---|
+| DJ PLAY | `#play` | UI; no conectado al deck |
+| DJ PAUSE | `#pause` | UI; no conectado al deck |
+| DJ PLATTER / SCRATCH | `#platter` | Scratch visual solamente |
+| DJ MENU | `#menu`, `.menu-item[data-menu]` | Selección visual BROWSE/CUE/SYNC/LOOP/FX/EQ/SETUP |
+| DJ KNOB GAIN | `.knob[data-knob="GAIN"]` | UI solamente |
+| DJ KNOB FILTER | `.knob[data-knob="FILTER"]` | UI solamente |
+| DJ KNOB FX | `.knob[data-knob="FX"]` | UI solamente |
+| DJ CROSS FADER | `#crossfader` | UI solamente |
+| DJ STATUS | `#status` | Estado visual |
+
+### 4.2 Búsqueda por controles · DJ MIX HOST dual deck
+
+| Nombre fácil | Selector / ID actual en `index.html` | Archivo lógico |
+|---|---|---|
+| DJ HOST ROOT | `#djMix` | `index.html` |
+| DECK A / B | `#djDecks`, `[data-deck="A"]`, `[data-deck="B"]` | `index.html` |
+| PLATTER A / B | `#djPlatterA`, `#djPlatterB` | `index.html` + `dj-mix.js` |
+| AUDIO A / B | `#djAudioA`, `#djAudioB` | `index.html` + `dj-mix.js` |
+| LOAD A / B | `#djLoadA`, `#djLoadB`; archivos `#djFileA`, `#djFileB` | `index.html` + `dj-mix.js` |
+| PLAY A / B | `#djPlayA`, `#djPlayB` | `index.html` + `dj-mix.js` |
+| CUE A / B | `#djCueA`, `#djCueB` | `index.html` + `dj-mix.js` |
+| CROSS FADER | `#djFader` | `index.html` + `dj-mix.js` |
+| AMIGO / P2P | `#djPeer`, `#djCreateInvite`, `#djAcceptInvite`, `#djConnectAnswer`, `#djHangup` | `index.html` + `dj-mix.js` |
+
+Los nombres de búsqueda son etiquetas documentales. No cambian los IDs actuales del DOM ni implican que los controles de Hardware View ya estén conectados.
+
 ## 5. Reglas de intervención
 
 - Antes de modificar, buscar primero por el nombre fácil y el ID ZX1-VIEW/ENGINE/NAV correspondiente.
