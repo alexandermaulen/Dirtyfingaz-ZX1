@@ -576,19 +576,19 @@ function scheduleAudioRecordingStart(transportAt){
 }
 function beginCountIn(continuePosition){
  if(countInTimer)return;
- const c=audio(),interval=60/bpm,startAt=c.currentTime+.06;let scheduledBeat=0;
- metronomeBeat=0;transport.textContent="COUNT IN · 1/4";
+ const c=audio(),meter=musicalTimebase(),interval=meter.beatUnitSeconds,countInBeats=meter.numerator,startAt=c.currentTime+.06;let scheduledBeat=0;
+ metronomeBeat=0;transport.textContent="COUNT IN · 1/"+countInBeats;
  countInTimer=setInterval(()=>{
   if(!recordArmed){clearInterval(countInTimer);countInTimer=null;transport.textContent="DETENIDO";return}
   if(!ctx||ctx.state!=="running")return;
   const now=ctx.currentTime;
-  while(scheduledBeat<4&&startAt+scheduledBeat*interval<now+.25){
-   transport.textContent="COUNT IN · "+(scheduledBeat+1)+"/4";
+  while(scheduledBeat<countInBeats&&startAt+scheduledBeat*interval<now+.25){
+   transport.textContent="COUNT IN · "+(scheduledBeat+1)+"/"+countInBeats;
    const clickAt=startAt+scheduledBeat*interval;if(clickAt>now+.003)metronomeTick(true,clickAt);scheduledBeat++;
   }
-  if(scheduledBeat===4){
+  if(scheduledBeat===countInBeats){
    clearInterval(countInTimer);countInTimer=null;
-   const transportAt=startAt+4*interval;recordArmed=false;
+   const transportAt=startAt+countInBeats*interval;recordArmed=false;
    if(recordMode==="MIDI"){
     recording=true;recordingStartAt=transportAt;beginRecording();
     startTransport(continuePosition,true,transportAt);
