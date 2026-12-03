@@ -202,6 +202,13 @@ if (padRecord.includes('recordMode==="MIDI"')) {
 assert.ok(padRecordQuantize.includes('"1/32":.5') && padRecordQuantize.includes('"1/16T":2/3') && padRecordQuantize.includes('"1/32T":1/3'), "PAD MIDI sub-step quantization must retain 1/32 and triplet positions");
 console.log("PASS audio recording: PAD events retain fractional 1/32 and triplet timing");
 
+const padHitScheduler = sliceBetween("function scheduleStep()", "function startTransport(");
+assert.ok(padHitScheduler.includes("padHitData[scheduledPatternId]?.[n]?.[scheduledStep]") && !padHitScheduler.includes("padHitData[scheduledPatternId]?.[n].filter("), "PAD event scheduler must index hits by step without scanning the whole pattern");
+assert.ok(engine.includes("padHitEvents:padHitData") && engine.includes("normalizePadHitGrid(pads[n])"), "PAD sub-step events must persist and restore with projects");
+const padOffline = sliceBetween("async function renderAudio(options={})", "/* CORE COMMANDS");
+assert.ok(padOffline.includes("padHitData[patternId]?.[n]?.[step]"), "offline render must include PAD sub-step events");
+console.log("PASS audio recording: indexed PAD sub-step events persist, schedule and render without per-step event scans");
+
 const loadSession = sliceBetween('async function loadSession(projectId="current")', "function makeProjectId()");
 if (loadSession.includes("Object.assign(padLevels,d.padLevels)") && !loadSession.includes("padConfigsByBank")) {
   knownGaps.push("project loading restores PAD-only maps; a versioned bank/PAD migration is still required");
