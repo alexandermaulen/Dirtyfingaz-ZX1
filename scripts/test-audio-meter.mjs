@@ -68,3 +68,50 @@ assert.ok(source.includes("const beat=musicalTimebase().stepSeconds"), "schedule
 assert.ok(source.includes("step<meter.stepsPerBar"), "offline export must render every step in the selected bar");
 assert.ok(source.includes("syncStepGridToMeter()"), "step grid must follow the selected bar length");
 console.log("Musical meter/timebase OK: quarter-note BPM, denominator pulse, compound-meter accents, variable bar lengths, scheduler and export integration");
+
+
+// Metronome emits one pulse for every sixteenth-note step, not only denominator beats.
+assert.ok(source.includes("interval=meter.stepSeconds"), "metronome cadence must use the measured audio step duration");
+assert.ok(source.includes("stepPosition=metronomeStep"), "metronome accents must be derived from the step position");
+assert.ok(source.includes("metronomeStep=(metronomeStep+1)%meter.stepsPerBar"), "metronome must traverse every step in the selected bar");
+
+function extractFunction(name) {
+  const marker = "function " + name + "(";
+  const at = source.indexOf(marker);
+  assert.notEqual(at, -1, "Missing production function " + name);
+  const open = source.indexOf("{", at + marker.length);
+  let depth = 0, quote = null, escaped = false;
+  for (let i = open; i < source.length; i++) {
+    const ch = source[i];
+    if (quote) {
+      if (escaped) escaped = false;
+      else if (ch === "\\\\") escaped = true;
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === "`") { quote = ch; continue; }
+    if (ch === "{") depth++;
+    else if (ch === "}" && --depth === 0) return source.slice(at, i + 1);
+  }
+  throw new Error("Unterminated function " + name);
+}
+
+const scheduled = [];
+const scheduleSandbox = {
+  metronomeEnabled: true,
+  ctx: { currentTime: 0, state: "running" },
+  nextMetronomeTime: 0,
+  metronomeStep: 0,
+  metronomeBeat: 0,
+  musicalTimebase: () => meter("4/4", 120),
+  metronomeTick(force, at, step) { scheduled.push({ at, step }); },
+  recordAudioDiagnostic() {}
+};
+vm.runInNewContext(extractFunction("scheduleMetronome") + ";globalThis.run=scheduleMetronome;", scheduleSandbox);
+scheduleSandbox.run();
+assert.equal(scheduled.length, 8, "first lookahead must schedule eight consecutive 16th-note pulses");
+for (let i = 1; i < scheduled.length; i++) {
+  assert.ok(Math.abs((scheduled[i].at - scheduled[i - 1].at) - 0.125) < 1e-9, "each pulse must be one 16th-note apart");
+  assert.equal(scheduled[i].step, i, "each scheduled pulse must advance exactly one step");
+}
+console.log("Metronome cadence OK: every sixteenth-note step is scheduled from AudioContext time");
