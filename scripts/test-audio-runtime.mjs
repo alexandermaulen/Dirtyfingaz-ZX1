@@ -147,7 +147,7 @@ function schedulerHarness(options = {}) {
 {
   const result = schedulerHarness();
   const state = result.state;
-  state.padHitData.PATTERN_01[1] = [{ step: 2, offset: 0.5 }];
+  state.padHitData.PATTERN_01[1] = Array.from({ length: 32 }, () => []);\n  state.padHitData.PATTERN_01[1][2] = [0.5];
   state.scheduleStep();
   const stepTwo = result.scheduled.filter(item => item.step === 2 && item.pad === 1);
   assert.equal(stepTwo.length, 2);
@@ -1103,13 +1103,13 @@ function schedulerHarness(options = {}) {
     activePatternId: "PATTERN_01", playheadQueue: [], songMode: false,
     songOrder: ["PATTERN_01"], songPosition: 0,
     patternData: { PATTERN_01: { 1: Array(32).fill(false) } },
-    padHitData: { PATTERN_01: { 1: [] } },
+    padHitData: { PATTERN_01: { 1: Array.from({ length: 32 }, () => []) } },
     publishPianoState() {}, refreshSteps() {}, publishRadioState() {},
   };
   loadFunctions(["musicalTimebase", "recordedPadPosition", "audiblePatternAtCurrentTime", "hitPad"], state);
   state.hitPad(1);
   assert.equal(state.patternData.PATTERN_01[1][1], false);
-  assert.deepEqual(state.padHitData.PATTERN_01[1], [{ step: 1, offset: 0.5 }]);
+  assert.deepEqual(state.padHitData.PATTERN_01[1][1], [0.5]);
   state.ctx.currentTime = 1/6;
   state.quantizeDivision = "1/16T";
   assert.ok(Math.abs(state.recordedPadPosition(4/3) - 4/3) < 1e-9);
