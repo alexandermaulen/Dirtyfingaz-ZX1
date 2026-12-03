@@ -75,6 +75,55 @@ body{position:fixed;inset:0;touch-action:manipulation}
  .control label{font-size:15px}
 }
 @media(prefers-reduced-motion:reduce){#platter.spinning{animation-duration:12s}}
+
+/* ZX1 TURNTABLE · referencia visual 1:1 · layouts independientes */
+#dj-app{padding:0;background:#000;place-items:center}
+#back,.topbar{display:none!important}
+#deck{width:min(100%,calc(100dvh * 1.7777778));height:min(100%,calc(100vw * .5625));aspect-ratio:16/9;gap:clamp(7px,1.05vw,16px);padding:clamp(13px,1.8vw,27px);border:5px solid #061006;border-radius:30px;background:radial-gradient(#baff451c 1px,transparent 1.6px) 0 0/4px 4px,repeating-linear-gradient(135deg,#d8ff1708 0 2px,transparent 2px 6px),linear-gradient(145deg,#52f32b 0%,#15930c 35%,#062c08 100%);box-shadow:inset 0 0 0 3px #b4ff3e,inset 0 0 0 8px #061306,0 0 0 3px #168b0b,0 0 30px #43ff2780}
+#deck:before{inset:8px;border:2px solid #061006;border-radius:22px;box-shadow:inset 0 0 0 2px #9bff3766}
+#deck:after{border-radius:24px;opacity:.62}
+.screw{width:clamp(22px,3vw,42px);height:clamp(22px,3vw,42px);background:radial-gradient(circle,#020902 0 30%,#aaff31 36% 52%,#061006 60%);border:3px solid #020702;box-shadow:0 0 0 2px #a2ff32}
+.s1{top:2.5%;left:2.5%}.s2{top:2.5%;right:2.5%}.s3{bottom:2.5%;left:2.5%}.s4{bottom:2.5%;right:2.5%}
+#platter{width:min(100%,min(70vh,660px));border:8px solid #020702;background:repeating-radial-gradient(circle,#061006 0 2px,#174516 3px 4px,#020902 5px 7px);box-shadow:0 0 0 4px #a7ff30,0 0 0 9px #020702,0 0 0 12px #43e71a,inset 0 0 22px #000,0 0 30px #7dff2d99}
+#platter:before{inset:5%;background:repeating-conic-gradient(from 0deg,#ffffff0a 0 1deg,transparent 1deg 3deg);box-shadow:inset 0 0 25px #000}
+#platter:after{inset:33%;border:5px solid #a5ff32;background:radial-gradient(circle at 35% 30%,#49a929,#092309 70%,#010501);box-shadow:0 0 0 4px #020702,inset 0 0 14px #000}
+.transport{position:static;display:contents}
+#play,#pause{position:absolute;z-index:5;min-width:clamp(52px,7vw,86px);min-height:clamp(52px,7vw,86px);padding:6px 10px;font-size:clamp(24px,3vw,38px);border:4px solid #020702;border-radius:13px;background:linear-gradient(145deg,#4bd82a,#0a4009);box-shadow:inset 0 0 0 3px #9aff43,0 5px 0 #020702}
+#play{left:4%;top:5%}#pause{left:4%;bottom:5%}
+#menu{height:92%;padding:10px 12px 10px 22px;clip-path:polygon(0 0,58% 0,72% 3%,87% 12%,97% 28%,100% 50%,97% 72%,87% 88%,72% 97%,58% 100%,0 100%,12% 50%);filter:drop-shadow(0 0 3px #aaff37)}
+.menu-inner{border:3px solid #6aff2b;clip-path:polygon(0 0,58% 0,72% 3%,87% 12%,97% 28%,100% 50%,97% 72%,87% 88%,72% 97%,58% 100%,0 100%,12% 50%);background:repeating-linear-gradient(0deg,#0007 0 1px,transparent 1px 3px),linear-gradient(90deg,#031003,#061e07);padding:9px 13px 9px 24px}
+.menu-vertical{display:none}
+.menu-item{font-size:clamp(17px,2.15vw,30px);color:#a8ff43;text-shadow:0 0 7px #4dff28;border-bottom:2px solid #4bdc2377}
+.menu-item.active{background:#baff45;color:#041404}
+#controls{gap:clamp(8px,2vh,18px);padding:4px 0}
+.knob{width:min(100%,clamp(58px,10vh,100px));border:5px solid #020702;background:radial-gradient(circle at 35% 28%,#3e9b22,#0a3009 60%,#010501);box-shadow:0 0 0 3px #a4ff36,0 0 0 6px #020702,0 7px 0 #000,inset 0 0 14px #000}
+.control label{display:none!important}
+#fader input{background:linear-gradient(90deg,#010501,#15430e,#010501);border:4px solid #020702;box-shadow:0 0 0 3px #a4ff36,inset 0 0 10px #000}
+#fader input::-webkit-slider-thumb{border:4px solid #020702;border-radius:8px;background:linear-gradient(145deg,#c9ff45,#2d9e16 45%,#041a05);box-shadow:inset 0 0 0 2px #eaff8a,0 4px 0 #000,0 0 12px #8dff31}
+@media(orientation:portrait){
+ #dj-app{padding:0}
+ #deck{width:min(100%,calc(100dvh * .4622396));height:min(100%,calc(100vw * 2.1633803));aspect-ratio:710/1536;grid-template-columns:minmax(0,1fr) 86px 52px;grid-template-rows:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(7px,1.5vw,12px);padding:clamp(24px,4vw,36px) 13px 18px;border-radius:27px}
+ #platter-wrap{grid-column:1/4;grid-row:1;min-height:0}
+ #platter{width:min(88%,42vh);max-width:100%;height:auto}
+ #play{left:6%;top:5%;bottom:auto}
+ #pause{left:auto;right:6%;top:5%;bottom:auto}
+ #menu{grid-column:1;grid-row:2;height:100%;padding:6px 8px 6px 14px;clip-path:polygon(0 0,42% 0,62% 2%,82% 9%,94% 22%,100% 42%,99% 62%,94% 80%,82% 94%,64% 99%,0 100%,4% 94%)}
+ .menu-inner{padding:5px 8px 5px 16px;clip-path:polygon(0 0,42% 0,62% 2%,82% 9%,94% 22%,100% 42%,99% 62%,94% 80%,82% 94%,64% 99%,0 100%,4% 94%)}
+ .menu-horizontal{display:none}.menu-vertical{display:flex}
+ .menu-item{font-size:clamp(15px,4vw,23px);padding:2px 3px 2px 8px}
+ #controls{grid-column:2;grid-row:2;grid-template-rows:repeat(3,minmax(0,1fr));gap:8px}
+ .knob{width:min(70px,17vw)}
+ #fader{grid-column:3;grid-row:2;padding:12px 0}
+ #fader input{height:94%;width:22px}
+ #fader input::-webkit-slider-thumb{width:36px;height:48px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #deck{height:min(100%,calc(100vw * .5625));width:min(100%,calc(100dvh * 1.7777778));padding:12px 20px;gap:10px}
+ #platter{width:min(78vh,100%)}
+ .knob{width:min(68px,13vh)}
+}
+@media(prefers-reduced-motion:reduce){#platter.spinning{animation-duration:12s}}
+
 </style>
 </head>
 <body>
@@ -88,8 +137,12 @@ body{position:fixed;inset:0;touch-action:manipulation}
 <div class="transport"><button id="play" type="button" aria-label="Play">▶</button><button id="pause" type="button" aria-label="Pause">Ⅱ</button></div>
 <div id="platter" role="slider" tabindex="0" aria-label="Plato digital, arrastra para scratch" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="spindle"></i></div>
 </div>
-<section id="menu" aria-label="Menú DJ"><div class="menu-inner">
+<section id="menu" aria-label="Menú DJ">
+<div class="menu-inner menu-horizontal">
 <button class="menu-item active" data-menu="BROWSE" type="button">BROWSE</button><button class="menu-item" data-menu="CUE" type="button">CUE</button><button class="menu-item" data-menu="SYNC" type="button">SYNC</button><button class="menu-item" data-menu="LOOP" type="button">LOOP</button><button class="menu-item" data-menu="FX" type="button">FX</button><button class="menu-item" data-menu="EQ" type="button">EQ</button><button class="menu-item" data-menu="SETUP" type="button">SETUP</button>
+</div>
+<div class="menu-inner menu-vertical">
+<button class="menu-item active" data-menu="BROWSE" type="button">DJ MIX</button><button class="menu-item" data-menu="SAMPLER" type="button">SAMPLER</button><button class="menu-item" data-menu="SEQUENCER" type="button">SEQUENCER</button><button class="menu-item" data-menu="FX" type="button">FX</button><button class="menu-item" data-menu="SETUP" type="button">SETUP</button><button class="menu-item" data-menu="ABOUT" type="button">ABOUT</button>
 </div></section>
 <section id="controls" aria-label="Controles de mezcla">
 <div class="control"><div class="knob" role="slider" tabindex="0" data-knob="GAIN" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div><label>GAIN</label></div><div class="control"><div class="knob" role="slider" tabindex="0" data-knob="FILTER" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div><label>FILTER</label></div><div class="control"><div class="knob" role="slider" tabindex="0" data-knob="FX" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div><label>FX</label></div>
