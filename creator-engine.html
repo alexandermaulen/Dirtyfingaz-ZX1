@@ -586,7 +586,7 @@ function beginCountIn(continuePosition){
   const now=ctx.currentTime;
   while(scheduledBeat<countInBeats&&startAt+scheduledBeat*interval<now+.25){
    transport.textContent="COUNT IN · "+(scheduledBeat+1)+"/"+countInBeats;
-   const clickAt=startAt+scheduledBeat*interval;if(clickAt>now+.003)metronomeTick(true,clickAt);else{metronomeBeat=(metronomeBeat+1)%meter.numerator;recordAudioDiagnostic("count-in-pulse-skip",{scheduledBeat,timeSignature:meter.signature})}scheduledBeat++;
+   const clickAt=startAt+scheduledBeat*interval;if(clickAt>now+.003)metronomeTick(true,clickAt,scheduledBeat*meter.stepsPerBeat);else{metronomeBeat=(metronomeBeat+1)%meter.numerator;recordAudioDiagnostic("count-in-pulse-skip",{scheduledBeat,timeSignature:meter.signature})}scheduledBeat++;
   }
   if(scheduledBeat===countInBeats){
    clearInterval(countInTimer);countInTimer=null;
