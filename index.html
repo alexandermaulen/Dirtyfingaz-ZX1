@@ -135,7 +135,7 @@ body.mixer-mode #mixer-frame{display:block;width:100%;height:100%;height:100dvh;
   if(data?.type==="zp-host-home-request"&&data.protocolVersion===1&&data.source==="dirtyfingaz.zx1"){show("home");return}
   if(data?.type!=="zx1-djmix-command"||data.protocolVersion!==1)return;
   const api=window.ZX1DJMixHardware;if(!api)return;const deck=data.deck==="B"?"B":"A";
-  if(data.action==="state")api.state();else if(data.action==="select")api.select(deck);else if(data.action==="load-file")api.loadFile(deck,data.value);else if(data.action==="play")api.play(deck);else if(data.action==="pause")api.pause(deck);else if(data.action==="cue")api.cue(deck);else if(data.action==="scratch-start")api.scratchStart(deck);else if(data.action==="scratch")api.scratch(deck,Number(data.value));else if(data.action==="scratch-end")api.scratchEnd(deck);else if(data.action==="fader")api.setFader(Number(data.value));
+  if(data.action==="state")api.state();else if(data.action==="select")api.select(deck);else if(data.action==="load-file")api.loadFile(deck,data.value);else if(data.action==="play")api.play(deck);else if(data.action==="pause")api.pause(deck);else if(data.action==="cue")api.cue(deck);else if(data.action==="scratch-start")api.scratchStart(deck);else if(data.action==="scratch")api.scratch(deck,Number(data.value));else if(data.action==="scratch-end")api.scratchEnd(deck);else if(data.action==="fader")api.setFader(Number(data.value));else if(data.action==="knob"&&data.value)api.setKnob(deck,data.value.name,data.value.value);
  });
  window.addEventListener("keydown",event=>{if(event.key==="Escape"&&current==="creator")show("home")});
 })();
