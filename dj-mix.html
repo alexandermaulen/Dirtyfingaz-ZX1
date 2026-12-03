@@ -46,7 +46,7 @@ body{position:fixed;inset:0;touch-action:manipulation}
 #fader input::-moz-range-thumb{width:34px;height:50px;border:4px solid #020702;border-radius:8px;background:linear-gradient(145deg,#c9ff45,#2d9e16)}
 .topbar{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:8;display:flex;gap:8px;align-items:center}
 .topbar button{font-size:18px;padding:4px 10px;min-width:0}
-#status{font:18px VT323;color:#d8ff61;text-shadow:0 0 8px #7dff35;min-width:70px;text-align:center}
+#status{font:18px VT323;color:#d8ff61;text-shadow:0 0 8px #7dff35;min-width:70px;text-align:center}\n.deck-select{display:flex;gap:4px}.deck-select button{min-width:30px!important;padding:3px 8px!important}.deck-select button.active{background:#caff38;color:#041504;box-shadow:0 0 12px #caff38}
 #back{position:absolute;z-index:10;left:15px;top:12px;font:18px VT323;text-decoration:none;color:#d6ff4a;background:#061606;border:2px solid #86ff32;border-radius:7px;padding:4px 9px;box-shadow:0 2px #000}
 @media(orientation:portrait){
  #dj-app{padding: max(28px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))}
@@ -79,7 +79,7 @@ body{position:fixed;inset:0;touch-action:manipulation}
 <body>
 <div id="dj-app">
 <a id="back" href="index.html" aria-label="Volver al inicio de ZX1">← ZX1</a>
-<div class="topbar"><span id="status">STOPPED</span><button id="sync" type="button">SYNC</button></div>
+<div class="topbar"><div class="deck-select" role="group" aria-label="Seleccionar deck"><button id="selectA" class="active" type="button" aria-pressed="true">A</button><button id="selectB" type="button" aria-pressed="false">B</button></div><span id="status">DECK A · STOPPED</span><button id="sync" type="button">SYNC</button></div>
 <main id="deck" aria-label="DIRTYFINGAZ ZX1 DJ Mix">
 <i class="screw s1"></i><i class="screw s2"></i><i class="screw s3"></i><i class="screw s4"></i>
 <div id="platter-wrap">
@@ -97,24 +97,25 @@ body{position:fixed;inset:0;touch-action:manipulation}
 </div>
 <script>
 (()=>{'use strict';
-const platter=document.getElementById('platter'),status=document.getElementById('status'),play=document.getElementById('play'),pause=document.getElementById('pause');
-let playing=false,drag=false,lastAngle=0,rotation=0,scratch=0;
-const setPlaying=v=>{playing=v;platter.classList.toggle('spinning',v);status.textContent=v?'PLAYING':'STOPPED';play.classList.toggle('active',v)};
-play.addEventListener('click',()=>setPlaying(!playing));pause.addEventListener('click',()=>setPlaying(false));
-document.getElementById('sync').addEventListener('click',e=>{e.currentTarget.classList.toggle('active');status.textContent='SYNC READY'});
-document.querySelectorAll('.menu-item').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.menu-item').forEach(x=>x.classList.remove('active'));b.classList.add('active');status.textContent=b.dataset.menu}));
-const angle=e=>{const r=platter.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))*180/Math.PI};
-platter.addEventListener('pointerdown',e=>{drag=true;lastAngle=angle(e);platter.setPointerCapture(e.pointerId);status.textContent='SCRATCH'});
-platter.addEventListener('pointermove',e=>{if(!drag)return;const a=angle(e);let d=a-lastAngle;if(d>180)d-=360;if(d< -180)d+=360;rotation+=d;scratch=Math.max(0,Math.min(100,scratch+d/3));platter.style.transform='rotate('+rotation+'deg)';platter.setAttribute('aria-valuenow',String(Math.round(scratch)));lastAngle=a});
-const end=()=>{if(!drag)return;drag=false;platter.style.transform='';status.textContent=playing?'PLAYING':'STOPPED'};platter.addEventListener('pointerup',end);platter.addEventListener('pointercancel',end);
-document.querySelectorAll('.knob').forEach(k=>{let startY=0,start=50,value=50;k.addEventListener('pointerdown',e=>{startY=e.clientY;start=value;k.setPointerCapture(e.pointerId)});k.addEventListener('pointermove',e=>{if(!k.hasPointerCapture(e.pointerId))return;value=Math.max(0,Math.min(100,start+(startY-e.clientY)*.65));k.style.setProperty('--value',value);k.style.background='conic-gradient(from 220deg,#baff45 '+(value*2.7)+'deg,#062106 0)';k.setAttribute('aria-valuenow',String(Math.round(value)))});k.addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='ArrowRight'){value=Math.min(100,value+1)}else if(e.key==='ArrowDown'||e.key==='ArrowLeft'){value=Math.max(0,value-1)}else return;e.preventDefault();k.setAttribute('aria-valuenow',String(value))})});
-document.getElementById('crossfader').addEventListener('input',e=>{status.textContent='FADER '+e.target.value});
-
-// Volver al host: cierra DJ MIX como vista hermana de CREATOR.
-const backLink=document.getElementById('back');
-backLink?.addEventListener('click',event=>{
- if(window.parent!==window){event.preventDefault();window.parent.postMessage({type:'zp-host-home-request',protocolVersion:1,source:'dirtyfingaz.zx1'},window.location.origin);}
-});
+const platter=document.getElementById('platter'),status=document.getElementById('status'),play=document.getElementById('play'),pause=document.getElementById('pause'),selectA=document.getElementById('selectA'),selectB=document.getElementById('selectB'),fader=document.getElementById('crossfader');
+let selectedDeck='A',drag=false,lastAngle=0,rotation=0;
+const send=(action,value)=>{if(window.parent!==window)window.parent.postMessage({type:'zx1-djmix-command',protocolVersion:1,action,deck:selectedDeck,value},window.location.origin)};
+const selectDeck=deck=>{selectedDeck=deck==='B'?'B':'A';selectA.classList.toggle('active',selectedDeck==='A');selectB.classList.toggle('active',selectedDeck==='B');selectA.setAttribute('aria-pressed',String(selectedDeck==='A'));selectB.setAttribute('aria-pressed',String(selectedDeck==='B'));status.textContent='DECK '+selectedDeck+' · READY';send('state')};
+selectA.addEventListener('click',()=>selectDeck('A'));selectB.addEventListener('click',()=>selectDeck('B'));
+play.addEventListener('click',()=>send('play'));pause.addEventListener('click',()=>send('pause'));
+document.getElementById('sync').addEventListener('click',()=>{status.textContent='SYNC · PENDIENTE DE INTEGRACIÓN'});
+document.querySelectorAll('.menu-item').forEach(button=>button.addEventListener('click',()=>{document.querySelectorAll('.menu-item').forEach(item=>item.classList.remove('active'));button.classList.add('active');if(button.dataset.menu==='CUE'){send('cue');status.textContent='DECK '+selectedDeck+' · CUE'}else if(button.dataset.menu==='SYNC')status.textContent='SYNC · PENDIENTE DE INTEGRACIÓN';else status.textContent=button.dataset.menu+' · PENDIENTE'}));
+const angle=event=>{const rect=platter.getBoundingClientRect();return Math.atan2(event.clientY-(rect.top+rect.height/2),event.clientX-(rect.left+rect.width/2))*180/Math.PI};
+platter.addEventListener('pointerdown',event=>{drag=true;lastAngle=angle(event);platter.setPointerCapture(event.pointerId);send('scratch-start');status.textContent='DECK '+selectedDeck+' · SCRATCH'});
+platter.addEventListener('pointermove',event=>{if(!drag)return;const current=angle(event);let delta=current-lastAngle;if(delta>180)delta-=360;if(delta< -180)delta+=360;rotation+=delta;platter.style.transform='rotate('+rotation+'deg)';send('scratch',delta*.018);lastAngle=current});
+const endScratch=()=>{if(!drag)return;drag=false;platter.style.transform='';send('scratch-end');status.textContent='DECK '+selectedDeck+' · READY'};
+platter.addEventListener('pointerup',endScratch);platter.addEventListener('pointercancel',endScratch);
+document.querySelectorAll('.knob').forEach(knob=>{let startY=0,start=50,value=50;knob.addEventListener('pointerdown',event=>{startY=event.clientY;start=value;knob.setPointerCapture(event.pointerId)});knob.addEventListener('pointermove',event=>{if(!knob.hasPointerCapture(event.pointerId))return;value=Math.max(0,Math.min(100,start+(startY-event.clientY)*.65));knob.style.setProperty('--value',value);knob.style.background='conic-gradient(from 220deg,#baff45 '+(value*2.7)+'deg,#062106 0)';knob.setAttribute('aria-valuenow',String(Math.round(value)))});knob.addEventListener('keydown',event=>{if(event.key==='ArrowUp'||event.key==='ArrowRight')value=Math.min(100,value+1);else if(event.key==='ArrowDown'||event.key==='ArrowLeft')value=Math.max(0,value-1);else return;event.preventDefault();knob.setAttribute('aria-valuenow',String(value))})});
+fader.addEventListener('input',event=>{send('fader',Number(event.target.value)/100);status.textContent='DECK '+selectedDeck+' · MIX '+event.target.value});
+window.addEventListener('message',event=>{if(event.origin!==window.location.origin||event.source!==window.parent)return;const data=event.data;if(data?.type!=='zx1-djmix-state'||!data.state)return;const deck=data.state.decks?.[selectedDeck];if(!deck)return;status.textContent='DECK '+selectedDeck+' · '+(deck.playing?'PLAYING':'STOPPED')+' · '+formatTime(deck.currentTime);play.classList.toggle('active',!!deck.playing)});
+function formatTime(seconds){if(!Number.isFinite(seconds))return'00:00';return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(Math.floor(seconds%60)).padStart(2,'0')}
+document.getElementById('back')?.addEventListener('click',event=>{if(window.parent!==window){event.preventDefault();window.parent.postMessage({type:'zp-host-home-request',protocolVersion:1,source:'dirtyfingaz.zx1'},window.location.origin)}});
+selectDeck('A');send('state');
 })();
 </script>
 </body></html>
