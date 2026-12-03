@@ -643,11 +643,18 @@ body{background:#041a06;touch-action:manipulation}html,body{overscroll-behavior:
  #unit.unit .mid>.scr:not(.pr) #wv{min-height:72px!important}
 }
 </style>
+
+<style id="zx1-dj-mix-entry">
+/* Acceso dedicado a la segunda vista DJ MIX; no altera la geometría del sampler. */
+#unit .hd .dj-mix-launch{display:inline-flex;align-items:center;justify-content:center;flex:none;min-height:27px;padding:2px 8px;border:2px solid #020702;border-radius:7px;background:linear-gradient(180deg,#caff45,#268b12 55%,#062407);box-shadow:inset 0 0 0 1px #dfff82,0 2px 0 #000,0 0 8px #7cff32;color:#061806;text-decoration:none;font:800 13px/1 'Barlow Condensed',sans-serif;letter-spacing:.5px;text-shadow:0 1px #efff9b;white-space:nowrap}
+#unit .hd .dj-mix-launch:active{transform:translateY(1px);filter:brightness(1.2)}
+@media(max-width:500px){#unit .hd .dj-mix-launch{font-size:11px;padding:2px 5px;min-height:24px}}
+</style>
 </head>
 <body>
 
 <div class="unit" id="unit" data-skin="verde">
- <div class="hd"><button id="creator-home" class="home-arrow" type="button" aria-label="Volver a la página principal" title="Volver al inicio">←</button><h1>DIRTYFINGAZ <b>ZX1</b></h1><span class="by">BY TAPES CROMO</span><i class="screw"></i></div>
+ <div class="hd"><button id="creator-home" class="home-arrow" type="button" aria-label="Volver a la página principal" title="Volver al inicio">←</button><h1>DIRTYFINGAZ <b>ZX1</b></h1><span class="by">BY TAPES CROMO</span><a class="dj-mix-launch" href="dj-mix.html" aria-label="Abrir DJ Mix">DJ MIX</a><i class="screw"></i></div>
  <div class="mid">
    <div class="scr" id="scr">
    <div class="ph"><button type="button" id="play" class="transport-control">&#9654; PLAY</button><button type="button" id="stop" class="transport-control">■ STOP</button><span id="bpmWheel" class="bpm-wheel" role="slider" tabindex="0" aria-label="Tempo, beats per minute" aria-valuemin="40" aria-valuemax="240" aria-valuenow="120">BPM:120</span><button type="button" class="transport-control lcd-menu-trigger" id="lcdMenu">MENU</button><button type="button" class="transport-control wav-edit-shortcut" id="wavEditMode" aria-label="Cambiar a WAV EDIT">WAV</button></div>
