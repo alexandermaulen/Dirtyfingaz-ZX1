@@ -1467,3 +1467,16 @@ Conservar e integrar el Creator ZX1 y su motor, nueve PADs, PATTERN EDIT/Piano R
 - URL GitHub Pages: https://alexandermaulen.github.io/Dirtyfingaz-ZX1/
 - `auxiliary` sincronizada exactamente con `main`; `test` no se modificó.
 - QA físico final aún pendiente: Safari y Chrome reales en iPhone 11, confirmar tacto/arrastre y revisar visualmente que no haya recortes ni interferencia con LX/RX. La prueba Chromium es un gate automatizado, no sustituye esa revisión física.
+
+
+## Addendum · DJ MIX / VIEW 02 · inventario de archivos · 03 DIC 2026
+
+- Nuevo índice de navegación técnica: `ZX1-MASTER-INVENTORY.md`. Usar nombres obvios y los IDs `ZX1-VIEW-02` (DJ MIX), `ZX1-VIEW-01` (CREATOR/SAMPLER) y `ZX1-ENGINE-01` (CREATOR AUDIO ENGINE) para localizar responsabilidades antes de intervenir.
+- `dj-mix.html`: página independiente DJ MIX; contiene HTML, CSS responsive vertical/horizontal y JavaScript de interacción visual. No está conectada todavía a mezcla de audio real.
+- `creator-zx1.html`: superficie Creator/Sampler; se añadió acceso DJ MIX sin reemplazar su estructura principal.
+- `creator-engine.html`: motor de audio Creator; reservado para una fase futura con contrato DJ Mix ↔ engine definido antes de intervenir.
+- `index.html`: host principal de ZX1. El flujo de entrada debe verificarse desde el host y no sólo abriendo el archivo DJ directamente.
+- Referencia visual aprobada: plato grande a la izquierda, menú curvo/media luna al lado, tres perillas verticales y fader vertical al borde derecho; verde fosforescente, CRT completo, pixel art Game Boy/Nokia 90s y volumen 2D/3D. El archivo de imagen original compartido en chat no está guardado como asset del repositorio.
+- Estado: estructura visual y controles UI creados; orientación responsive escrita; integración de audio, preservación de estado verificada al rotar, QA físico iPhone 11 y despliegue quedan pendientes. No marcar como función DJ terminada.
+- Secuencia futura: cargar pistas/decks → transporte → scratch real → CUE/SYNC/LOOP → FX/EQ → perillas → fader/mezcla → QA vertical/horizontal.
+- Regla: mantener DJ MIX y CREATOR/SAMPLER como vistas separadas; no alterar el motor Creator ni la superficie Sampler durante ajustes visuales de DJ MIX.
