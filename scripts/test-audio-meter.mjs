@@ -15,7 +15,8 @@ const meter = sandbox.result;
 function check(signature, expected) {
   const actual = meter(signature, 120);
   for (const [key, value] of Object.entries(expected)) {
-    assert.deepEqual(actual[key], value, signature + " " + key);
+    const actualValue = Array.isArray(value) ? Array.from(actual[key]) : actual[key];
+    assert.deepEqual(actualValue, value, signature + " " + key);
   }
   return actual;
 }
