@@ -1047,6 +1047,19 @@ function schedulerHarness(options = {}) {
   log("PASS · PAD MIDI quantization retains fractional 1/32 and triplet hit positions");
 }
 
+// Indexed PAD hit grids survive project save/load normalization and legacy event-list migration.
+{
+  const state = {};
+  loadFunctions(["emptyPadHitGrid", "normalizePadHitGrid"], state);
+  const indexed = state.emptyPadHitGrid();
+  indexed[3] = [0.5, 1/3];
+  assert.deepEqual(state.normalizePadHitGrid(indexed), indexed);
+  const legacy = state.normalizePadHitGrid([{ step: 2, offset: 0.25 }, { step: 2, offset: 0.75 }]);
+  assert.deepEqual(legacy[2], [0.25, 0.75]);
+  assert.equal(legacy.length, 32);
+  log("PASS · PAD subdivision grids normalize indexed and legacy event-list project data");
+}
+
 // PAD MIDI recording selects the pattern audible at AudioContext time, not a future lookahead pattern.
 {
   const state = {
