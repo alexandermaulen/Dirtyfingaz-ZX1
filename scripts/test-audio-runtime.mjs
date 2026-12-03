@@ -1056,7 +1056,7 @@ function schedulerHarness(options = {}) {
   assert.deepEqual(state.normalizePadHitGrid(indexed), indexed);
   assert.deepEqual(state.normalizePadHitGrid(JSON.parse(JSON.stringify(indexed))), indexed);
   const legacy = state.normalizePadHitGrid([{ step: 2, offset: 0.25 }, { step: 2, offset: 0.75 }]);
-  assert.deepEqual(legacy[2], [0.25, 0.75]);
+  assert.deepEqual(Array.from(legacy[2]), [0.25, 0.75]);
   assert.equal(legacy.length, 32);
   log("PASS · PAD subdivision grids normalize indexed and legacy event-list project data");
 }
