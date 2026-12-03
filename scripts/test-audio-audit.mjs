@@ -125,9 +125,9 @@ console.log("PASS audio voices: shared noise/tone cleanup waits for both voice p
 
 const metronome = sliceBetween("function updateMetronomeTimer()", "function setBpm(");
 const metronomeScheduler = sliceBetween("function scheduleMetronome()", "function stopMetronomeTimer()");
-assert.ok(metronomeScheduler.includes("Math.max(.9,Math.min(1.5,interval*2))"),
-  "metronome must use adaptive lookahead to protect beat scheduling from brief stalls");
-console.log("PASS audio metronome: adaptive lookahead is applied to scheduled clicks");
+assert.ok(metronomeScheduler.includes("Math.max(.9,Math.min(1.5,interval*8))") && metronomeScheduler.includes("interval=meter.stepSeconds"),
+  "metronome must schedule every step with adaptive lookahead to protect pulse scheduling from brief stalls");
+console.log("PASS audio metronome: adaptive lookahead is applied to every scheduled step");
 assert.ok(metronome.includes('ctx.state!=="running"') &&
   metronome.includes("stopMetronomeTimer()"),
   "standalone metronome polling must stop while AudioContext is suspended");
