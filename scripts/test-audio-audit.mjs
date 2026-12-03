@@ -166,6 +166,15 @@ assert.ok(stepScheduler.includes("scheduledAt-nextStepTime") &&
   stepScheduler.includes("transportMaxLateness=Math.max"),
   "late-but-retained scheduled events must contribute to measured maximum lateness");
 console.log("PASS audio scheduler: retained late events contribute to lateness telemetry");
+assert.ok(engine.includes('runtime.register("creator.audio.logger.set"') &&
+  engine.includes('runtime.register("creator.audio.logger.get"') &&
+  engine.includes('runtime.register("creator.audio.logger.clear"') &&
+  engine.includes("audioLoggerEnabled=false") &&
+  engine.includes("audioLoggerEvents.length>128") &&
+  engine.includes('recordAudioDiagnostic("scheduler-recovery"') &&
+  engine.includes('recordAudioDiagnostic("step-scheduled"'),
+  "Creator logger must be opt-in, bounded and capture scheduling events");
+console.log("PASS audio diagnostics: opt-in bounded event logger captures scheduler and step events");
 const countIn = sliceBetween("function beginCountIn(", "function scheduleStep(");
 if (countIn.includes('recordMode==="MIDI"') && countIn.includes("startTransport(continuePosition,true,transportAt)")) {
   console.log("PASS audio count-in: MIDI transport is started against its scheduled AudioContext time");
