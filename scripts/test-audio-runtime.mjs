@@ -317,6 +317,9 @@ function schedulerHarness(options = {}) {
     loopRecordEnabled: false,
     transportMissedSteps: 0,
     transportRecoveredSteps: 7,
+    transportVisualDiscardedSteps: 0,
+    playheadStep: 5,
+    playheadQueue: [{ step: 6, at: 1.1 }],
     transportMaxLateness: 0.1875,
     transportLastRecoveryAt: 2.5,
     schedulerPollTicks: 120,
@@ -330,6 +333,9 @@ function schedulerHarness(options = {}) {
   const snapshot = state.transportStateSnapshot();
   assert.equal(snapshot.missedSteps, 0);
   assert.equal(snapshot.recoveredSteps, 7);
+  assert.equal(snapshot.visualDiscardedSteps, 0);
+  assert.equal(snapshot.playheadStep, 5);
+  assert.equal(snapshot.playheadQueueDepth, 1);
   assert.equal(snapshot.maxLatenessMs, 187.5);
   assert.equal(snapshot.lastRecoveryAt, 2.5);
   assert.equal(snapshot.stepIndex, 6);
