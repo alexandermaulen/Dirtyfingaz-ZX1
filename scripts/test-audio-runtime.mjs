@@ -584,6 +584,27 @@ function schedulerHarness(options = {}) {
   log("PASS · metronome primes high-tempo beat before a 200 ms main-thread stall");
 }
 
+// A delayed metronome poll skips stale clicks and advances the accent phase instead of bursting.
+{
+  const ticks = [], diagnostics = [];
+  const state = {
+    ctx: { currentTime: 0.8, state: "running" },
+    metronomeEnabled: true,
+    bpm: 120,
+    timeSignature: "4/4",
+    metronomeBeat: 0,
+    nextMetronomeTime: 0.25,
+    metronomeTick(force, at) { ticks.push(at); state.metronomeBeat = (state.metronomeBeat + 1) % 4; },
+    recordAudioDiagnostic(type, details) { diagnostics.push({ type, details }); },
+  };
+  loadFunctions(["musicalTimebase", "scheduleMetronome"], state);
+  state.scheduleMetronome();
+  assert.equal(ticks.length, 2);
+  assert.ok(Math.abs(ticks[0] - 0.803) < 1e-9);
+  assert.ok(diagnostics.some(item => item.type === "metronome-pulse-skip" && item.details.missed === 2));
+  log("PASS · delayed metronome poll skips stale pulses and keeps bar accent phase aligned");
+}
+
 // Count-in polling must not queue clicks while the AudioContext is suspended; it resumes on its frozen clock.
 {
   const clicks = [];
