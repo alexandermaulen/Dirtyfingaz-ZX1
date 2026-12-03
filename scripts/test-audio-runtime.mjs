@@ -95,7 +95,7 @@ function schedulerHarness(options = {}) {
     bpm: 120,
     timeSignature: options.timeSignature || "4/4",
     loopStart: 0,
-    loopEnd: 15,
+    loopEnd: options.loopEnd ?? 15,
     looping: false,
     recording: false,
     loopRecordEnabled: false,
@@ -153,6 +153,21 @@ function schedulerHarness(options = {}) {
   const steps = result.scheduled.map(item => item.step);
   assert.deepEqual(steps, Array.from({ length: 16 }, (_, i) => i));
   log("production scheduler plays a normal 16-step pattern in order");
+}
+
+// 5/4 must schedule all twenty sixteenth-note slots and wrap only after the fifth quarter note.
+{
+  const result = schedulerHarness({ timeSignature: "5/4", loopEnd: 19 });
+  const state = result.state;
+  state.looping = true;
+  for (let ms = 0; ms <= 2750; ms += 20) {
+    state.ctx.currentTime = ms / 1000;
+    state.scheduleStep();
+  }
+  const steps = result.scheduled.map(item => item.step);
+  assert.deepEqual(steps.slice(0, 22), [...Array.from({ length: 20 }, (_, i) => i), 0, 1]);
+  assert.ok(Math.abs((result.scheduled[20].at - result.scheduled[0].at) - 2.5) < 0.01);
+  log("PASS · 5/4 scheduler plays all twenty sixteenth-note steps before bar wrap");
 }
 
 // Full-bar loop must complete all 16 sixteenth-note steps before wrapping.
