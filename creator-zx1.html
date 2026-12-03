@@ -588,6 +588,47 @@ body{background:#041a06;touch-action:manipulation}html,body{overscroll-behavior:
 #unit.unit>.hd .screw{width:22px!important;height:22px!important;flex:0 0 22px!important}
 #unit.unit>.mid{margin-top:5px!important}
 </style>
+
+<style id="zx1-waveform-oval-fit-final">
+/* ZX1 · waveform centrado y extendido dentro del CRT ovalado.
+   Solo modifica la vista normal de muestra; Pattern Edit permanece intacto. */
+#unit.unit .mid>.scr:not(.pr) .v1{
+  width:100%!important;
+  box-sizing:border-box!important;
+  padding:22px 12px 18px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:8px!important;
+}
+#unit.unit .mid>.scr:not(.pr) #wv{
+  display:block!important;
+  flex:0 1 auto!important;
+  width:calc(100% - 12px)!important;
+  max-width:340px!important;
+  height:64px!important;
+  max-height:30%!important;
+  margin:0 auto!important;
+  box-sizing:border-box!important;
+  object-fit:fill;
+}
+#unit.unit .mid>.scr:not(.pr) .l1.trim-readouts,
+#unit.unit .mid>.scr:not(.pr) .l2{
+  width:100%!important;
+  max-width:100%!important;
+}
+@media(max-width:500px){
+  #unit.unit .mid>.scr:not(.pr) .v1{
+    padding:20px 10px 16px!important;
+    gap:7px!important;
+  }
+  #unit.unit .mid>.scr:not(.pr) #wv{
+    width:calc(100% - 8px)!important;
+    max-width:340px!important;
+    height:60px!important;
+    max-height:29%!important;
+  }
+}
+</style>
 </head>
 <body>
 
