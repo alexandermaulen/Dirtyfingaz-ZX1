@@ -10,7 +10,7 @@ function extractFunction(source, name) {
   assert.notEqual(start, -1, "Production function not found: " + name);
   // Find the function body's opening brace, not an object literal in default parameters
   // such as "details={}". The brace is the first one outside the parameter list.
-  let open = -1, parenDepth = 0, headerQuote = null, headerEscaped = false;
+  let open = -1, parenDepth = 1, headerQuote = null, headerEscaped = false;
   for (let i = start + marker.length; i < source.length; i++) {
     const ch = source[i];
     if (headerQuote) {
