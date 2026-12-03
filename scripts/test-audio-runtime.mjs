@@ -72,6 +72,11 @@ function extractFunction(source, name) {
 }
 
 function loadFunctions(names, sandbox) {
+  // Runtime harnesses do not need production telemetry side effects unless a test
+  // explicitly loads the logger implementation or supplies its own stub.
+  if (typeof sandbox.recordAudioDiagnostic !== "function" && !names.includes("recordAudioDiagnostic")) {
+    sandbox.recordAudioDiagnostic = () => null;
+  }
   for (const name of names) {
     const declaration = extractFunction(engine, name);
     vm.runInNewContext(declaration + "; globalThis.__loaded = " + name + ";", sandbox);
