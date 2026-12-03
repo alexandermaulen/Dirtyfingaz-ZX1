@@ -102,6 +102,7 @@ function schedulerHarness(options = {}) {
     refreshSteps() {},
     publishPianoState() {},
     scheduleMetronome() {},
+    recordAudioDiagnostic() { return null; },
     stopTransport() { state.playing = false; },
   };
   loadFunctions(["transportLookaheadSeconds", "recoverTransportSchedule", "advanceTransportStep", "scheduleStep"], state);
