@@ -150,7 +150,7 @@
  function hardwareScratchStart(key){const d=decks[key];if(!d?.audio.src)return;hardwareScratchWasPlaying[key]=!d.audio.paused;d.audio.pause();$("djPlay"+key).textContent="PLAY";$("djPlatter"+key).classList.remove("playing")}
  function hardwareScratch(key,delta){const d=decks[key];if(!d?.audio.src||!Number.isFinite(delta))return;const max=Number.isFinite(d.audio.duration)?d.audio.duration:Math.max(0,d.audio.currentTime+delta);d.audio.currentTime=Math.max(0,Math.min(max,d.audio.currentTime+delta));publishHardwareState()}
  async function hardwareScratchEnd(key){if(!hardwareScratchWasPlaying[key]){publishHardwareState();return}hardwareScratchWasPlaying[key]=false;await hardwarePlay(key)}
- window.ZX1DJMixHardware={state:publishHardwareState,play:hardwarePlay,pause:hardwarePause,cue:hardwareCue,scratchStart:hardwareScratchStart,scratch:hardwareScratch,scratchEnd:hardwareScratchEnd,setFader:value=>{setFader(value);publishHardwareState()}};
+ window.ZX1DJMixHardware={state:publishHardwareState,select:key=>{hardwareSelectedDeck=key==="B"?"B":"A";publishHardwareState()},load:key=>$("djFile"+(key==="B"?"B":"A")).click(),play:hardwarePlay,pause:hardwarePause,cue:hardwareCue,scratchStart:hardwareScratchStart,scratch:hardwareScratch,scratchEnd:hardwareScratchEnd,setFader:value=>{setFader(value);publishHardwareState()}};
  async function connectAnswer(){
   try{
    const answer=decode($("djCodeInput").value);
