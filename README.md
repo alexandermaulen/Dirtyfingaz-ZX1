@@ -65,3 +65,9 @@ Canonical flow for CM-ZX1: `main` is the only development line; do not create ne
 - The nine pads are `PAD_01` through `PAD_09`, with concise accessible labels.
 - Internal identifiers are metadata only; they are not rendered permanently below controls.
 - Dynamically inserted controls are registered by the identity observer. The exhaustive human-reviewed control inventory remains an ongoing task.
+
+
+## Master inventory and module navigation
+- `ZX1-MASTER-INVENTORY.md`: searchable master map of views, engines, navigation, storage, controls, validation files and pending DJ Mix integration.
+- DJ Mix is a separate responsive view in `dj-mix.html`; its current platter/knobs/fader interactions are visual controls, not connected DJ audio processing.
+- Keep `creator-zx1.html` (Sampler) and `dj-mix.html` (DJ Mix) separate until the audio integration contract is designed and tested.
