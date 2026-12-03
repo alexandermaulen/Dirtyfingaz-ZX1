@@ -147,7 +147,8 @@ function schedulerHarness(options = {}) {
 {
   const result = schedulerHarness();
   const state = result.state;
-  state.padHitData.PATTERN_01[1] = Array.from({ length: 32 }, () => []);\n  state.padHitData.PATTERN_01[1][2] = [0.5];
+  state.padHitData.PATTERN_01[1] = Array.from({ length: 32 }, () => []);
+  state.padHitData.PATTERN_01[1][2] = [0.5];
   state.scheduleStep();
   const stepTwo = result.scheduled.filter(item => item.step === 2 && item.pad === 1);
   assert.equal(stepTwo.length, 2);
