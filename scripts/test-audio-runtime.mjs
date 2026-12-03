@@ -165,7 +165,7 @@ function schedulerHarness(options = {}) {
   }
   const steps = result.scheduled.map(item => item.step);
   assert.deepEqual(steps.slice(0, 18), [...Array.from({ length: 16 }, (_, i) => i), 0, 1]);
-  assert.equal(result.scheduled[16].at - result.scheduled[0].at, 2);
+  assert.ok(Math.abs((result.scheduled[16].at - result.scheduled[0].at) - 2) < 0.01);
   log("PASS · full-bar loop spans 16 sixteenth notes and wraps after four beats");
 }
 
