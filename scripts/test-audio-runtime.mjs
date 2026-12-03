@@ -1054,6 +1054,7 @@ function schedulerHarness(options = {}) {
   const indexed = state.emptyPadHitGrid();
   indexed[3] = [0.5, 1/3];
   assert.deepEqual(state.normalizePadHitGrid(indexed), indexed);
+  assert.deepEqual(state.normalizePadHitGrid(JSON.parse(JSON.stringify(indexed))), indexed);
   const legacy = state.normalizePadHitGrid([{ step: 2, offset: 0.25 }, { step: 2, offset: 0.75 }]);
   assert.deepEqual(legacy[2], [0.25, 0.75]);
   assert.equal(legacy.length, 32);
