@@ -78,7 +78,7 @@ body{position:fixed;inset:0;touch-action:manipulation}
 </head>
 <body>
 <div id="dj-app">
-<a id="back" href="creator-zx1.html">← ZX1</a>
+<a id="back" href="index.html" aria-label="Volver al inicio de ZX1">← ZX1</a>
 <div class="topbar"><span id="status">STOPPED</span><button id="sync" type="button">SYNC</button></div>
 <main id="deck" aria-label="DIRTYFINGAZ ZX1 DJ Mix">
 <i class="screw s1"></i><i class="screw s2"></i><i class="screw s3"></i><i class="screw s4"></i>
@@ -109,6 +109,12 @@ platter.addEventListener('pointermove',e=>{if(!drag)return;const a=angle(e);let 
 const end=()=>{if(!drag)return;drag=false;platter.style.transform='';status.textContent=playing?'PLAYING':'STOPPED'};platter.addEventListener('pointerup',end);platter.addEventListener('pointercancel',end);
 document.querySelectorAll('.knob').forEach(k=>{let startY=0,start=50,value=50;k.addEventListener('pointerdown',e=>{startY=e.clientY;start=value;k.setPointerCapture(e.pointerId)});k.addEventListener('pointermove',e=>{if(!k.hasPointerCapture(e.pointerId))return;value=Math.max(0,Math.min(100,start+(startY-e.clientY)*.65));k.style.setProperty('--value',value);k.style.background='conic-gradient(from 220deg,#baff45 '+(value*2.7)+'deg,#062106 0)';k.setAttribute('aria-valuenow',String(Math.round(value)))});k.addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='ArrowRight'){value=Math.min(100,value+1)}else if(e.key==='ArrowDown'||e.key==='ArrowLeft'){value=Math.max(0,value-1)}else return;e.preventDefault();k.setAttribute('aria-valuenow',String(value))})});
 document.getElementById('crossfader').addEventListener('input',e=>{status.textContent='FADER '+e.target.value});
+
+// Volver al host: cierra DJ MIX como vista hermana de CREATOR.
+const backLink=document.getElementById('back');
+backLink?.addEventListener('click',event=>{
+ if(window.parent!==window){event.preventDefault();window.parent.postMessage({type:'zp-host-home-request',protocolVersion:1,source:'dirtyfingaz.zx1'},window.location.origin);}
+});
 })();
 </script>
 </body></html>
