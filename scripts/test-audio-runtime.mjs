@@ -132,6 +132,31 @@ function schedulerHarness(options = {}) {
   log("PASS · empty steps advance the transport and playhead without triggering audio");
 }
 
+// Opt-in audio logger stays disabled by default and keeps a bounded recent-event ring.
+{
+  const state = {
+    audioLoggerEnabled: false,
+    audioLoggerEvents: [],
+    audioLoggerSequence: 0,
+    performance: { now: () => 1234.56 },
+    ctx: { currentTime: 2.5, state: "running" },
+    bpm: 120,
+    stepIndex: 3,
+    transportPatternId: "PATTERN_01",
+  };
+  loadFunctions(["recordAudioDiagnostic", "audioLoggerSnapshot"], state);
+  assert.equal(state.recordAudioDiagnostic("ignored"), null);
+  assert.equal(state.audioLoggerSnapshot().count, 0);
+  state.audioLoggerEnabled = true;
+  for (let i = 0; i < 130; i++) state.recordAudioDiagnostic("test-event", { index: i });
+  const snapshot = state.audioLoggerSnapshot();
+  assert.equal(snapshot.enabled, true);
+  assert.equal(snapshot.count, 128);
+  assert.equal(snapshot.events[0].details.index, 2);
+  assert.equal(snapshot.events[127].details.index, 129);
+  log("PASS · opt-in audio logger is off by default and retains only the latest 128 events");
+}
+
 // TAP tempo keeps a rolling five-tap median instead of resetting after each BPM update.
 {
   const times = [1000, 1500, 2000, 2500, 3000, 3500];
