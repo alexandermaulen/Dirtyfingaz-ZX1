@@ -16,6 +16,10 @@
 | ZX1-HOST-01 | ZX1 HOST / HOME | `index.html` | Entrada host, navegación de vistas e iframe Creator | Existente |
 | ZX1-ENGINE-01 | CREATOR AUDIO ENGINE | `creator-engine.html` | Motor de audio aislado, transporte, samples, patrones y comunicación con Creator | Existente; referencia central para futura integración DJ |
 | ZX1-VIEW-02 | DJ MIX / TURNTABLE VIEW | `dj-mix.html` | Página independiente DJ Mix, plato digital, menú curvo, 3 knobs y fader vertical | Prototipo visual/interactivo; audio DJ real pendiente |
+| ZX1-DJMIX-HOST-01 | DJ MIX HOST · DUAL DECK | `index.html` + `dj-mix.js` | Vista DJ Mix existente del host: Deck A/B, carga de archivos, play/pause, CUE, crossfader local y modo AMIGO con señalización P2P | Código presente; QA de audio/dispositivos pendiente |
+| ZX1-DJMIX-HOST-CSS-01 | DJ MIX HOST STYLES | `dj-mix.css` | Estilos de la vista dual-deck existente en el host | Vinculado desde `index.html`; no es el CSS de `dj-mix.html` |
+| ZX1-DJMIX-HOST-AUDIO-01 | DJ MIX HOST AUDIO LOGIC | `dj-mix.js` | Web Audio para dos decks, mezcla/crossfader y conexión P2P entre teléfonos | Implementación existente; no confundir con la vista hardware nueva |
+| ZX1-DJMIX-HW-01 | DJ MIX HARDWARE VIEW | `dj-mix.html` | Nueva página hardware con plato, media luna, tres perillas y fader responsive | UI visual; aún no conectada al audio host |
 | ZX1-DJ-STYLE-01 | DJ MIX VISUAL STYLE | CSS interno de `dj-mix.html` | CRT completo, scanlines, pixel art, Game Boy/Nokia 90s, relieve 2D/3D y verde neón | Incluido en DJ MIX |
 | ZX1-DJ-ORIENT-01 | DJ MIX RESPONSIVE LAYOUT | CSS `@media(orientation:portrait/landscape)` en `dj-mix.html` | Reorganiza el deck para vertical y horizontal | Implementado en código; pendiente QA físico iPhone 11 |
 | ZX1-DJ-INTERACT-01 | DJ MIX BASIC INTERACTION | JavaScript interno de `dj-mix.html` | Movimiento visual del plato, pointer scratch visual, selección de menú, knobs UI y fader UI | Interacción visual; no procesa audio real |
@@ -54,17 +58,23 @@ Composición vertical:
 - No debe perderse el estado de la vista al cambiar orientación.
 - La referencia visual entregada en el chat no está guardada como archivo de imagen dentro del repositorio. El CSS/HTML actual recrea el lenguaje visual; no afirmar que la imagen original está incorporada como asset.
 
-## 4. DJ MIX · funciones que faltan conectar
+## 4. DJ MIX · arquitectura y conexión pendiente
 
-No confundir controles visuales con motor DJ terminado. Pendiente para una fase posterior:
-1. Integrar carga y selección de pistas.
-2. Implementar deck(s) de audio reales y transporte.
-3. Conectar scratch al audio del deck, con control de velocidad/posición.
-4. Implementar CUE, SYNC, LOOP, FX, EQ y BROWSE funcionales.
-5. Conectar las tres perillas a parámetros de audio documentados.
-6. Conectar el fader a mezcla real y definir si actúa como crossfader u otro fader.
-7. Definir el contrato DJ Mix ↔ `creator-engine.html` antes de editar el motor.
-8. Preservar estado al girar el dispositivo y probar vertical/horizontal en Safari iPhone 11.
+Hay dos superficies DJ distintas y no deben confundirse:
+
+- **DJ MIX HOST (existente):** `index.html` contiene el módulo dual-deck; `dj-mix.js` implementa carga de audio en Deck A/B, play/pause, CUE al inicio, crossfader local y modo AMIGO con señalización/conexión P2P entre dos teléfonos. `dj-mix.css` da estilo a este módulo. El código existe; su QA real de audio, permisos, Safari y conexión entre dispositivos debe verificarse por separado.
+- **DJ MIX HARDWARE VIEW (nueva):** `dj-mix.html` recrea la referencia física verde CRT, plato visual, menú curvo, tres knobs y fader con layouts vertical/horizontal. Sus interacciones son visuales y todavía no controlan los decks de `index.html`.
+
+Trabajo futuro: conectar la nueva vista hardware con las funciones ya existentes del DJ MIX HOST, reutilizando el módulo de audio donde corresponda y sin duplicar AudioContexts ni estados. Antes de tocar `creator-engine.html`, definir si realmente hace falta; el motor Creator no se modifica por defecto.
+
+Pendientes de la nueva vista hardware:
+1. Enlazar LOAD/BROWSE con la selección/carga de pistas del host.
+2. Conectar PLAY/PAUSE y CUE al deck activo.
+3. Conectar el plato táctil a scratch real con posición/velocidad de audio.
+4. Definir CUE/SYNC/LOOP/FX/EQ y su correspondencia con las funciones existentes; no declarar SYNC/LOOP/FX/EQ implementados si no existen en el host.
+5. Conectar las tres perillas a parámetros de audio definidos.
+6. Conectar el fader visual al crossfader real existente.
+7. Preservar estado al girar y probar vertical/horizontal en Safari iPhone 11.
 
 ## 5. Reglas de intervención
 
