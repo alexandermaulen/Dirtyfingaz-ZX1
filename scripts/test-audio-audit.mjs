@@ -125,7 +125,7 @@ console.log("PASS audio voices: shared noise/tone cleanup waits for both voice p
 
 const metronome = sliceBetween("function updateMetronomeTimer()", "function setBpm(");
 const metronomeScheduler = sliceBetween("function scheduleMetronome()", "function stopMetronomeTimer()");
-assert.ok(metronomeScheduler.includes("Math.max(.25,Math.min(.5,interval))"),
+assert.ok(metronomeScheduler.includes("Math.max(.9,Math.min(1.5,interval*2))"),
   "metronome must use adaptive lookahead to protect beat scheduling from brief stalls");
 console.log("PASS audio metronome: adaptive lookahead is applied to scheduled clicks");
 assert.ok(metronome.includes('ctx.state!=="running"') &&
@@ -133,12 +133,12 @@ assert.ok(metronome.includes('ctx.state!=="running"') &&
   "standalone metronome polling must stop while AudioContext is suspended");
 console.log("PASS audio metronome: standalone polling respects AudioContext lifecycle");
 if (metronome.includes("setInterval(scheduleMetronome,20)")) {
-  knownGaps.push("metronome shares the AudioContext clock and adaptive 250–500ms lookahead; standalone/count-in polling remains timer-driven and browser drift measurement is pending");
+  knownGaps.push("metronome shares the AudioContext clock and adaptive 900–1500ms lookahead; standalone/count-in polling remains timer-driven and browser drift measurement is pending");
 }
 const schedulerLifecycle = sliceBetween("function ensureTransportScheduler()", "function handleAudioContextStateChange()");
 const stepScheduler = sliceBetween("function scheduleStep()", "function startTransport(");
 if (schedulerLifecycle.includes("scheduler=setInterval(scheduleStep,20)")) {
-  knownGaps.push("sequencer scheduler polls every 20ms with adaptive 250–750ms lookahead based on observed main-thread stalls; real browser drift and long-stall recovery still need device measurement");
+  knownGaps.push("sequencer scheduler polls every 20ms with adaptive 900–2500ms lookahead based on observed main-thread stalls; real browser drift and long-stall recovery still need device measurement");
 }
 if (!stepScheduler.includes("transportLookaheadSeconds(beat)")) {
   knownGaps.push("sequencer scheduler is missing adaptive AudioContext lookahead");
