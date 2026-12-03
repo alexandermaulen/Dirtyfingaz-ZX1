@@ -2,8 +2,8 @@
  "use strict";
  const $=id=>document.getElementById(id);
  const decks={
-  A:{audio:$("djAudioA"),source:null,gain:null,filter:null,delay:null,delayFeedback:null,delayWet:null,url:null,params:{gain:50,filter:50,fx:0}},
-  B:{audio:$("djAudioB"),source:null,gain:null,filter:null,delay:null,delayFeedback:null,delayWet:null,url:null,params:{gain:50,filter:50,fx:0}}
+  A:{audio:$("djAudioA"),source:null,gain:null,level:null,filter:null,delay:null,delayFeedback:null,delayWet:null,url:null,params:{gain:50,filter:50,fx:0}},
+  B:{audio:$("djAudioB"),source:null,gain:null,level:null,filter:null,delay:null,delayFeedback:null,delayWet:null,url:null,params:{gain:50,filter:50,fx:0}}
  };
  let mode="ALONE",role="A",audioContext=null,masterGain=null,sendDestination=null,remoteGain=null,remoteSource=null,peer=null,dataChannel=null;
  let fader=.5,origin=Math.random().toString(36).slice(2),lastStamp=0,lastOrigin="",connected=false;
@@ -21,11 +21,11 @@
   Object.entries(decks).forEach(([key,d])=>{
    d.source=audioContext.createMediaElementSource(d.audio);
    d.filter=audioContext.createBiquadFilter();d.filter.type="lowpass";d.filter.frequency.value=20000;d.filter.Q.value=.707;
-   d.gain=audioContext.createGain();
+   d.gain=audioContext.createGain();d.level=audioContext.createGain();
    d.delay=audioContext.createDelay(1);d.delay.delayTime.value=.28;
    d.delayFeedback=audioContext.createGain();d.delayFeedback.gain.value=.18;
    d.delayWet=audioContext.createGain();d.delayWet.gain.value=0;
-   d.source.connect(d.filter);d.filter.connect(d.gain);d.gain.connect(masterGain);
+   d.source.connect(d.filter);d.filter.connect(d.level);d.level.connect(d.gain);d.gain.connect(masterGain);
    d.filter.connect(d.delay);d.delay.connect(d.delayWet);d.delayWet.connect(masterGain);
    d.delay.connect(d.delayFeedback);d.delayFeedback.connect(d.delay);
    applyDeckParams(key);
@@ -157,7 +157,7 @@
   if(!audioContext)return;
   const d=decks[key],now=audioContext.currentTime,p=d.params;
   const gainValue=Math.max(0,Math.min(2,(p.gain/50)));
-  d.gain.gain.setTargetAtTime(gainValue,now,.025);
+  d.level.gain.setTargetAtTime(gainValue,now,.025);
   if(p.filter<50){
    d.filter.type="lowpass";
    const t=p.filter/50,frequency=180*Math.pow(20000/180,t);
