@@ -192,17 +192,15 @@ if (countIn.includes("setInterval(")) {
   knownGaps.push("count-in beat polling still uses a 20ms wall-clock interval to queue AudioContext clicks; long-stall behavior needs browser measurement");
 }
 const padRecord = sliceBetween("function hitPad(", "function projectSnapshot(");
-const padRecordQuantize = sliceBetween("function recordedPadStep(", "function audiblePatternAtCurrentTime(");
+const padRecordQuantize = sliceBetween("function padQuantizeQuantum(", "function audiblePatternAtCurrentTime(");
 if (padRecord.includes('recordMode==="MIDI"')) {
-  assert.ok(padRecord.includes("recordedPadStep(elapsed)") &&
+  assert.ok(padRecord.includes("recordedPadPosition(elapsed)") && padRecord.includes("padHitData") &&
     padRecord.includes("audiblePatternAtCurrentTime()"),
     "PAD MIDI recording must use selected step quantization and the audible Song Mode pattern");
   console.log("PASS audio recording: PAD MIDI uses supported quantization and the audible pattern cursor");
 }
-if (padRecordQuantize.includes('"1/4":4') && padRecordQuantize.includes('"1/8":2') &&
-    padRecordQuantize.includes('"1/16":1')) {
-  knownGaps.push("PAD MIDI Step Sequencer recording supports 1/4, 1/8 and 1/16; 1/32/triplet sub-step divisions fall back to 1/16 because the boolean step grid cannot store fractional positions");
-}
+assert.ok(padRecordQuantize.includes('"1/32":.5') && padRecordQuantize.includes('"1/16T":2/3') && padRecordQuantize.includes('"1/32T":1/3'), "PAD MIDI sub-step quantization must retain 1/32 and triplet positions");
+console.log("PASS audio recording: PAD events retain fractional 1/32 and triplet timing");
 
 const loadSession = sliceBetween('async function loadSession(projectId="current")', "function makeProjectId()");
 if (loadSession.includes("Object.assign(padLevels,d.padLevels)") && !loadSession.includes("padConfigsByBank")) {
