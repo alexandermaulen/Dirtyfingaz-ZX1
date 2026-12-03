@@ -464,7 +464,7 @@ function handleAudioResumeFailure(error){
 function recordAudioDiagnostic(type,details={}){if(!audioLoggerEnabled)return null;const event={id:++audioLoggerSequence,atMs:Math.round(performance.now()*100)/100,audioTime:ctx&&Number.isFinite(ctx.currentTime)?Math.round(ctx.currentTime*10000)/10000:null,type:String(type).slice(0,48),bpm,step:stepIndex,pattern:transportPatternId,contextState:ctx?.state||"not-created",details};audioLoggerEvents.push(event);if(audioLoggerEvents.length>128)audioLoggerEvents.splice(0,audioLoggerEvents.length-128);return event}
 function audioLoggerSnapshot(){return {enabled:audioLoggerEnabled,count:audioLoggerEvents.length,capacity:128,events:audioLoggerEvents.slice()}}
 function transportStateSnapshot(){
- return {playing,recording,recordArmed,stepIndex,loopStart,loopEnd,looping,loopRecordEnabled,missedSteps:transportMissedSteps,recoveredSteps:transportRecoveredSteps,visualDiscardedSteps:transportVisualDiscardedSteps,playheadStep,playheadQueueDepth:playheadQueue.length,maxLatenessMs:Math.round(transportMaxLateness*100000)/100,lastRecoveryAt:transportLastRecoveryAt,schedulerPollTicks,maxPollGapMs:Math.round(schedulerMaxPollGapMs*100)/100,activeVoiceNodes:activeVoiceNodes.size,activeVoiceHighWater,lookaheadMs:ctx?Math.round(transportLookaheadSeconds(60/Math.max(40,Math.min(240,bpm))/4)*1000):0}
+ return {playing,recording,recordArmed,stepIndex,loopStart,loopEnd,stepsPerCycle:loopEnd-loopStart+1,stepDurationMs:Math.round(60/Math.max(40,Math.min(240,bpm))/4*1000*100)/100,loopDurationMs:Math.round((loopEnd-loopStart+1)*(60/Math.max(40,Math.min(240,bpm))/4)*1000*100)/100,looping,loopRecordEnabled,missedSteps:transportMissedSteps,recoveredSteps:transportRecoveredSteps,visualDiscardedSteps:transportVisualDiscardedSteps,playheadStep,playheadQueueDepth:playheadQueue.length,maxLatenessMs:Math.round(transportMaxLateness*100000)/100,lastRecoveryAt:transportLastRecoveryAt,schedulerPollTicks,maxPollGapMs:Math.round(schedulerMaxPollGapMs*100)/100,activeVoiceNodes:activeVoiceNodes.size,activeVoiceHighWater,lookaheadMs:ctx?Math.round(transportLookaheadSeconds(60/Math.max(40,Math.min(240,bpm))/4)*1000):0}
 }
 function reconcileTransportPosition(){
  if(!ctx)return stepIndex;
@@ -485,6 +485,7 @@ function reconcileTransportPosition(){
 function advanceTransportStep(){
  if(stepIndex>=loopEnd){
   if(looping){
+   recordAudioDiagnostic("transport-loop-wrap",{loopStart,loopEnd,stepsPerCycle:loopEnd-loopStart+1,stepDurationMs:Math.round((60/Math.max(40,Math.min(240,bpm))/4)*1000*100)/100,loopDurationMs:Math.round((loopEnd-loopStart+1)*(60/Math.max(40,Math.min(240,bpm))/4)*1000*100)/100});
    stepIndex=loopStart;transportEndTime=0;
    if(songMode&&songOrder.length){transportSongPosition=(transportSongPosition+1)%songOrder.length;transportPatternId=songOrder[transportSongPosition]}
    if(recording&&!loopRecordEnabled)stopRecordingOnly();
