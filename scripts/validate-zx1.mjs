@@ -394,7 +394,7 @@ check(ensurePatternStart>=0&&ensurePatternEnd>ensurePatternStart,
   "Pattern initialization function missing");
 if(ensurePatternStart>=0&&ensurePatternEnd>ensurePatternStart){
   const emptyPadGridStart=engine.indexOf("function emptyPadHitGrid()");
-  const emptyPadGridEnd=engine.indexOf("\\nfunction normalizePadHitGrid",emptyPadGridStart);
+  const emptyPadGridEnd=engine.indexOf("\nfunction normalizePadHitGrid",emptyPadGridStart);
   const model=new Function("const patternData={},pianoData={},padHitData={},patternMeta={};"+
     engine.slice(emptyPadGridStart,emptyPadGridEnd)+
     engine.slice(ensurePatternStart,ensurePatternEnd)+
