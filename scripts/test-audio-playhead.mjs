@@ -46,6 +46,7 @@ const state = {
   playing: true,
   ctx: { currentTime: 0, state: "running" },
   bpm: 120,
+  timeSignature: "4/4",
   activePatternId: "PATTERN_01",
   transportPatternId: "PATTERN_01",
   activePad: 1,
@@ -67,7 +68,7 @@ const state = {
   publishPianoState() {},
   recordAudioDiagnostic(type, details) { diagnostics.push({ type, details }); }
 };
-for (const name of ["updatePlayheadFromAudioClock", "queuePlayhead", "stopPlayheadClock"]) {
+for (const name of ["musicalTimebase", "updatePlayheadFromAudioClock", "queuePlayhead", "stopPlayheadClock"]) {
   vm.runInNewContext(extractFunction(name) + ";globalThis.__loaded=" + name, state);
   state[name] = state.__loaded;
   delete state.__loaded;
