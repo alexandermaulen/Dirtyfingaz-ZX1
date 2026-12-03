@@ -151,6 +151,21 @@ function schedulerHarness(options = {}) {
   log("production scheduler plays a normal 16-step pattern in order");
 }
 
+// Full-bar loop must complete all 16 sixteenth-note steps before wrapping.
+{
+  const result = schedulerHarness();
+  const state = result.state;
+  state.looping = true;
+  for (let ms = 0; ms <= 2250 && state.playing; ms += 20) {
+    state.ctx.currentTime = ms / 1000;
+    state.scheduleStep();
+  }
+  const steps = result.scheduled.map(item => item.step);
+  assert.deepEqual(steps.slice(0, 18), [...Array.from({ length: 16 }, (_, i) => i), 0, 1]);
+  assert.equal(result.scheduled[16].at - result.scheduled[0].at, 2);
+  log("PASS · full-bar loop spans 16 sixteenth notes and wraps after four beats");
+}
+
 
 // Empty steps advance the playhead clock without creating audio voices.
 {
@@ -339,6 +354,9 @@ function schedulerHarness(options = {}) {
   assert.equal(snapshot.maxLatenessMs, 187.5);
   assert.equal(snapshot.lastRecoveryAt, 2.5);
   assert.equal(snapshot.stepIndex, 6);
+  assert.equal(snapshot.stepsPerCycle, 16);
+  assert.equal(snapshot.stepDurationMs, 125);
+  assert.equal(snapshot.loopDurationMs, 2000);
   assert.equal(snapshot.schedulerPollTicks, 120);
   assert.equal(snapshot.maxPollGapMs, 180);
   assert.equal(snapshot.activeVoiceNodes, 2);
