@@ -393,14 +393,19 @@ const ensurePatternEnd=engine.indexOf("\nfunction resetPatterns",ensurePatternSt
 check(ensurePatternStart>=0&&ensurePatternEnd>ensurePatternStart,
   "Pattern initialization function missing");
 if(ensurePatternStart>=0&&ensurePatternEnd>ensurePatternStart){
-  const model=new Function("const patternData={},pianoData={},patternMeta={};"+
+  const emptyPadGridStart=engine.indexOf("function emptyPadHitGrid()");
+  const emptyPadGridEnd=engine.indexOf("\\nfunction normalizePadHitGrid",emptyPadGridStart);
+  const model=new Function("const patternData={},pianoData={},padHitData={},patternMeta={};"+
+    engine.slice(emptyPadGridStart,emptyPadGridEnd)+
     engine.slice(ensurePatternStart,ensurePatternEnd)+
-    ";return {ensurePattern,patternData,pianoData,patternMeta};")();
+    ";return {ensurePattern,patternData,pianoData,padHitData,patternMeta};")();
   model.ensurePattern("AUDIT_TEST","AUDIT TEST");
   check(Array.from({length:9},(_,i)=>i+1).every(pad=>
     Array.isArray(model.patternData.AUDIT_TEST[pad])&&model.patternData.AUDIT_TEST[pad].length===32&&
     model.patternData.AUDIT_TEST[pad].every(value=>value===false)&&
-    Array.isArray(model.pianoData.AUDIT_TEST[pad])&&model.pianoData.AUDIT_TEST[pad].length===0),
+    Array.isArray(model.pianoData.AUDIT_TEST[pad])&&model.pianoData.AUDIT_TEST[pad].length===0&&
+    Array.isArray(model.padHitData.AUDIT_TEST[pad])&&model.padHitData.AUDIT_TEST[pad].length===32&&
+    model.padHitData.AUDIT_TEST[pad].every(step=>Array.isArray(step))),
     "Each pattern must initialize 9 independent PAD rows with 32-step storage and separate MIDI notes");
 }
 const bankSelectStart=engine.indexOf('runtime.register("creator.bank.select",');
