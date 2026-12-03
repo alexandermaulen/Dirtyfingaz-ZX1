@@ -71,3 +71,11 @@ Canonical flow for CM-ZX1: `main` is the only development line; do not create ne
 - `ZX1-MASTER-INVENTORY.md`: searchable master map of views, engines, navigation, storage, controls, validation files and pending DJ Mix integration.
 - DJ Mix is a separate responsive view in `dj-mix.html`; its current platter/knobs/fader interactions are visual controls, not connected DJ audio processing.
 - Keep `creator-zx1.html` (Sampler) and `dj-mix.html` (DJ Mix) separate until the audio integration contract is designed and tested.
+
+
+## DJ MIX · rutas y responsabilidades
+- `index.html` + `dj-mix.css` + `dj-mix.js`: módulo DJ MIX HOST existente, con dos decks, carga de audio, PLAY/PAUSE, CUE, crossfader local y modo AMIGO/P2P. Código presente; QA de dispositivo y conexión debe verificarse.
+- `dj-mix.html`: nueva DJ MIX HARDWARE VIEW basada en la referencia CRT, con plato visual, menú curvo, tres perillas y fader responsive. Todavía no está conectada al audio del host.
+- `creator-zx1.html`: Creator/Sampler, con acceso independiente a `dj-mix.html`.
+- `ZX1-MASTER-INVENTORY.md`: mapa maestro con IDs `ZX1-VIEW-01`, `ZX1-VIEW-02`, `ZX1-DJMIX-HOST-01` y `ZX1-ENGINE-01`.
+- Próxima fase DJ: conectar la nueva vista hardware a los decks y al crossfader existentes, sin duplicar el motor ni alterar Creator.
