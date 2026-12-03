@@ -22,16 +22,20 @@ function check(signature, expected) {
 
 check("4/4", {
   stepsPerBeat: 4, stepsPerBar: 16, stepSeconds: 0.125,
-  beatUnitSeconds: 0.5, barSeconds: 2, groups: [1, 1, 1, 1],
-  accentBeats: [0, 1, 2, 3]
+  beatUnitSeconds: 0.5, barSeconds: 2, groups: [2, 2],
+  accentBeats: [0, 2]
 });
 check("3/4", {
   stepsPerBeat: 4, stepsPerBar: 12, barSeconds: 1.5,
-  groups: [1, 1, 1], accentBeats: [0, 1, 2]
+  groups: [3], accentBeats: [0]
 });
 check("5/4", {
   stepsPerBeat: 4, stepsPerBar: 20, barSeconds: 2.5,
   groups: [3, 2], accentBeats: [0, 3]
+});
+check("3/8", {
+  stepsPerBeat: 2, stepsPerBar: 6, barSeconds: 0.75,
+  groups: [3], accentBeats: [0]
 });
 check("6/8", {
   stepsPerBeat: 2, stepsPerBar: 12, beatUnitSeconds: 0.25,
