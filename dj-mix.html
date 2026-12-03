@@ -93,10 +93,10 @@ body{position:fixed;inset:0;touch-action:manipulation}
 .transport{position:static;display:contents}
 #play,#pause{position:absolute;z-index:5;min-width:clamp(52px,7vw,86px);min-height:clamp(52px,7vw,86px);padding:6px 10px;font-size:clamp(24px,3vw,38px);border:4px solid #020702;border-radius:13px;background:linear-gradient(145deg,#4bd82a,#0a4009);box-shadow:inset 0 0 0 3px #9aff43,0 5px 0 #020702}
 #play{left:4%;top:5%}#pause{left:4%;bottom:5%}
-#menu{height:92%;padding:10px 12px 10px 22px;clip-path:polygon(0 0,58% 0,72% 3%,87% 12%,97% 28%,100% 50%,97% 72%,87% 88%,72% 97%,58% 100%,0 100%,12% 50%);filter:drop-shadow(0 0 3px #aaff37)}
-.menu-inner{border:3px solid #6aff2b;clip-path:polygon(0 0,58% 0,72% 3%,87% 12%,97% 28%,100% 50%,97% 72%,87% 88%,72% 97%,58% 100%,0 100%,12% 50%);background:repeating-linear-gradient(0deg,#0007 0 1px,transparent 1px 3px),linear-gradient(90deg,#031003,#061e07);padding:9px 13px 9px 24px}
+#menu{height:92%;margin-left:clamp(-34px,-2.4vw,-14px);position:relative;z-index:2;padding:10px 12px 10px 22px;clip-path:polygon(0 0,43% 0,62% 3%,79% 10%,91% 22%,98% 36%,100% 50%,98% 64%,91% 78%,79% 90%,62% 97%,43% 100%,0 100%,4% 88%,8% 75%,11% 62%,12% 50%,11% 38%,8% 25%,4% 12%);filter:drop-shadow(0 0 4px #aaff37)}
+.menu-inner{border:3px solid #6aff2b;clip-path:polygon(0 0,43% 0,62% 3%,79% 10%,91% 22%,98% 36%,100% 50%,98% 64%,91% 78%,79% 90%,62% 97%,43% 100%,0 100%,4% 88%,8% 75%,11% 62%,12% 50%,11% 38%,8% 25%,4% 12%);background:repeating-linear-gradient(0deg,#0007 0 1px,transparent 1px 3px),linear-gradient(90deg,#031003,#061e07);padding:9px 13px 9px 24px}
 .menu-vertical{display:none}
-.menu-item{font-size:clamp(17px,2.15vw,30px);color:#a8ff43;text-shadow:0 0 7px #4dff28;border-bottom:2px solid #4bdc2377}
+.menu-item{position:relative;font-size:clamp(17px,2.15vw,30px);color:#a8ff43;text-shadow:0 0 7px #4dff28;border-bottom:0}.menu-item:after{content:"";position:absolute;left:7%;right:7%;bottom:0;height:2px;border-radius:50%;background:#4bdc2377;box-shadow:0 0 5px #39d91c}
 .menu-item.active{background:#baff45;color:#041404}
 #controls{gap:clamp(8px,2vh,18px);padding:4px 0}
 .knob{width:min(100%,clamp(58px,10vh,100px));border:5px solid #020702;background:radial-gradient(circle at 35% 28%,#3e9b22,#0a3009 60%,#010501);box-shadow:0 0 0 3px #a4ff36,0 0 0 6px #020702,0 7px 0 #000,inset 0 0 14px #000}
@@ -110,8 +110,8 @@ body{position:fixed;inset:0;touch-action:manipulation}
  #platter{width:min(88%,42vh);max-width:100%;height:auto}
  #play{left:6%;top:5%;bottom:auto}
  #pause{left:auto;right:6%;top:5%;bottom:auto}
- #menu{grid-column:1;grid-row:2;height:100%;padding:6px 8px 6px 14px;clip-path:polygon(0 0,42% 0,62% 2%,82% 9%,94% 22%,100% 42%,99% 62%,94% 80%,82% 94%,64% 99%,0 100%,4% 94%)}
- .menu-inner{padding:5px 8px 5px 16px;clip-path:polygon(0 0,42% 0,62% 2%,82% 9%,94% 22%,100% 42%,99% 62%,94% 80%,82% 94%,64% 99%,0 100%,4% 94%)}
+ #menu{grid-column:1;grid-row:2;height:100%;margin-left:0;padding:6px 8px 6px 14px;clip-path:polygon(0 0,35% 0,57% 3%,77% 11%,91% 24%,98% 39%,100% 52%,97% 67%,89% 81%,75% 92%,55% 99%,0 100%,3% 88%,7% 75%,10% 62%,11% 50%,10% 38%,7% 25%,3% 12%)}
+ .menu-inner{padding:5px 8px 5px 16px;clip-path:polygon(0 0,35% 0,57% 3%,77% 11%,91% 24%,98% 39%,100% 52%,97% 67%,89% 81%,75% 92%,55% 99%,0 100%,3% 88%,7% 75%,10% 62%,11% 50%,10% 38%,7% 25%,3% 12%)}
  .menu-horizontal{display:none}.menu-vertical{display:flex}
  .menu-item{font-size:clamp(15px,4vw,23px);padding:2px 3px 2px 8px}
  #controls{grid-column:2;grid-row:2;grid-template-rows:repeat(3,minmax(0,1fr));gap:8px}
