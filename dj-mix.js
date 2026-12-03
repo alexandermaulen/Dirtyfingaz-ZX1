@@ -140,6 +140,17 @@
    note("RESPUESTA CREADA · ENVÍALA AL TELÉFONO QUE GENERÓ LA INVITACIÓN");setPeerState("ESPERANDO CONEXIÓN");
   }catch(error){note("NO SE PUDO UNIR: "+error.message)}
  }
+ let hardwareSelectedDeck="A";
+ const hardwareScratchWasPlaying={A:false,B:false};
+ function hardwareState(){const state={fader,mode,connected,decks:{}};Object.entries(decks).forEach(([key,d])=>{state.decks[key]={loaded:!!d.audio.src,playing:!d.audio.paused,currentTime:Number(d.audio.currentTime)||0,duration:Number(d.audio.duration)||0,name:$("djName"+key)?.textContent||"SIN PISTA"}});return state}
+ function publishHardwareState(){const frame=$("mixer-frame");if(frame?.contentWindow)frame.contentWindow.postMessage({type:"zx1-djmix-state",state:hardwareState()},location.origin)}
+ async function hardwarePlay(key){const d=decks[key];if(!d?.audio.src){note("CARGA UNA PISTA EN DECK "+key);publishHardwareState();return}try{await resumeAudio();await d.audio.play();$("djPlay"+key).textContent="PAUSE";$("djPlatter"+key).classList.add("playing");publishHardwareState()}catch(error){note("NO SE PUDO REPRODUCIR: "+error.message)}}
+ function hardwarePause(key){const d=decks[key];if(!d)return;d.audio.pause();$("djPlay"+key).textContent="PLAY";$("djPlatter"+key).classList.remove("playing");publishHardwareState()}
+ function hardwareCue(key){const d=decks[key];if(!d?.audio.src){note("CARGA UNA PISTA EN DECK "+key);return}d.audio.pause();d.audio.currentTime=0;$("djPlay"+key).textContent="PLAY";$("djPlatter"+key).classList.remove("playing");publishHardwareState()}
+ function hardwareScratchStart(key){const d=decks[key];if(!d?.audio.src)return;hardwareScratchWasPlaying[key]=!d.audio.paused;d.audio.pause();$("djPlay"+key).textContent="PLAY";$("djPlatter"+key).classList.remove("playing")}
+ function hardwareScratch(key,delta){const d=decks[key];if(!d?.audio.src||!Number.isFinite(delta))return;const max=Number.isFinite(d.audio.duration)?d.audio.duration:Math.max(0,d.audio.currentTime+delta);d.audio.currentTime=Math.max(0,Math.min(max,d.audio.currentTime+delta));publishHardwareState()}
+ async function hardwareScratchEnd(key){if(!hardwareScratchWasPlaying[key]){publishHardwareState();return}hardwareScratchWasPlaying[key]=false;await hardwarePlay(key)}
+ window.ZX1DJMixHardware={state:publishHardwareState,play:hardwarePlay,pause:hardwarePause,cue:hardwareCue,scratchStart:hardwareScratchStart,scratch:hardwareScratch,scratchEnd:hardwareScratchEnd,setFader:value=>{setFader(value);publishHardwareState()}};
  async function connectAnswer(){
   try{
    const answer=decode($("djCodeInput").value);
@@ -165,11 +176,11 @@
   file.addEventListener("change",()=>{
    const f=file.files?.[0];if(!f)return;
    if(d.url)URL.revokeObjectURL(d.url);d.url=URL.createObjectURL(f);d.audio.src=d.url;d.audio.load();
-   $("djName"+key).textContent=f.name;note("PISTA CARGADA EN DECK "+key);
+   $("djName"+key).textContent=f.name;note("PISTA CARGADA EN DECK "+key);publishHardwareState();
   });
-  d.audio.addEventListener("loadedmetadata",()=>{$("djTime"+key).textContent="00:00 / "+fmt(d.audio.duration)});
-  d.audio.addEventListener("timeupdate",()=>{$("djTime"+key).textContent=fmt(d.audio.currentTime)+" / "+fmt(d.audio.duration)});
-  d.audio.addEventListener("ended",()=>{play.textContent="PLAY";platter.classList.remove("playing")});
+  d.audio.addEventListener("loadedmetadata",()=>{$("djTime"+key).textContent="00:00 / "+fmt(d.audio.duration);publishHardwareState()});
+  d.audio.addEventListener("timeupdate",()=>{$("djTime"+key).textContent=fmt(d.audio.currentTime)+" / "+fmt(d.audio.duration);if(key===hardwareSelectedDeck)publishHardwareState()});
+  d.audio.addEventListener("ended",()=>{play.textContent="PLAY";platter.classList.remove("playing");publishHardwareState()});
   play.addEventListener("click",async()=>{
    if(!d.audio.src){note("CARGA UN ARCHIVO DE AUDIO EN DECK "+key);return}
    try{await resumeAudio();if(d.audio.paused){await d.audio.play();play.textContent="PAUSE";platter.classList.add("playing")}else{d.audio.pause();play.textContent="PLAY";platter.classList.remove("playing")}}
@@ -177,6 +188,6 @@
   });
   cue.addEventListener("click",()=>{d.audio.currentTime=0;d.audio.pause();play.textContent="PLAY";platter.classList.remove("playing")});
  });
- setMode("ALONE");renderFader();
+ setMode("ALONE");renderFader();publishHardwareState();
  window.addEventListener("pagehide",()=>{disconnectPeer();Object.values(decks).forEach(d=>{d.audio.pause();if(d.url)URL.revokeObjectURL(d.url)})});
 })();
