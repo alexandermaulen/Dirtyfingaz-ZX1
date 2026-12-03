@@ -23,7 +23,7 @@
 | ZX1-DJMIX-HW-01 | DJ MIX HARDWARE VIEW | `dj-mix.html` | Nueva página hardware con plato, media luna, tres perillas y fader responsive | UI visual; aún no conectada al audio host |
 | ZX1-DJ-STYLE-01 | DJ MIX VISUAL STYLE | CSS interno de `dj-mix.html` | CRT completo, scanlines, pixel art, Game Boy/Nokia 90s, relieve 2D/3D y verde neón | Incluido en DJ MIX |
 | ZX1-DJ-ORIENT-01 | DJ MIX RESPONSIVE LAYOUT | CSS `@media(orientation:portrait/landscape)` en `dj-mix.html` | Reorganiza el deck para vertical y horizontal | Implementado en código; pendiente QA físico iPhone 11 |
-| ZX1-DJ-INTERACT-01 | DJ MIX BASIC INTERACTION | JavaScript interno de `dj-mix.html` + `index.html` + `dj-mix.js` | Selector A/B, PLAY/PAUSE, CUE, scratch temporal y crossfader enlazados al motor host mediante postMessage validado | Integración parcial de audio real; knobs y SYNC/LOOP/FX/EQ pendientes; QA de dispositivo pendiente |
+| ZX1-DJ-INTERACT-01 | DJ MIX BASIC INTERACTION | JavaScript interno de `dj-mix.html` + `index.html` + `dj-mix.js` | Selector A/B, PLAY/PAUSE, CUE, scratch temporal y crossfader enlazados al motor host mediante postMessage validado | Integración parcial de audio real; GAIN/FILTER/FX conectados; SYNC/LOOP/EQ de bandas pendientes; QA de dispositivo pendiente |
 | ZX1-NAV-01 | CREATOR DJ MIX ENTRY | `creator-zx1.html` | Acceso visible DJ MIX desde la superficie Creator | Añadido; verificar ubicación visual y flujo desde host |
 | ZX1-STORAGE-01 | PROJECT / SAMPLE STORAGE | `zp-storage.js` | Persistencia local de proyectos y samples | Existente; no modificar para DJ Mix sin contrato explícito |
 | ZX1-CORE-01 | COMMAND CORE | `zp-core.js` | Registro y ejecución de comandos internos | Existente |
@@ -77,17 +77,21 @@ Pendientes de la nueva vista hardware:
 6. Conectar el fader visual al crossfader real existente.
 7. Preservar estado al girar y probar vertical/horizontal en Safari iPhone 11.
 
-### 4.1 Búsqueda por controles · DJ MIX HARDWARE VIEW\n\nDecisión aprobada: **un solo plato físico grande con selector A/B**. El deck seleccionado recibe PLAY/PAUSE, CUE y scratch; el crossfader controla la mezcla A/B del host. La interfaz no crea un AudioContext propio. La comunicación usa mensajes de origen verificado entre el iframe y el host.
+### 4.1 Búsqueda por controles · DJ MIX HARDWARE VIEW
+
+Decisión aprobada: **un solo plato físico grande con selector A/B**. El deck seleccionado recibe PLAY/PAUSE, CUE y scratch; el crossfader controla la mezcla A/B del host. La interfaz no crea un AudioContext propio. La comunicación usa mensajes de origen verificado entre el iframe y el host.
 
 | Nombre fácil | Selector / ID actual en `dj-mix.html` | Estado |
 |---|---|---|
-| DJ DECK SELECTOR | `#selectA`, `#selectB` | Selector A/B conectado al motor host |\n| DJ BROWSE / LOAD | `.menu-item[data-menu="BROWSE"]` | Abre el selector en la vista hardware y transfiere el archivo seleccionado al deck activo del host |\n| DJ PLAY | `#play` | PLAY del deck seleccionado, motor host |
+| DJ DECK SELECTOR | `#selectA`, `#selectB` | Selector A/B conectado al motor host |
+| DJ BROWSE / LOAD | `.menu-item[data-menu="BROWSE"]` | Abre el selector en la vista hardware y transfiere el archivo seleccionado al deck activo del host |
+| DJ PLAY | `#play` | PLAY del deck seleccionado, motor host |
 | DJ PAUSE | `#pause` | PAUSE del deck seleccionado, motor host |
 | DJ PLATTER / SCRATCH | `#platter` | Scratch mediante ajuste temporal del audio del deck seleccionado; scratch de vinilo avanzado pendiente |
 | DJ MENU | `#menu`, `.menu-item[data-menu]` | Selección visual BROWSE/CUE/SYNC/LOOP/FX/EQ/SETUP |
-| DJ KNOB GAIN | `.knob[data-knob="GAIN"]` | UI solamente |
-| DJ KNOB FILTER | `.knob[data-knob="FILTER"]` | UI solamente |
-| DJ KNOB FX | `.knob[data-knob="FX"]` | UI solamente |
+| DJ KNOB GAIN | `.knob[data-knob="GAIN"]` | Gain por deck real (0–2×), independiente para A/B |
+| DJ KNOB FILTER | `.knob[data-knob="FILTER"]` | BiquadFilter real por deck; low-pass a la izquierda, high-pass a la derecha y neutro al centro |
+| DJ KNOB FX | `.knob[data-knob="FX"]` | Delay wet por deck con feedback limitado y retardo de 280 ms |
 | DJ CROSS FADER | `#crossfader` | Controla `#djFader` del host y su mezcla Web Audio |
 | DJ STATUS | `#status` | Estado visual |
 
@@ -105,7 +109,7 @@ Pendientes de la nueva vista hardware:
 | CROSS FADER | `#djFader` | `index.html` + `dj-mix.js` |
 | AMIGO / P2P | `#djPeer`, `#djCreateInvite`, `#djAcceptInvite`, `#djConnectAnswer`, `#djHangup` | `index.html` + `dj-mix.js` |
 
-Los nombres de búsqueda son etiquetas documentales. El puente hardware-host valida `origin` y `event.source`. Los knobs y SYNC/LOOP/FX/EQ siguen pendientes; no declararlos funcionales hasta implementar su contrato de audio.
+Los nombres de búsqueda son etiquetas documentales. El puente hardware-host valida `origin` y `event.source`. GAIN, FILTER y FX ya actúan sobre nodos Web Audio independientes por deck. SYNC, LOOP y EQ de bandas siguen pendientes; FX es un Delay sencillo, no una suite de efectos.
 
 ## 5. Reglas de intervención
 
