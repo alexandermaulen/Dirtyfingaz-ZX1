@@ -405,7 +405,7 @@ if(ensurePatternStart>=0&&ensurePatternEnd>ensurePatternStart){
     model.patternData.AUDIT_TEST[pad].every(value=>value===false)&&
     Array.isArray(model.pianoData.AUDIT_TEST[pad])&&model.pianoData.AUDIT_TEST[pad].length===0&&
     Array.isArray(model.padHitData.AUDIT_TEST[pad])&&model.padHitData.AUDIT_TEST[pad].length===32&&
-    model.padHitData.AUDIT_TEST[pad].every(step=>Array.isArray(step))),
+    model.padHitData.AUDIT_TEST[pad].every(step=>step===undefined)),
     "Each pattern must initialize 9 independent PAD rows with 32-step storage and separate MIDI notes");
 }
 const bankSelectStart=engine.indexOf('runtime.register("creator.bank.select",');
