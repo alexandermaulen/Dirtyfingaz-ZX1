@@ -37,6 +37,14 @@ main::-webkit-scrollbar{display:none}
 .player{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
 body.creator-mode .app{height:100vh;height:100svh;height:100dvh}
 body.creator-mode main{overflow:hidden}
+
+/* FULLSCREEN DJ MIX: misma navegación de nivel que CREATOR */
+body.mixer-mode{overflow:hidden}
+body.mixer-mode .app{position:fixed;inset:0;max-width:none;width:100%;height:100dvh;margin:0;padding:0;overflow:hidden}
+body.mixer-mode header,body.mixer-mode .hero,body.mixer-mode nav.tabs,body.mixer-mode .player{display:none!important}
+body.mixer-mode main{height:100%;width:100%;margin:0;padding:0;overflow:hidden}
+body.mixer-mode #mixer{display:block!important;height:100%;width:100%;margin:0;padding:0}
+body.mixer-mode #mixer-frame{display:block;width:100%;height:100%;height:100dvh;border:0;background:#041a06}
 </style><link rel="stylesheet" href="./zp-ui-system.css"><link rel="stylesheet" href="./dj-mix.css"></head><body><div class="app">
 <header><div class="brand">📟 DIRTYFINGAZ <span>ZX1</span></div><div class="status">● LED ONLINE</div></header>
 <section class="hero"><div><div class="eyebrow">📡 RED DE AUDIO · 8-BIT MODE</div><h1>RADIO<br><span style="color:var(--lime)">GRID</span> 📻</h1><p>Conecta estaciones. Escucha sesiones. Crea en frecuencia compartida.</p></div><div class="hero-mark"><span>▥</span></div></section>
@@ -53,7 +61,8 @@ body.creator-mode main{overflow:hidden}
 <div class="station"><div class="cover">FM</div><div><strong>BAJA FRECUENCIA</strong><small>Ritmos pausados · 80–100 BPM</small></div><button class="btn ghost" data-play="BAJA FRECUENCIA RADIO" disabled>▶</button></div>
 <div class="station"><div class="cover">XP</div><div><strong>TRASNOCHADO</strong><small>House · Techno · 120–130 BPM</small></div><button class="btn ghost" data-play="TRASNOCHADO RADIO" disabled>▶</button></div></div></div></section>
 <section id="creator" class="view creator-shell"><iframe id="creator-frame" src="./creator-zx1.html" title="DIRTYFINGAZ ZX1 Creator" allow="autoplay"></iframe></section>
-<section id="mixer" class="view">
+<section id="mixer" class="view mixer-shell"><iframe id="mixer-frame" src="./dj-mix.html" title="DIRTYFINGAZ ZX1 DJ MIX" allow="autoplay"></iframe></section>
+<section id="mixer-legacy" class="view" hidden>
 <div id="djMix">
  <div class="dj-heading"><div><div class="eyebrow">MÓDULO 02 · DUAL VINYL</div><h2>DJ MIX</h2></div><small>MEZCLA A / B</small></div>
  <div class="dj-modes" role="group" aria-label="Modo DJ"><button type="button" data-dj-mode="ALONE" class="active">ALONE · UN TELÉFONO</button><button type="button" data-dj-mode="AMIGO">AMIGO · DOS TELÉFONOS</button></div>
@@ -91,6 +100,7 @@ body.creator-mode main{overflow:hidden}
  <audio id="djAudioA" preload="metadata"></audio><audio id="djAudioB" preload="metadata"></audio>
 </div>
 </section>
+</section>
 <section id="music" class="view"><div class="section-head"><div><div class="eyebrow">MÓDULO 03</div><h2>Catálogo musical</h2></div><small>DESCUBRE SONIDOS</small></div><div class="card"><div class="kicker">LANZAMIENTOS DESTACADOS</div><div class="grid" style="margin-top:14px"><div class="s4"><div class="cover" style="width:100%">TC</div><h3>Tapes Cromo</h3><p>Texturas analógicas / cintas de ritmos</p><button class="btn ghost" data-play="Tapes Cromo Radio" disabled>▶ ESCUCHAR</button></div><div class="s4"><div class="cover" style="width:100%">DF</div><h3>Dirtyfingaz</h3><p>Urbano / experimental</p><button class="btn ghost" data-play="Dirtyfingaz Radio" disabled>▶ ESCUCHAR</button></div><div class="s4"><div class="cover" style="width:100%">SP</div><h3>Spacerecords</h3><p>Electrónica / sonidos del futuro</p><button class="btn ghost" data-play="Spacerecords Radio" disabled>▶ ESCUCHAR</button></div></div><div class="notice">Catálogo de demostración. La reproducción real requiere archivos de audio, almacenamiento y conexión al servidor.</div></div></section>
 <section id="radio" class="view"><div class="section-head"><div><div class="eyebrow">📻 MÓDULO 04 · RADIO GRID</div><h2>Estaciones activas</h2></div><small>FRECUENCIAS ABIERTAS</small></div><div class="card station-board"><div class="station-top"><span>▣ RADIO GRID / ROOMS</span><span class="blink">● SCAN</span></div><div class="ticker"><span>▓▓ BUSCANDO FRECUENCIAS ▓▓ CONECTA · ESCUCHA · COLABORA · DIRTYFINGAZ ZX1 ▓▓ &nbsp;</span></div><div class="user-strip"><span>👤 IDENTIDAD</span><strong id="userCode">USER NR/LOCAL</strong><small>IDENTIDAD TEMPORAL · ASIGNADA POR LA SALA</small></div><div class="station-list">
 <div class="room"><div class="room-icon">♫</div><div class="room-info"><strong>01 / BAJA FRECUENCIA</strong><div class="ticker mini"><span>LO-FI ▪ HIP-HOP ▪ DUSTY SAMPLES ▪ EN VIVO ▪ &nbsp;</span></div><small>🎧 Sala abierta · escucha compartida</small></div><span class="live-dot">● OFFLINE</span><div class="room-actions"><button class="btn ghost room-join" data-room="BAJA FRECUENCIA" data-mode="ESPECTADOR" disabled>👁 ESPECTADOR</button><button class="btn room-join" data-room="BAJA FRECUENCIA" data-mode="COLABORADOR" disabled>🎛 COLABORAR</button></div></div>
@@ -109,6 +119,7 @@ body.creator-mode main{overflow:hidden}
   if(!views.some(view=>view.id===id))return;
   current=id;
   document.body.classList.toggle("creator-mode",id==="creator");
+  document.body.classList.toggle("mixer-mode",id==="mixer");
   views.forEach(view=>view.classList.toggle("active",view.id===id));
   tabs.forEach(tab=>tab.classList.toggle("active",tab.dataset.view===id));
   if(id!=="creator")document.querySelector("main")?.scrollTo({top:0,behavior:"smooth"});
@@ -120,6 +131,8 @@ body.creator-mode main{overflow:hidden}
   if(event.origin!==location.origin||event.source!==frame?.contentWindow)return;
   const data=event.data;
   if(data?.type==="zp-host-home-request"&&data.protocolVersion===1&&data.source==="dirtyfingaz.zx1")show("home");
+   const djFrame=document.getElementById("mixer-frame");
+   if(event.origin===location.origin&&event.source===djFrame?.contentWindow&&data?.type==="zp-host-home-request"&&data.protocolVersion===1&&data.source==="dirtyfingaz.zx1")show("home");
  });
  window.addEventListener("keydown",event=>{if(event.key==="Escape"&&current==="creator")show("home")});
 })();
