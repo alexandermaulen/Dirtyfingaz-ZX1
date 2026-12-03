@@ -8,7 +8,22 @@ function extractFunction(source, name) {
   const marker = "function " + name + "(";
   const start = source.indexOf(marker);
   assert.notEqual(start, -1, "Production function not found: " + name);
-  const open = source.indexOf("{", start + marker.length);
+  // Find the function body's opening brace, not an object literal in default parameters
+  // such as "details={}". The brace is the first one outside the parameter list.
+  let open = -1, parenDepth = 0, headerQuote = null, headerEscaped = false;
+  for (let i = start + marker.length; i < source.length; i++) {
+    const ch = source[i];
+    if (headerQuote) {
+      if (headerEscaped) { headerEscaped = false; continue; }
+      if (ch === "\\") { headerEscaped = true; continue; }
+      if (ch === headerQuote) headerQuote = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === "`") { headerQuote = ch; continue; }
+    if (ch === "(") parenDepth++;
+    else if (ch === ")") parenDepth--;
+    else if (ch === "{" && parenDepth === 0) { open = i; break; }
+  }
   assert.notEqual(open, -1, "Function body not found: " + name);
 
   let depth = 0;
@@ -45,6 +60,15 @@ function extractFunction(source, name) {
     }
   }
   throw new Error("Unterminated production function: " + name);
+}
+
+// Default-parameter object literals must not be mistaken for a function body.
+{
+  const declaration = extractFunction(engine, "recordAudioDiagnostic");
+  assert.ok(declaration.includes("details={}"));
+  assert.ok(declaration.includes("audioLoggerEvents.splice"));
+  assert.ok(declaration.endsWith("}"));
+  log("PASS · function extractor preserves default object parameters and the complete function body");
 }
 
 function loadFunctions(names, sandbox) {
