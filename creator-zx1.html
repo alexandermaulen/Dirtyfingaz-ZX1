@@ -703,7 +703,7 @@ function utilityGroupContent(id,body){
   const status=utilityText(window.__zpTunerText||"NOTE -- · WAITING FOR INPUT");status.id="utility-tuner-status";body.append(status);
  }else if(id==="quantize"){
   const row=utilityRow();const check=document.createElement("input");check.type="checkbox";check.checked=!!st.quantizeEnabled;check.addEventListener("change",()=>{if(!check.checked)division.value="OFF";else if(division.value==="OFF")division.value="1/16";utilitySend("creator.quantize.set",{enabled:check.checked,division:division.value})});row.append(check,utilityText("QUANTIZE ON / OFF"));body.append(row);
-  const division=utilitySelect(["OFF","1/4","1/8","1/16","1/32","1/4T","1/8T","1/16T"].map(x=>({value:x,label:x})),st.quantizeDivision||"1/16",v=>{check.checked=v!=="OFF";utilitySend("creator.quantize.set",{enabled:check.checked,division:v})});const r=utilityRow();r.append(utilityText("GRID"),division);body.append(r);
+  const division=utilitySelect(["OFF","1/4","1/8","1/16","1/32","1/4T","1/8T","1/16T","1/32T"].map(x=>({value:x,label:x})),st.quantizeDivision||"1/16",v=>{check.checked=v!=="OFF";utilitySend("creator.quantize.set",{enabled:check.checked,division:v})});const r=utilityRow();r.append(utilityText("GRID · PAD REC + MIDI"),division);body.append(r);
  }else if(id==="audio"){
   body.append(utilityText("AUDIO CONTEXT · "+String(st.audio?.state||"NOT CREATED").toUpperCase()));
   body.append(utilityText(st.audio?.sampleRate?"SAMPLE RATE · "+st.audio.sampleRate+" HZ":"SAMPLE RATE · NOT INITIALIZED"));
