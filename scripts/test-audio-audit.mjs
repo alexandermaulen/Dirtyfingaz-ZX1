@@ -125,20 +125,20 @@ console.log("PASS audio voices: shared noise/tone cleanup waits for both voice p
 
 const metronome = sliceBetween("function updateMetronomeTimer()", "function setBpm(");
 const metronomeScheduler = sliceBetween("function scheduleMetronome()", "function stopMetronomeTimer()");
-assert.ok(metronomeScheduler.includes("Math.max(.25,Math.min(.5,interval))"),
-  "metronome must use adaptive lookahead to protect beat scheduling from brief stalls");
-console.log("PASS audio metronome: adaptive lookahead is applied to scheduled clicks");
+assert.ok(metronomeScheduler.includes("Math.max(.9,Math.min(1.5,interval*8))") && metronomeScheduler.includes("interval=meter.stepSeconds"),
+  "metronome must schedule every step with adaptive lookahead to protect pulse scheduling from brief stalls");
+console.log("PASS audio metronome: adaptive lookahead is applied to every scheduled step");
 assert.ok(metronome.includes('ctx.state!=="running"') &&
   metronome.includes("stopMetronomeTimer()"),
   "standalone metronome polling must stop while AudioContext is suspended");
 console.log("PASS audio metronome: standalone polling respects AudioContext lifecycle");
 if (metronome.includes("setInterval(scheduleMetronome,20)")) {
-  knownGaps.push("metronome shares the AudioContext clock and adaptive 250–500ms lookahead; standalone/count-in polling remains timer-driven and browser drift measurement is pending");
+  knownGaps.push("metronome shares the AudioContext clock and adaptive 900–1500ms lookahead; standalone/count-in polling remains timer-driven and browser drift measurement is pending");
 }
 const schedulerLifecycle = sliceBetween("function ensureTransportScheduler()", "function handleAudioContextStateChange()");
 const stepScheduler = sliceBetween("function scheduleStep()", "function startTransport(");
 if (schedulerLifecycle.includes("scheduler=setInterval(scheduleStep,20)")) {
-  knownGaps.push("sequencer scheduler polls every 20ms with adaptive 250–750ms lookahead based on observed main-thread stalls; real browser drift and long-stall recovery still need device measurement");
+  knownGaps.push("sequencer scheduler polls every 20ms with adaptive 900–2500ms lookahead based on observed main-thread stalls; real browser drift and long-stall recovery still need device measurement");
 }
 if (!stepScheduler.includes("transportLookaheadSeconds(beat)")) {
   knownGaps.push("sequencer scheduler is missing adaptive AudioContext lookahead");
@@ -151,12 +151,13 @@ assert.ok(engine.includes("function recoverTransportSchedule(now,beat)") &&
   stepScheduler.includes("recoverTransportSchedule(now,beat)"),
   "scheduler recovery must re-anchor late time without advancing past the pending logical step");
 console.log("PASS audio scheduler: late recovery preserves every pending step and avoids catch-up bursts");
-assert.ok(engine.includes('runtime.register("creator.bpm.tap",()=>tapBpm())') &&
+assert.ok(engine.includes('runtime.register("creator.bpm.tap",p=>tapBpm(p?.timeStamp))') &&
+  engine.includes('tapButton.onclick=e=>runtime.execute("creator.bpm.tap",{timeStamp:Number.isFinite(e?.timeStamp)?e.timeStamp:performance.now()})') &&
   engine.includes('bpmOnButton=button("BPM ON"),tapButton=button("TAP")') &&
   engine.includes('stepGrid.classList.toggle("bpm-on",metronomeEnabled)') &&
   engine.includes("button:nth-child(4n+1)"),
   "Creator must expose TAP, BPM ON and four-step visual beat markers");
-console.log("PASS audio tempo: TAP, BPM ON and four-beat visual grouping are wired");
+console.log("PASS audio tempo: event-timestamp TAP, per-step BPM ON and four-beat visual grouping are wired");
 assert.ok(engine.includes("function transportStateSnapshot()") &&
   engine.includes('runtime.register("creator.transport.state",()=>transportStateSnapshot())') &&
   engine.includes("maxLatenessMs"),
@@ -192,17 +193,22 @@ if (countIn.includes("setInterval(")) {
   knownGaps.push("count-in beat polling still uses a 20ms wall-clock interval to queue AudioContext clicks; long-stall behavior needs browser measurement");
 }
 const padRecord = sliceBetween("function hitPad(", "function projectSnapshot(");
-const padRecordQuantize = sliceBetween("function recordedPadStep(", "function audiblePatternAtCurrentTime(");
+const padRecordQuantize = sliceBetween("function padQuantizeQuantum(", "function audiblePatternAtCurrentTime(");
 if (padRecord.includes('recordMode==="MIDI"')) {
-  assert.ok(padRecord.includes("recordedPadStep(elapsed)") &&
+  assert.ok(padRecord.includes("recordedPadPosition(elapsed)") && padRecord.includes("padHitData") &&
     padRecord.includes("audiblePatternAtCurrentTime()"),
     "PAD MIDI recording must use selected step quantization and the audible Song Mode pattern");
   console.log("PASS audio recording: PAD MIDI uses supported quantization and the audible pattern cursor");
 }
-if (padRecordQuantize.includes('"1/4":4') && padRecordQuantize.includes('"1/8":2') &&
-    padRecordQuantize.includes('"1/16":1')) {
-  knownGaps.push("PAD MIDI Step Sequencer recording supports 1/4, 1/8 and 1/16; 1/32/triplet sub-step divisions fall back to 1/16 because the boolean step grid cannot store fractional positions");
-}
+assert.ok(padRecordQuantize.includes('"1/32":.5') && padRecordQuantize.includes('"1/16T":2/3') && padRecordQuantize.includes('"1/32T":1/3'), "PAD MIDI sub-step quantization must retain 1/32 and triplet positions");
+console.log("PASS audio recording: PAD events retain fractional 1/32 and triplet timing");
+
+const padHitScheduler = sliceBetween("function scheduleStep()", "function startTransport(");
+assert.ok(padHitScheduler.includes("padHitData[scheduledPatternId]?.[n]?.[scheduledStep]") && !padHitScheduler.includes("padHitData[scheduledPatternId]?.[n].filter("), "PAD event scheduler must index hits by step without scanning the whole pattern");
+assert.ok(engine.includes("padHitEvents:padHitData") && engine.includes("normalizePadHitGrid(pads[n])"), "PAD sub-step events must persist and restore with projects");
+const padOffline = sliceBetween("async function renderAudio(options={})", "/* CORE COMMANDS");
+assert.ok(padOffline.includes("padHitData[patternId]?.[n]?.[step]"), "offline render must include PAD sub-step events");
+console.log("PASS audio recording: indexed PAD sub-step events persist, schedule and render without per-step event scans");
 
 const loadSession = sliceBetween('async function loadSession(projectId="current")', "function makeProjectId()");
 if (loadSession.includes("Object.assign(padLevels,d.padLevels)") && !loadSession.includes("padConfigsByBank")) {

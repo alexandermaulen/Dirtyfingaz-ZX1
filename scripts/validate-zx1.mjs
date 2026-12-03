@@ -222,7 +222,8 @@ check(gui.includes("window.addEventListener('zp-engine-error'") &&
 
 
 check(gui.includes("1/16T"), "Triplet quantization UI missing");
-check(engine.includes('"1/16T":2/3'), "Triplet quantization engine mapping missing");
+check(engine.includes('"1/16T":2/3') && engine.includes('"1/32T":1/3'), "Triplet and 1/32T quantization engine mapping missing");
+check(engine.includes("padHitEvents:padHitData") && engine.includes("padHitData[scheduledPatternId]"), "PAD sub-step event storage or playback missing");
 check(engine.includes('runtime.register("creator.metronome.accent.set"'), "Metronome accent command missing");
 check(engine.includes('runtime.register("creator.metronome.signature.set"'), "Time-signature command missing");
 check(survey.includes("CM-ZX1-01") && survey.includes("CM-ZX1-58"),
@@ -392,15 +393,20 @@ const ensurePatternEnd=engine.indexOf("\nfunction resetPatterns",ensurePatternSt
 check(ensurePatternStart>=0&&ensurePatternEnd>ensurePatternStart,
   "Pattern initialization function missing");
 if(ensurePatternStart>=0&&ensurePatternEnd>ensurePatternStart){
-  const model=new Function("const patternData={},pianoData={},patternMeta={};"+
+  const emptyPadGridStart=engine.indexOf("function emptyPadHitGrid()");
+  const emptyPadGridEnd=engine.indexOf("\nfunction normalizePadHitGrid",emptyPadGridStart);
+  const model=new Function("const patternData={},pianoData={},padHitData={},patternMeta={};"+
+    engine.slice(emptyPadGridStart,emptyPadGridEnd)+
     engine.slice(ensurePatternStart,ensurePatternEnd)+
-    ";return {ensurePattern,patternData,pianoData,patternMeta};")();
+    ";return {ensurePattern,patternData,pianoData,padHitData,patternMeta};")();
   model.ensurePattern("AUDIT_TEST","AUDIT TEST");
   check(Array.from({length:9},(_,i)=>i+1).every(pad=>
-    Array.isArray(model.patternData.AUDIT_TEST[pad])&&model.patternData.AUDIT_TEST[pad].length===16&&
+    Array.isArray(model.patternData.AUDIT_TEST[pad])&&model.patternData.AUDIT_TEST[pad].length===32&&
     model.patternData.AUDIT_TEST[pad].every(value=>value===false)&&
-    Array.isArray(model.pianoData.AUDIT_TEST[pad])&&model.pianoData.AUDIT_TEST[pad].length===0),
-    "Each pattern must initialize 9 independent PAD rows with 16 steps and separate MIDI notes");
+    Array.isArray(model.pianoData.AUDIT_TEST[pad])&&model.pianoData.AUDIT_TEST[pad].length===0&&
+    Array.isArray(model.padHitData.AUDIT_TEST[pad])&&model.padHitData.AUDIT_TEST[pad].length===32&&
+    Object.keys(model.padHitData.AUDIT_TEST[pad]).length===0),
+    "Each pattern must initialize 9 independent PAD rows with 32-step storage and separate MIDI notes");
 }
 const bankSelectStart=engine.indexOf('runtime.register("creator.bank.select",');
 const patternSelectStart=engine.indexOf('runtime.register("creator.pattern.select",',bankSelectStart);

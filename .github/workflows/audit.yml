@@ -20,5 +20,13 @@ jobs:
         uses: actions/checkout@v4
       - name: Validate source and survey contracts
         run: node scripts/validate-zx1.mjs
+      - name: Audit audio engine baseline
+        run: node scripts/test-audio-audit.mjs
+      - name: Reproduce audio scheduler regressions (simulated clock)
+        run: node scripts/test-audio-runtime.mjs
+      - name: Validate AudioContext playhead (simulated clock)
+        run: node scripts/test-audio-playhead.mjs
+      - name: Validate musical meter and bar accents
+        run: node scripts/test-audio-meter.mjs
       - name: Validate JSON registry
         run: node -e "JSON.parse(require('node:fs').readFileSync('zp-agent-registry.json','utf8')); console.log('Registry JSON OK')"

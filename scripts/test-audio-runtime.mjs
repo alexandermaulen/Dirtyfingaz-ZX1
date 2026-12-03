@@ -93,9 +93,12 @@ function schedulerHarness(options = {}) {
     playing: true,
     ctx: { currentTime: options.now || 0, state: "running" },
     bpm: 120,
+    timeSignature: options.timeSignature || "4/4",
     loopStart: 0,
-    loopEnd: 15,
+    loopEnd: options.loopEnd ?? 15,
     looping: false,
+    recording: false,
+    loopRecordEnabled: false,
     stepIndex: options.step || 0,
     nextStepTime: options.next || 0,
     transportGeneration: 1,
@@ -122,7 +125,8 @@ function schedulerHarness(options = {}) {
     activePad: 1,
     playheadStep: -1,
     pianoData: {},
-    patternData: { PATTERN_01: { 1: Array(16).fill(true) } },
+    padHitData: { PATTERN_01: Object.fromEntries(Array.from({length:9},(_,i)=>[i+1,[]])) },
+    patternData: { PATTERN_01: { 1: Array(32).fill(true) } },
     location: { origin: "https://zx1.test" },
     parent: { postMessage() {} },
     setTimeout(fn) { fn(); },
@@ -133,9 +137,24 @@ function schedulerHarness(options = {}) {
     scheduleMetronome() {},
     recordAudioDiagnostic() { return null; },
     stopTransport() { state.playing = false; },
+    stopRecordingOnly() { state.recording = false; },
   };
-  loadFunctions(["transportLookaheadSeconds", "recoverTransportSchedule", "advanceTransportStep", "scheduleStep"], state);
+  loadFunctions(["musicalTimebase", "transportLookaheadSeconds", "recoverTransportSchedule", "advanceTransportStep", "scheduleStep"], state);
   return { state, scheduled };
+}
+
+// PAD sub-step events are scheduled at their fractional AudioContext time, independently of the sixteenth grid.
+{
+  const result = schedulerHarness();
+  const state = result.state;
+  state.padHitData.PATTERN_01[1] = Array.from({ length: 32 }, () => []);
+  state.padHitData.PATTERN_01[1][2] = [0.5];
+  state.scheduleStep();
+  const stepTwo = result.scheduled.filter(item => item.step === 2 && item.pad === 1);
+  assert.equal(stepTwo.length, 2);
+  assert.ok(Math.abs(stepTwo[0].at - 0.25) < 1e-9);
+  assert.ok(Math.abs(stepTwo[1].at - 0.3125) < 1e-9);
+  log("PASS · scheduler places a recorded 1/32 PAD hit halfway between sixteenth-note steps");
 }
 
 // Normal playback: all 16 steps should be scheduled once and in order.
@@ -151,14 +170,44 @@ function schedulerHarness(options = {}) {
   log("production scheduler plays a normal 16-step pattern in order");
 }
 
+// 5/4 must schedule all twenty sixteenth-note slots and wrap only after the fifth quarter note.
+{
+  const result = schedulerHarness({ timeSignature: "5/4", loopEnd: 19 });
+  const state = result.state;
+  state.looping = true;
+  for (let ms = 0; ms <= 2750; ms += 20) {
+    state.ctx.currentTime = ms / 1000;
+    state.scheduleStep();
+  }
+  const steps = result.scheduled.map(item => item.step);
+  assert.deepEqual(steps.slice(0, 22), [...Array.from({ length: 20 }, (_, i) => i), 0, 1]);
+  assert.ok(Math.abs((result.scheduled[20].at - result.scheduled[0].at) - 2.5) < 0.01);
+  log("PASS · 5/4 scheduler plays all twenty sixteenth-note steps before bar wrap");
+}
+
+// Full-bar loop must complete all 16 sixteenth-note steps before wrapping.
+{
+  const result = schedulerHarness();
+  const state = result.state;
+  state.looping = true;
+  for (let ms = 0; ms <= 2250 && state.playing; ms += 20) {
+    state.ctx.currentTime = ms / 1000;
+    state.scheduleStep();
+  }
+  const steps = result.scheduled.map(item => item.step);
+  assert.deepEqual(steps.slice(0, 18), [...Array.from({ length: 16 }, (_, i) => i), 0, 1]);
+  assert.ok(Math.abs((result.scheduled[16].at - result.scheduled[0].at) - 2) < 0.01);
+  log("PASS · full-bar loop spans 16 sixteenth notes and wraps after four beats");
+}
+
 
 // Empty steps advance the playhead clock without creating audio voices.
 {
   const result = schedulerHarness();
-  result.state.patternData = { PATTERN_01: { 1: Array(16).fill(false) } };
+  result.state.patternData = { PATTERN_01: { 1: Array(32).fill(false) } };
   result.state.scheduleStep();
   assert.equal(result.scheduled.length, 0);
-  assert.deepEqual(result.state.playheadQueue.map(item => item.step), [0, 1]);
+  assert.deepEqual(result.state.playheadQueue.map(item => item.step), Array.from({ length: 8 }, (_, i) => i));
   log("PASS · empty steps advance the transport and playhead without triggering audio");
 }
 
@@ -204,17 +253,17 @@ function schedulerHarness(options = {}) {
   log("PASS · TAP tempo calculates from a rolling five-tap interval median");
 }
 
-// Adaptive lookahead starts at 250–500 ms and expands only after measured scheduler stalls.
+// Adaptive lookahead keeps at least 900 ms queued and expands after measured scheduler stalls.
 {
   const state = {};
   loadFunctions(["transportLookaheadSeconds"], state);
-  assert.equal(state.transportLookaheadSeconds(60 / 120 / 4), 0.25);
-  assert.equal(state.transportLookaheadSeconds(60 / 240 / 4), 0.25);
-  assert.equal(state.transportLookaheadSeconds(60 / 40 / 4), 0.5);
+  assert.equal(state.transportLookaheadSeconds(60 / 120 / 4), 1);
+  assert.equal(state.transportLookaheadSeconds(60 / 240 / 4), 0.9);
+  assert.equal(state.transportLookaheadSeconds(60 / 40 / 4), 1.5);
   state.schedulerMaxPollGapMs = 200;
-  assert.ok(Math.abs(state.transportLookaheadSeconds(60 / 120 / 4) - 0.42) < 1e-9);
+  assert.ok(Math.abs(state.transportLookaheadSeconds(60 / 120 / 4) - 1.17) < 1e-9);
   state.schedulerMaxPollGapMs = 1000;
-  assert.ok(Math.abs(state.transportLookaheadSeconds(60 / 120 / 4) - 0.5) < 1e-9);
+  assert.ok(Math.abs(state.transportLookaheadSeconds(60 / 120 / 4) - 1.97) < 1e-9);
   log("PASS · adaptive lookahead expands after measured scheduler stalls and remains bounded");
 }
 
@@ -224,16 +273,16 @@ function schedulerHarness(options = {}) {
   const state = result.state;
   loadFunctions(["ensureTransportScheduler", "primeTransportScheduler"], state);
   assert.equal(state.primeTransportScheduler(), true);
-  assert.deepEqual(result.scheduled.map(item => item.step), [0, 1]);
+  assert.deepEqual(result.scheduled.map(item => item.step), Array.from({ length: 8 }, (_, i) => i));
   assert.equal(state.scheduler, 51);
   state.ctx.currentTime = 0.2; // 200 ms stall immediately after transport start
   state.scheduleStep();
-  assert.deepEqual(result.scheduled.map(item => item.step), [0, 1, 2, 3]);
-  const expected = [0.003, 0.125, 0.25, 0.375];
+  assert.deepEqual(result.scheduled.map(item => item.step), Array.from({ length: 10 }, (_, i) => i));
+  const expected = [0.003, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1, 1.125];
   result.scheduled.forEach((item, index) => {
     assert.ok(Math.abs(item.at - expected[index]) <= 0.003);
   });
-  log("PASS · transport start primes two musical steps before polling; 200 ms startup stall preserves phase");
+  log("PASS · transport start primes eight musical steps before polling; 200 ms startup stall preserves phase");
 }
 
 // Real scheduler polling gaps are measured and immediately feed the adaptive lookahead.
@@ -247,8 +296,8 @@ function schedulerHarness(options = {}) {
   state.scheduleStep();
   assert.equal(state.schedulerPollTicks, 2);
   assert.equal(state.schedulerMaxPollGapMs, 200);
-  assert.ok(Math.abs(state.transportLookaheadSeconds(60 / 120 / 4) - 0.42) < 1e-9);
-  log("PASS · scheduler measures a 200 ms main-thread gap and extends lookahead to 420 ms");
+  assert.ok(Math.abs(state.transportLookaheadSeconds(60 / 120 / 4) - 1.17) < 1e-9);
+  log("PASS · scheduler measures a 200 ms main-thread gap and extends lookahead to 1170 ms");
 }
 
 // A 200 ms main-thread stall after the lookahead is primed must not lose queued musical steps.
@@ -258,11 +307,11 @@ function schedulerHarness(options = {}) {
   state.scheduleStep();
   state.ctx.currentTime = 0.02;
   state.scheduleStep();
-  assert.deepEqual(result.scheduled.map(item => item.step), [0, 1, 2]);
+  assert.deepEqual(result.scheduled.map(item => item.step), Array.from({ length: 9 }, (_, i) => i));
   state.ctx.currentTime = 0.22; // 200 ms main-thread stall from the preceding scheduler tick
   state.scheduleStep();
-  assert.deepEqual(result.scheduled.map(item => item.step), [0, 1, 2, 3]);
-  const expected = [0.003, 0.125, 0.25, 0.375];
+  assert.deepEqual(result.scheduled.map(item => item.step), Array.from({ length: 10 }, (_, i) => i));
+  const expected = [0.003, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1, 1.125];
   result.scheduled.forEach((item, index) => {
     assert.ok(Math.abs(item.at - expected[index]) <= 0.003,
       "scheduled event must remain on the AudioContext musical phase");
@@ -275,16 +324,17 @@ function schedulerHarness(options = {}) {
   const result = schedulerHarness({ now: 0.2, next: 0, step: 0 });
   const state = result.state;
   state.scheduleStep();
-  assert.deepEqual(result.scheduled.map(item => item.step), [0, 1]);
+  assert.deepEqual(result.scheduled.map(item => item.step), Array.from({ length: 8 }, (_, i) => i));
   assert.equal(state.transportMissedSteps, 0);
   assert.equal(state.transportRecoveredSteps, 2);
-  assert.equal(state.stepIndex, 2);
+  assert.equal(state.stepIndex, 8);
   assert.equal(state.transportLastRecoveryAt, 0.2);
   assert.ok(Math.abs(state.transportMaxLateness - 0.2) < 1e-9);
-  assert.deepEqual(result.scheduled.map(item => item.at), [0.203, 0.328]);
+  const expectedTimes = [0.203, 0.328, 0.453, 0.578, 0.703, 0.828, 0.953, 1.078];
+  result.scheduled.forEach((item, index) => assert.ok(Math.abs(item.at - expectedTimes[index]) < 1e-9));
   state.ctx.currentTime = 0.22;
   state.scheduleStep();
-  assert.deepEqual(result.scheduled.map(item => item.step), [0, 1, 2]);
+  assert.deepEqual(result.scheduled.map(item => item.step), Array.from({ length: 9 }, (_, i) => i));
   log("PASS · cold-start recovery preserves every pending step and resumes in order without a burst");
 }
 
@@ -316,6 +366,9 @@ function schedulerHarness(options = {}) {
     loopRecordEnabled: false,
     transportMissedSteps: 0,
     transportRecoveredSteps: 7,
+    transportVisualDiscardedSteps: 0,
+    playheadStep: 5,
+    playheadQueue: [{ step: 6, at: 1.1 }],
     transportMaxLateness: 0.1875,
     transportLastRecoveryAt: 2.5,
     schedulerPollTicks: 120,
@@ -324,19 +377,26 @@ function schedulerHarness(options = {}) {
     activeVoiceHighWater: 5,
     ctx: { currentTime: 1, state: "running" },
     bpm: 120,
+    timeSignature: "4/4",
   };
-  loadFunctions(["transportLookaheadSeconds", "transportStateSnapshot"], state);
+  loadFunctions(["musicalTimebase", "transportLookaheadSeconds", "transportStateSnapshot"], state);
   const snapshot = state.transportStateSnapshot();
   assert.equal(snapshot.missedSteps, 0);
   assert.equal(snapshot.recoveredSteps, 7);
+  assert.equal(snapshot.visualDiscardedSteps, 0);
+  assert.equal(snapshot.playheadStep, 5);
+  assert.equal(snapshot.playheadQueueDepth, 1);
   assert.equal(snapshot.maxLatenessMs, 187.5);
   assert.equal(snapshot.lastRecoveryAt, 2.5);
   assert.equal(snapshot.stepIndex, 6);
+  assert.equal(snapshot.stepsPerCycle, 16);
+  assert.equal(snapshot.stepDurationMs, 125);
+  assert.equal(snapshot.loopDurationMs, 2000);
   assert.equal(snapshot.schedulerPollTicks, 120);
   assert.equal(snapshot.maxPollGapMs, 180);
   assert.equal(snapshot.activeVoiceNodes, 2);
   assert.equal(snapshot.activeVoiceHighWater, 5);
-  assert.equal(snapshot.lookaheadMs, 400);
+  assert.equal(snapshot.lookaheadMs, 1150);
   log("PASS · transport telemetry separates dropped steps from recovered scheduling delays");
 }
 
@@ -394,14 +454,16 @@ function schedulerHarness(options = {}) {
   let raf = null;
   const state = {
     playing: true,
-    ctx: { currentTime: 1 },
+    ctx: { currentTime: 1, state: "running" },
     bpm: 120,
     playheadQueue: [
-      { step: 2, bank: "A", patternId: "PATTERN_01", at: 0.5 },
-      { step: 3, bank: "A", patternId: "PATTERN_02", at: 0.75 },
-      { step: 4, bank: "A", patternId: "PATTERN_02", at: 1.25 },
+      { step: 2, bank: "A", patternId: "PATTERN_01", at: 0.5, duration: 0.125 },
+      { step: 3, bank: "A", patternId: "PATTERN_02", at: 0.75, duration: 0.125 },
+      { step: 4, bank: "A", patternId: "PATTERN_02", at: 1.25, duration: 0.125 },
     ],
     playheadFrame: 9,
+    playheadCurrentEvent: null,
+    transportVisualDiscardedSteps: 0,
     playheadStep: 1,
     activePatternId: "PATTERN_01",
     songMode: true,
@@ -426,25 +488,28 @@ function schedulerHarness(options = {}) {
   log("PASS · audio-clock playhead applies latest due event and does not replay stale visual callbacks");
 }
 
-// The playhead queue collapses stale visual backlog while preserving the latest due and future events.
+// The playhead queue preserves ordered events until the AudioContext-clock render pass can resolve due steps.
 {
   let raf = null;
   const state = {
-    ctx: { currentTime: 0.5 },
+    ctx: { currentTime: 0.5, state: "running" },
+    bpm: 120,
+    transportVisualDiscardedSteps: 0,
     playheadQueue: [
-      { step: 0, bank: "A", patternId: "PATTERN_01", at: 0.1 },
-      { step: 1, bank: "A", patternId: "PATTERN_01", at: 0.3 },
-      { step: 2, bank: "A", patternId: "PATTERN_01", at: 0.8 },
+      { step: 0, bank: "A", patternId: "PATTERN_01", at: 0.1, duration: 0.125 },
+      { step: 1, bank: "A", patternId: "PATTERN_01", at: 0.3, duration: 0.125 },
+      { step: 2, bank: "A", patternId: "PATTERN_01", at: 0.8, duration: 0.125 },
     ],
     playheadFrame: 0,
+    playheadCurrentEvent: null,
     requestAnimationFrame(fn) { raf = fn; return 12; },
   };
   loadFunctions(["updatePlayheadFromAudioClock", "queuePlayhead"], state);
-  state.queuePlayhead(3, "A", "PATTERN_02", 1.0);
-  assert.deepEqual(state.playheadQueue.map(item => item.step), [1, 2, 3]);
-  assert.equal(state.playheadQueue[0].at, 0.3);
+  state.queuePlayhead(3, "A", "PATTERN_02", 1.0, 0.125);
+  assert.deepEqual(state.playheadQueue.map(item => item.step), [0, 1, 2, 3]);
+  assert.equal(state.playheadQueue[0].at, 0.1);
   assert.equal(typeof raf, "function");
-  log("PASS · delayed playhead backlog is bounded to the latest due event and upcoming events");
+  log("PASS · playhead queue preserves ordered due and future events until the audio-clock render pass");
 }
 
 // BPM changes must preserve the scheduled audio-clock phase and must not emit an immediate click.
@@ -464,6 +529,7 @@ function schedulerHarness(options = {}) {
     metronomeTimer: 41,
     nextMetronomeTime: 1.25,
     metronomeBeat: 2,
+    metronomeStep: 0,
     timeSignature: "4/4",
     ctx: { currentTime: 1 },
     publishRadioState() {},
@@ -473,11 +539,12 @@ function schedulerHarness(options = {}) {
     setInterval() { return ++intervalId; },
     clearInterval(id) { cleared.push(id); },
   };
-  loadFunctions(["stopMetronomeTimer", "updateMetronomeTimer", "setBpm"], sandbox);
+  loadFunctions(["musicalTimebase", "stopMetronomeTimer", "updateMetronomeTimer", "setBpm"], sandbox);
   sandbox.setBpm(128);
   assert.deepEqual(cleared, []);
-  assert.equal(sandbox.metronomeBeat, 2);
-  assert.equal(sandbox.nextMetronomeTime, 1.25);
+  assert.equal(sandbox.metronomeBeat, 1);
+  assert.equal(sandbox.metronomeStep, 4);
+  assert.equal(sandbox.nextMetronomeTime, 1.375);
   assert.equal(sandbox.metronomeTimer, 41);
   assert.equal(sandbox.bpm, 128);
   assert.ok(Math.abs(sandbox.sequenceStartTime - (1.375 - 4 * (60 / 128 / 4))) < 1e-12);
@@ -514,7 +581,7 @@ function schedulerHarness(options = {}) {
   log("PASS · standalone metronome polling pauses on AudioContext suspension and restarts only when running");
 }
 
-// Metronome lookahead must prime the next beat before a 200 ms main-thread stall at high tempo.
+// Metronome lookahead must prime every sixteenth-note step before a 200 ms main-thread stall at high tempo.
 {
   const ticks = [];
   const state = {
@@ -522,16 +589,42 @@ function schedulerHarness(options = {}) {
     metronomeEnabled: true,
     bpm: 240,
     timeSignature: "4/4",
+    metronomeStep: 0,
     nextMetronomeTime: 0.25,
-    metronomeTick(force, at) { ticks.push(at); },
+    metronomeTick(force, at, step) { ticks.push({ at, step }); },
   };
-  loadFunctions(["scheduleMetronome"], state);
+  loadFunctions(["musicalTimebase", "scheduleMetronome"], state);
   state.scheduleMetronome();
-  assert.deepEqual(ticks, [0.25]);
-  state.ctx.currentTime = 0.3; // 200 ms main-thread stall
+  assert.equal(ticks.length, 12);
+  for (let i = 1; i < ticks.length; i++) assert.ok(Math.abs(ticks[i].at - ticks[i - 1].at - 0.0625) < 1e-9);
+  state.ctx.currentTime = 0.3; // 200 ms main-thread stall; already scheduled audio remains queued
   state.scheduleMetronome();
-  assert.deepEqual(ticks, [0.25, 0.5]);
-  log("PASS · metronome primes high-tempo beat before a 200 ms main-thread stall");
+  assert.equal(ticks.length, 16);
+  assert.ok(Math.abs(ticks[12].at - 1.0) < 1e-9);
+  log("PASS · per-step metronome primes audio ahead of a 200 ms main-thread stall");
+}
+
+// A delayed metronome poll skips stale clicks and advances the accent phase instead of bursting.
+{
+  const ticks = [], diagnostics = [];
+  const state = {
+    ctx: { currentTime: 0.8, state: "running" },
+    metronomeEnabled: true,
+    bpm: 120,
+    timeSignature: "4/4",
+    metronomeBeat: 0,
+    metronomeStep: 0,
+    nextMetronomeTime: 0.25,
+    metronomeTick(force, at, step) { ticks.push({ at, step }); },
+    recordAudioDiagnostic(type, details) { diagnostics.push({ type, details }); },
+  };
+  loadFunctions(["musicalTimebase", "scheduleMetronome"], state);
+  state.scheduleMetronome();
+  assert.equal(ticks.length, 8);
+  assert.ok(Math.abs(ticks[0].at - 0.803) < 1e-9);
+  assert.ok(Math.abs(ticks[1].at - ticks[0].at - 0.125) < 1e-9);
+  assert.ok(diagnostics.some(item => item.type === "metronome-pulse-skip" && item.details.missed === 5));
+  log("PASS · delayed metronome poll skips stale pulses and keeps bar accent phase aligned");
 }
 
 // Count-in polling must not queue clicks while the AudioContext is suspended; it resumes on its frozen clock.
@@ -542,6 +635,7 @@ function schedulerHarness(options = {}) {
     ctx: { currentTime: 0, state: "suspended" },
     audio() { return state.ctx; },
     bpm: 120,
+    timeSignature: "4/4",
     recordArmed: true,
     recording: false,
     recordMode: "MIDI",
@@ -552,7 +646,7 @@ function schedulerHarness(options = {}) {
     setInterval(fn, ms) { assert.equal(ms, 20); poll = fn; return 5; },
     clearInterval() {},
   };
-  loadFunctions(["beginCountIn"], state);
+  loadFunctions(["musicalTimebase", "beginCountIn"], state);
   state.beginCountIn(false);
   poll();
   assert.deepEqual(clicks, []);
@@ -571,6 +665,7 @@ function schedulerHarness(options = {}) {
     ctx: { currentTime: 0, state: "running" },
     audio() { return state.ctx; },
     bpm: 120,
+    timeSignature: "4/4",
     recordArmed: true,
     recording: false,
     recordingStartAt: 0,
@@ -585,7 +680,7 @@ function schedulerHarness(options = {}) {
     beginRecording() { recordings++; },
     startTransport(...args) { state.started = args; },
   };
-  loadFunctions(["beginCountIn"], state);
+  loadFunctions(["musicalTimebase", "beginCountIn"], state);
   state.beginCountIn(false);
   for (const now of [0, 0.45, 0.95, 1.45]) {
     state.ctx.currentTime = now;
@@ -601,6 +696,39 @@ function schedulerHarness(options = {}) {
   log("PASS · MIDI count-in primes transport at its scheduled AudioContext start without a wall-clock handoff");
 }
 
+// Compound-meter count-in must count the six eighth-note pulses of a 6/8 bar.
+{
+  const clicks = [];
+  let poll = null;
+  const state = {
+    ctx: { currentTime: 0, state: "running" },
+    audio() { return state.ctx; },
+    bpm: 120,
+    timeSignature: "6/8",
+    recordArmed: true,
+    recording: false,
+    recordMode: "MIDI",
+    metronomeBeat: 0,
+    countInTimer: null,
+    transport: { textContent: "" },
+    metronomeTick(force, at) { clicks.push(at); },
+    setInterval(fn) { poll = fn; return 9; },
+    clearInterval() {},
+    setTimeout(fn) { fn(); },
+    beginRecording() {},
+    startTransport(...args) { state.started = args; },
+  };
+  loadFunctions(["musicalTimebase", "beginCountIn"], state);
+  state.beginCountIn(false);
+  for (const now of [0, 0.3, 0.55, 0.8, 1.05, 1.3]) {
+    state.ctx.currentTime = now;
+    poll();
+  }
+  assert.deepEqual(clicks, [0.06, 0.31, 0.56, 0.81, 1.06, 1.31]);
+  assert.deepEqual(state.started, [false, true, 1.56]);
+  log("PASS · 6/8 count-in plays six eighth-note pulses across one dotted-quarter grouped bar");
+}
+
 // AUDIO count-in waits for the AudioContext clock, including across suspension, before MediaRecorder starts.
 {
   let poll = null, audioPoll = null, recordings = 0;
@@ -609,6 +737,7 @@ function schedulerHarness(options = {}) {
     ctx: { currentTime: 0, state: "running" },
     audio() { return state.ctx; },
     bpm: 120,
+    timeSignature: "4/4",
     recordArmed: true,
     recording: false,
     recordingStartAt: 0,
@@ -622,7 +751,7 @@ function schedulerHarness(options = {}) {
     beginRecording() { recordings++; },
     startTransport(...args) { state.started = args; state.playing = true; },
   };
-  loadFunctions(["scheduleAudioRecordingStart", "beginCountIn"], state);
+  loadFunctions(["musicalTimebase", "scheduleAudioRecordingStart", "beginCountIn"], state);
   state.beginCountIn(false);
   for (const now of [0, 0.45, 0.95, 1.45]) {
     state.ctx.currentTime = now;
@@ -902,24 +1031,41 @@ function schedulerHarness(options = {}) {
   log("PASS · non-looping transport stops after the last scheduled step reaches audio time");
 }
 
-// PAD MIDI recording honors the integer-step quantization divisions supported by the step grid.
+// PAD hits retain fractional sixteenth positions for 1/32 and triplet recording.
 {
   const state = { quantizeEnabled: true, quantizeDivision: "1/4" };
-  loadFunctions(["recordedPadStep"], state);
-  assert.equal(state.recordedPadStep(5.4), 4);
-  assert.equal(state.recordedPadStep(6.1), 8);
+  loadFunctions(["padQuantizeQuantum", "recordedPadPosition"], state);
+  assert.equal(state.recordedPadPosition(5.4), 4);
+  assert.equal(state.recordedPadPosition(6.1), 8);
   state.quantizeDivision = "1/8";
-  assert.equal(state.recordedPadStep(5.1), 6);
+  assert.equal(state.recordedPadPosition(5.1), 6);
   state.quantizeDivision = "1/16";
-  assert.equal(state.recordedPadStep(5.6), 6);
-  state.quantizeEnabled = false;
-  assert.equal(state.recordedPadStep(5.6), 6);
-  state.quantizeEnabled = true;
+  assert.equal(state.recordedPadPosition(5.6), 6);
   state.quantizeDivision = "1/32";
-  assert.equal(state.recordedPadStep(5.6), 6, "sub-step division falls back to the representable 1/16 grid");
+  assert.equal(state.padQuantizeQuantum(), 0.5);
+  assert.equal(state.recordedPadPosition(5.6), 5.5);
   state.quantizeDivision = "1/16T";
-  assert.equal(state.recordedPadStep(5.6), 6, "triplet division falls back until the step grid supports sub-steps");
-  log("PASS · PAD MIDI recording applies 1/4, 1/8 and 1/16 quantization; unsupported sub-step grids fall back explicitly");
+  assert.ok(Math.abs(state.recordedPadPosition(1.34) - 4/3) < 1e-9);
+  state.quantizeDivision = "1/32T";
+  assert.equal(state.padQuantizeQuantum(), 1/3);
+  assert.ok(Math.abs(state.recordedPadPosition(1.34) - 4/3) < 1e-9);
+  state.quantizeEnabled = false;
+  assert.equal(state.recordedPadPosition(5.375), 5.375);
+  log("PASS · PAD MIDI quantization retains fractional 1/32 and triplet hit positions");
+}
+
+// Indexed PAD hit grids survive project save/load normalization and legacy event-list migration.
+{
+  const state = {};
+  loadFunctions(["emptyPadHitGrid", "normalizePadHitGrid"], state);
+  const indexed = state.emptyPadHitGrid();
+  indexed[3] = [0.5, 1/3];
+  assert.deepEqual(state.normalizePadHitGrid(indexed), indexed);
+  assert.deepEqual(state.normalizePadHitGrid(JSON.parse(JSON.stringify(indexed))), indexed);
+  const legacy = state.normalizePadHitGrid([{ step: 2, offset: 0.25 }, { step: 2, offset: 0.75 }]);
+  assert.deepEqual(Array.from(legacy[2]), [0.25, 0.75]);
+  assert.equal(legacy.length, 32);
+  log("PASS · PAD subdivision grids normalize indexed and legacy event-list project data");
 }
 
 // PAD MIDI recording selects the pattern audible at AudioContext time, not a future lookahead pattern.
@@ -933,6 +1079,7 @@ function schedulerHarness(options = {}) {
     recordingStartAt: 0,
     recordMode: "MIDI",
     bpm: 120,
+    timeSignature: "4/4",
     ctx: { currentTime: 0.13 },
     sequenceStartTime: 0,
     loopStart: 0,
@@ -956,7 +1103,8 @@ function schedulerHarness(options = {}) {
     refreshSteps() {},
     publishRadioState() {},
   };
-  loadFunctions(["recordedPadStep", "audiblePatternAtCurrentTime", "hitPad"], state);
+  state.padHitData = { PATTERN_01: { 2: [] }, PATTERN_02: { 2: [] }, PATTERN_03: { 2: [] } };
+  loadFunctions(["musicalTimebase", "padQuantizeQuantum", "recordedPadPosition", "audiblePatternAtCurrentTime", "hitPad"], state);
   state.hitPad(2);
   assert.equal(state.patternData.PATTERN_02[2][2], true);
   assert.equal(state.patternData.PATTERN_01[2][2], false);
@@ -964,6 +1112,30 @@ function schedulerHarness(options = {}) {
   assert.equal(state.activePatternId, "PATTERN_02");
   assert.equal(state.songPosition, 1);
   log("PASS · PAD MIDI hits are written to the currently audible Song Mode pattern, not a future queued pattern");
+}
+
+// A recorded PAD hit can be stored at a fractional step and replayed as a triplet event.
+{
+  const state = {
+    audio() {}, setActivePad() {}, playPad() {},
+    recording: true, playing: true, recordingStartAt: 0, recordMode: "MIDI",
+    bpm: 120, timeSignature: "4/4", ctx: { currentTime: 0.1875 },
+    sequenceStartTime: 0, loopStart: 0, loopEnd: 15,
+    quantizeEnabled: true, quantizeDivision: "1/32",
+    activePatternId: "PATTERN_01", playheadQueue: [], songMode: false,
+    songOrder: ["PATTERN_01"], songPosition: 0,
+    patternData: { PATTERN_01: { 1: Array(32).fill(false) } },
+    padHitData: { PATTERN_01: { 1: Array.from({ length: 32 }, () => []) } },
+    publishPianoState() {}, refreshSteps() {}, publishRadioState() {},
+  };
+  loadFunctions(["musicalTimebase", "padQuantizeQuantum", "recordedPadPosition", "audiblePatternAtCurrentTime", "hitPad"], state);
+  state.hitPad(1);
+  assert.equal(state.patternData.PATTERN_01[1][1], false);
+  assert.deepEqual(state.padHitData.PATTERN_01[1][1], [0.5]);
+  state.ctx.currentTime = 1/6;
+  state.quantizeDivision = "1/16T";
+  assert.ok(Math.abs(state.recordedPadPosition(4/3) - 4/3) < 1e-9);
+  log("PASS · PAD recording stores fractional 1/32 hits as event offsets, not rounded boolean steps");
 }
 
 // RadioRoom Playlist import must retain existing PATTERN_IDs, not only BANK IDs.
@@ -1073,10 +1245,10 @@ function schedulerHarness(options = {}) {
 {
   assert.ok(!extractFunction(engine, "scheduleStep").includes(".filter("));
   const playheadSource = extractFunction(engine, "updatePlayheadFromAudioClock");
-  assert.ok(playheadSource.includes("if(playing&&playheadQueue.length)playheadFrame=requestAnimationFrame"));
+  assert.ok(playheadSource.includes('if(playing&&ctx.state==="running")playheadFrame=requestAnimationFrame'));
   assert.ok(!playheadSource.includes("if(playing)playheadFrame=requestAnimationFrame"));
   const queuePlayheadSource = extractFunction(engine, "queuePlayhead");
-  assert.ok(queuePlayheadSource.includes("while(playheadQueue.length>64)playheadQueue.shift()"));
+  assert.ok(queuePlayheadSource.includes("if(playheadQueue.length>64){const discarded=playheadQueue.length-64;playheadQueue.splice(0,discarded)"));
   assert.ok(queuePlayheadSource.includes("playheadQueue.splice(index,0,event)"));
   const tunerLoopSource = extractFunction(engine, "tunerLoop");
   assert.ok(tunerLoopSource.includes("if(!tunerData||tunerData.length!==tunerAnalyser.fftSize)tunerData=new Float32Array"));
