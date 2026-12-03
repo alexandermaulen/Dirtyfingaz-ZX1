@@ -592,6 +592,7 @@ function schedulerHarness(options = {}) {
     ctx: { currentTime: 0, state: "suspended" },
     audio() { return state.ctx; },
     bpm: 120,
+    timeSignature: "4/4",
     recordArmed: true,
     recording: false,
     recordMode: "MIDI",
@@ -602,7 +603,7 @@ function schedulerHarness(options = {}) {
     setInterval(fn, ms) { assert.equal(ms, 20); poll = fn; return 5; },
     clearInterval() {},
   };
-  loadFunctions(["beginCountIn"], state);
+  loadFunctions(["musicalTimebase", "beginCountIn"], state);
   state.beginCountIn(false);
   poll();
   assert.deepEqual(clicks, []);
@@ -651,6 +652,39 @@ function schedulerHarness(options = {}) {
   log("PASS · MIDI count-in primes transport at its scheduled AudioContext start without a wall-clock handoff");
 }
 
+// Compound-meter count-in must count the six eighth-note pulses of a 6/8 bar.
+{
+  const clicks = [];
+  let poll = null;
+  const state = {
+    ctx: { currentTime: 0, state: "running" },
+    audio() { return state.ctx; },
+    bpm: 120,
+    timeSignature: "6/8",
+    recordArmed: true,
+    recording: false,
+    recordMode: "MIDI",
+    metronomeBeat: 0,
+    countInTimer: null,
+    transport: { textContent: "" },
+    metronomeTick(force, at) { clicks.push(at); },
+    setInterval(fn) { poll = fn; return 9; },
+    clearInterval() {},
+    setTimeout(fn) { fn(); },
+    beginRecording() {},
+    startTransport(...args) { state.started = args; },
+  };
+  loadFunctions(["musicalTimebase", "beginCountIn"], state);
+  state.beginCountIn(false);
+  for (const now of [0, 0.3, 0.55, 0.8, 1.05, 1.3]) {
+    state.ctx.currentTime = now;
+    poll();
+  }
+  assert.deepEqual(clicks, [0.06, 0.31, 0.56, 0.81, 1.06, 1.31]);
+  assert.deepEqual(state.started, [false, true, 1.56]);
+  log("PASS · 6/8 count-in plays six eighth-note pulses across one dotted-quarter grouped bar");
+}
+
 // AUDIO count-in waits for the AudioContext clock, including across suspension, before MediaRecorder starts.
 {
   let poll = null, audioPoll = null, recordings = 0;
@@ -672,7 +706,7 @@ function schedulerHarness(options = {}) {
     beginRecording() { recordings++; },
     startTransport(...args) { state.started = args; state.playing = true; },
   };
-  loadFunctions(["scheduleAudioRecordingStart", "beginCountIn"], state);
+  loadFunctions(["musicalTimebase", "scheduleAudioRecordingStart", "beginCountIn"], state);
   state.beginCountIn(false);
   for (const now of [0, 0.45, 0.95, 1.45]) {
     state.ctx.currentTime = now;
