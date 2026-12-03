@@ -2,8 +2,8 @@
  "use strict";
  const $=id=>document.getElementById(id);
  const decks={
-  A:{audio:$("djAudioA"),source:null,gain:null,url:null},
-  B:{audio:$("djAudioB"),source:null,gain:null,url:null}
+  A:{audio:$("djAudioA"),source:null,gain:null,filter:null,delay:null,delayFeedback:null,delayWet:null,url:null,params:{gain:50,filter:50,fx:0}},
+  B:{audio:$("djAudioB"),source:null,gain:null,filter:null,delay:null,delayFeedback:null,delayWet:null,url:null,params:{gain:50,filter:50,fx:0}}
  };
  let mode="ALONE",role="A",audioContext=null,masterGain=null,sendDestination=null,remoteGain=null,remoteSource=null,peer=null,dataChannel=null;
  let fader=.5,origin=Math.random().toString(36).slice(2),lastStamp=0,lastOrigin="",connected=false;
@@ -18,7 +18,18 @@
   if(!C){note("AUDIO WEB NO DISPONIBLE EN ESTE NAVEGADOR");return}
   audioContext=new C();masterGain=audioContext.createGain();masterGain.gain.value=.92;masterGain.connect(audioContext.destination);
   sendDestination=audioContext.createMediaStreamDestination();remoteGain=audioContext.createGain();remoteGain.gain.value=0;remoteGain.connect(masterGain);
-  Object.entries(decks).forEach(([key,d])=>{d.source=audioContext.createMediaElementSource(d.audio);d.gain=audioContext.createGain();d.source.connect(d.gain);d.gain.connect(masterGain)});
+  Object.entries(decks).forEach(([key,d])=>{
+   d.source=audioContext.createMediaElementSource(d.audio);
+   d.filter=audioContext.createBiquadFilter();d.filter.type="lowpass";d.filter.frequency.value=20000;d.filter.Q.value=.707;
+   d.gain=audioContext.createGain();
+   d.delay=audioContext.createDelay(1);d.delay.delayTime.value=.28;
+   d.delayFeedback=audioContext.createGain();d.delayFeedback.gain.value=.18;
+   d.delayWet=audioContext.createGain();d.delayWet.gain.value=0;
+   d.source.connect(d.filter);d.filter.connect(d.gain);d.gain.connect(masterGain);
+   d.filter.connect(d.delay);d.delay.connect(d.delayWet);d.delayWet.connect(masterGain);
+   d.delay.connect(d.delayFeedback);d.delayFeedback.connect(d.delay);
+   applyDeckParams(key);
+  });
   applyGains();
  }
  async function resumeAudio(){ensureAudio();if(audioContext&&audioContext.state!=="running")await audioContext.resume()}
@@ -142,7 +153,29 @@
  }
  let hardwareSelectedDeck="A";
  const hardwareScratchWasPlaying={A:false,B:false};
- function hardwareState(){const state={fader,mode,connected,decks:{}};Object.entries(decks).forEach(([key,d])=>{state.decks[key]={loaded:!!d.audio.src,playing:!d.audio.paused,currentTime:Number(d.audio.currentTime)||0,duration:Number(d.audio.duration)||0,name:$("djName"+key)?.textContent||"SIN PISTA"}});return state}
+ function applyDeckParams(key){
+  if(!audioContext)return;
+  const d=decks[key],now=audioContext.currentTime,p=d.params;
+  const gainValue=Math.max(0,Math.min(2,(p.gain/50)));
+  d.gain.gain.setTargetAtTime(gainValue,now,.025);
+  if(p.filter<50){
+   d.filter.type="lowpass";
+   const t=p.filter/50,frequency=180*Math.pow(20000/180,t);
+   d.filter.frequency.setTargetAtTime(frequency,now,.025);
+  }else{
+   d.filter.type="highpass";
+   const t=(p.filter-50)/50,frequency=20*Math.pow(1600/20,t);
+   d.filter.frequency.setTargetAtTime(p.filter===50?20:frequency,now,.025);
+  }
+  d.delayWet.gain.setTargetAtTime((p.fx/100)*.42,now,.035);
+ }
+ function hardwareSetKnob(key,name,value){
+  const d=decks[key];if(!d)return;
+  const v=Math.max(0,Math.min(100,Number(value)||0)),param=String(name||"").toLowerCase();
+  if(!["gain","filter","fx"].includes(param))return;
+  d.params[param]=v;applyDeckParams(key);publishHardwareState();
+ }
+ function hardwareState(){const state={fader,mode,connected,decks:{}};Object.entries(decks).forEach(([key,d])=>{state.decks[key]={loaded:!!d.audio.src,playing:!d.audio.paused,currentTime:Number(d.audio.currentTime)||0,duration:Number(d.audio.duration)||0,name:$("djName"+key)?.textContent||"SIN PISTA",params:{...d.params}}});return state}
  function publishHardwareState(){const frame=$("mixer-frame");if(frame?.contentWindow)frame.contentWindow.postMessage({type:"zx1-djmix-state",state:hardwareState()},location.origin)}
  async function hardwarePlay(key){const d=decks[key];if(!d?.audio.src){note("CARGA UNA PISTA EN DECK "+key);publishHardwareState();return}try{await resumeAudio();await d.audio.play();$("djPlay"+key).textContent="PAUSE";$("djPlatter"+key).classList.add("playing");publishHardwareState()}catch(error){note("NO SE PUDO REPRODUCIR: "+error.message)}}
  function hardwarePause(key){const d=decks[key];if(!d)return;d.audio.pause();$("djPlay"+key).textContent="PLAY";$("djPlatter"+key).classList.remove("playing");publishHardwareState()}
@@ -150,7 +183,8 @@
  function hardwareScratchStart(key){const d=decks[key];if(!d?.audio.src)return;hardwareScratchWasPlaying[key]=!d.audio.paused;d.audio.pause();$("djPlay"+key).textContent="PLAY";$("djPlatter"+key).classList.remove("playing")}
  function hardwareScratch(key,delta){const d=decks[key];if(!d?.audio.src||!Number.isFinite(delta))return;const max=Number.isFinite(d.audio.duration)?d.audio.duration:Math.max(0,d.audio.currentTime+delta);d.audio.currentTime=Math.max(0,Math.min(max,d.audio.currentTime+delta));publishHardwareState()}
  async function hardwareScratchEnd(key){if(!hardwareScratchWasPlaying[key]){publishHardwareState();return}hardwareScratchWasPlaying[key]=false;await hardwarePlay(key)}
- function hardwareLoadFile(key,file){const d=decks[key];if(!d||!file)return;if(d.url)URL.revokeObjectURL(d.url);d.url=URL.createObjectURL(file);d.audio.src=d.url;d.audio.load();$("djName"+key).textContent=file.name||"AUDIO CARGADO";note("PISTA CARGADA EN DECK "+key);publishHardwareState()}\n window.ZX1DJMixHardware={state:publishHardwareState,select:key=>{hardwareSelectedDeck=key==="B"?"B":"A";publishHardwareState()},loadFile:hardwareLoadFile,play:hardwarePlay,pause:hardwarePause,cue:hardwareCue,scratchStart:hardwareScratchStart,scratch:hardwareScratch,scratchEnd:hardwareScratchEnd,setFader:value=>{setFader(value);publishHardwareState()}};
+ function hardwareLoadFile(key,file){const d=decks[key];if(!d||!file)return;if(d.url)URL.revokeObjectURL(d.url);d.url=URL.createObjectURL(file);d.audio.src=d.url;d.audio.load();$("djName"+key).textContent=file.name||"AUDIO CARGADO";note("PISTA CARGADA EN DECK "+key);publishHardwareState()}
+ window.ZX1DJMixHardware={state:publishHardwareState,select:key=>{hardwareSelectedDeck=key==="B"?"B":"A";publishHardwareState()},loadFile:hardwareLoadFile,play:hardwarePlay,pause:hardwarePause,cue:hardwareCue,scratchStart:hardwareScratchStart,scratch:hardwareScratch,scratchEnd:hardwareScratchEnd,setFader:value=>{setFader(value);publishHardwareState()},setKnob:hardwareSetKnob};
  async function connectAnswer(){
   try{
    const answer=decode($("djCodeInput").value);
