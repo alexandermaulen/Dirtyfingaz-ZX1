@@ -73,6 +73,7 @@ console.log("Musical meter/timebase OK: quarter-note BPM, denominator pulse, com
 // Metronome emits one pulse for every sixteenth-note step, not only denominator beats.
 assert.ok(source.includes("interval=meter.stepSeconds"), "metronome cadence must use the measured audio step duration");
 assert.ok(source.includes("stepPosition=metronomeStep"), "metronome accents must be derived from the step position");
+assert.ok(source.includes("metronomeTick(true,clickAt,scheduledBeat*meter.stepsPerBeat)"), "count-in must map beat clicks to their real step positions for correct group accents");
 assert.ok(source.includes("metronomeStep=(metronomeStep+1)%meter.stepsPerBar"), "metronome must traverse every step in the selected bar");
 
 function extractFunction(name) {
