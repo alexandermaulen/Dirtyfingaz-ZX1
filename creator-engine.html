@@ -498,7 +498,7 @@ function updatePlayheadFromAudioClock(){
  playheadFrame=0;
  if(!playing||!ctx||ctx.state!=="running")return;
  const now=ctx.currentTime;let latest=null,dueCount=0;
- while(playheadQueue.length&&playheadQueue[0].at<=now+.001){latest=playheadQueue.shift();dueCount++}
+ while(playheadQueue.length&&playheadQueue[0].at<=now){latest=playheadQueue.shift();dueCount++}
  if(latest){
   if(dueCount>1){transportVisualDiscardedSteps+=dueCount-1;recordAudioDiagnostic("playhead-visual-skip",{discarded:dueCount-1,latestStep:latest.step,lateByMs:Math.max(0,now-latest.at)*1000})}
   playheadCurrentEvent=latest;
