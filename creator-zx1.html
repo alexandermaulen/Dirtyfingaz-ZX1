@@ -861,10 +861,74 @@ window.__zpHaptic=window.__zpHaptic||function(kind='detent',duration=5){
 /* Perillas tipo encoder: un clic por cada 4° recorridos, límite solo al cruzarlo. */
 [['VOLUME','<span>MIN</span><span>MAX</span>'],['CTRL 1','ATTACK'],['CTRL 2','DECAY'],['CTRL 3','RELEASE']].forEach(([n,s])=>{
  const k=mk('div','k','<label>'+n+'</label>'),kb=mk('div','knob','<i></i>');k.append(kb,mk('div','sub',s));$('#kn').append(k);bindKnob(kb)});
-function bindKnob(el,inf){let a=0,y0=0,a0=0,on=0,lx=0,ly=0,lastPulse=0,limitSide=0,detentRemainder=0;const set=v=>{const previous=a,next=inf?v:Math.max(-135,Math.min(135,v));a=next;el.style.setProperty('--r',a+'deg');const delta=next-previous;if(Math.abs(delta)>.001){if(!inf&&(next===-135||next===135)){const side=next<0?-1:1;if(limitSide!==side){window.__zpHaptic('limit',14);limitSide=side}detentRemainder=0}else{limitSide=0;detentRemainder+=delta;let emitted=0;while(detentRemainder>=4&&emitted<4){window.__zpHaptic('detent',5);detentRemainder-=4;emitted++}while(detentRemainder<=-4&&emitted<4){window.__zpHaptic('detent',5);detentRemainder+=4;emitted++}}}};const pulse=()=>{if(!el.dataset.rotor)return;const now=performance.now();if(now-lastPulse<90)return;lastPulse=now;document.querySelectorAll('.scr .v1,.scr .v2,.scr .l1,.scr .l2').forEach(node=>{node.classList.remove('zp-value-tick');void node.offsetWidth;node.classList.add('zp-value-tick')})};
- el.addEventListener('pointerdown',e=>{on=1;y0=e.clientY;lx=e.clientX;ly=e.clientY;a0=a;detentRemainder=0;el.setPointerCapture(e.pointerId);window.__zpHaptic('press',7)});
- el.addEventListener('pointermove',e=>{if(!on)return;if(inf){set(a+((e.clientX-lx)-(e.clientY-ly))*1.8);lx=e.clientX;ly=e.clientY}else set(a0+(y0-e.clientY)*2.2);pulse()});
- const up=()=>{if(on)window.__zpHaptic('release',4);on=0};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
+let zx1GyroPermissionPromise=null;
+const requestZX1Gyro=()=>{
+ if(!("DeviceOrientationEvent" in window))return Promise.resolve(false);
+ if(typeof DeviceOrientationEvent.requestPermission!=="function")return Promise.resolve(true);
+ if(!zx1GyroPermissionPromise){
+  try{zx1GyroPermissionPromise=DeviceOrientationEvent.requestPermission().then(value=>value==="granted").catch(()=>false)}
+  catch(_){zx1GyroPermissionPromise=Promise.resolve(false)}
+ }
+ return zx1GyroPermissionPromise;
+};
+function bindKnob(el,inf){
+ let a=0,y0=0,a0=0,on=0,lx=0,ly=0,lastPulse=0,limitSide=0,detentRemainder=0;
+ let gyroActive=false,gyroLast=null;
+ const set=v=>{
+  const previous=a,next=inf?v:Math.max(-135,Math.min(135,v));
+  a=next;el.style.setProperty('--r',a+'deg');
+  const delta=next-previous;
+  if(Math.abs(delta)>.001){
+   if(!inf&&(next===-135||next===135)){
+    const side=next<0?-1:1;
+    if(limitSide!==side){window.__zpHaptic('limit',14);limitSide=side}
+    detentRemainder=0;
+   }else{
+    limitSide=0;detentRemainder+=delta;let emitted=0;
+    while(detentRemainder>=4&&emitted<4){window.__zpHaptic('detent',5);detentRemainder-=4;emitted++}
+    while(detentRemainder<=-4&&emitted<4){window.__zpHaptic('detent',5);detentRemainder+=4;emitted++}
+   }
+  }
+ };
+ const pulse=()=>{
+  if(!el.dataset.rotor)return;
+  const now=performance.now();if(now-lastPulse<90)return;lastPulse=now;
+  document.querySelectorAll('.scr .v1,.scr .v2,.scr .l1,.scr .l2').forEach(node=>{
+   node.classList.remove('zp-value-tick');void node.offsetWidth;node.classList.add('zp-value-tick');
+  });
+ };
+ const orientation=e=>{
+  if(!on||!gyroActive||!Number.isFinite(e.gamma))return;
+  if(gyroLast===null){gyroLast=e.gamma;return}
+  let delta=e.gamma-gyroLast;gyroLast=e.gamma;
+  if(delta>180)delta-=360;if(delta<-180)delta+=360;
+  if(Math.abs(delta)<.12)return;
+  set(a+delta*1.8);pulse();
+ };
+ el.addEventListener('pointerdown',e=>{
+  on=1;gyroActive=false;gyroLast=null;y0=e.clientY;lx=e.clientX;ly=e.clientY;a0=a;detentRemainder=0;
+  el.setPointerCapture(e.pointerId);window.__zpHaptic('press',7);
+  el.dataset.gyroHint="Inclina el iPhone mientras mantienes presionado";
+  requestZX1Gyro().then(granted=>{
+   if(!on)return;
+   gyroActive=granted;gyroLast=null;
+   el.dataset.gyro=granted?"active":"unavailable";
+  });
+ });
+ el.addEventListener('pointermove',e=>{
+  if(!on||gyroActive)return;
+  if(inf){set(a+((e.clientX-lx)-(e.clientY-ly))*1.8);lx=e.clientX;ly=e.clientY}
+  else set(a0+(y0-e.clientY)*2.2);
+  pulse();
+ });
+ window.addEventListener('deviceorientation',orientation,{passive:true});
+ const up=()=>{
+  if(on)window.__zpHaptic('release',4);
+  on=0;gyroActive=false;gyroLast=null;
+  delete el.dataset.gyro;
+ };
+ el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+}
 /* botones */
 const B=(t,cls)=>{const b=mk('div','b '+(cls||''),t);return b};
 function row(cols,tags,btns,cls){const w=mk('div');const tg=mk('div','row tg');tg.style.gridTemplateColumns=cols;
