@@ -539,10 +539,10 @@ function schedulerHarness(options = {}) {
   };
   loadFunctions(["scheduleMetronome"], state);
   state.scheduleMetronome();
-  assert.deepEqual(ticks, [0.25]);
+  assert.deepEqual(ticks, [0.25, 0.5, 0.75]);
   state.ctx.currentTime = 0.3; // 200 ms main-thread stall
   state.scheduleMetronome();
-  assert.deepEqual(ticks, [0.25, 0.5]);
+  assert.deepEqual(ticks, [0.25, 0.5, 0.75, 1.0]);
   log("PASS · metronome primes high-tempo beat before a 200 ms main-thread stall");
 }
 
