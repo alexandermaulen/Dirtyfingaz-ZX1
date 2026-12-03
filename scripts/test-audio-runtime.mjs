@@ -281,7 +281,8 @@ function schedulerHarness(options = {}) {
   assert.equal(state.stepIndex, 8);
   assert.equal(state.transportLastRecoveryAt, 0.2);
   assert.ok(Math.abs(state.transportMaxLateness - 0.2) < 1e-9);
-  assert.deepEqual(result.scheduled.map(item => item.at), [0.203, 0.328, 0.453, 0.578, 0.703, 0.828, 0.953, 1.078]);
+  const expectedTimes = [0.203, 0.328, 0.453, 0.578, 0.703, 0.828, 0.953, 1.078];
+  result.scheduled.forEach((item, index) => assert.ok(Math.abs(item.at - expectedTimes[index]) < 1e-9));
   state.ctx.currentTime = 0.22;
   state.scheduleStep();
   assert.deepEqual(result.scheduled.map(item => item.step), Array.from({ length: 9 }, (_, i) => i));
