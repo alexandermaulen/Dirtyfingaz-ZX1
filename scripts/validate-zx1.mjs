@@ -222,7 +222,8 @@ check(gui.includes("window.addEventListener('zp-engine-error'") &&
 
 
 check(gui.includes("1/16T"), "Triplet quantization UI missing");
-check(engine.includes('"1/16T":2/3'), "Triplet quantization engine mapping missing");
+check(engine.includes('"1/16T":2/3') && engine.includes('"1/32T":1/3'), "Triplet and 1/32T quantization engine mapping missing");
+check(engine.includes("padHitEvents:padHitData") && engine.includes("padHitData[scheduledPatternId]"), "PAD sub-step event storage or playback missing");
 check(engine.includes('runtime.register("creator.metronome.accent.set"'), "Metronome accent command missing");
 check(engine.includes('runtime.register("creator.metronome.signature.set"'), "Time-signature command missing");
 check(survey.includes("CM-ZX1-01") && survey.includes("CM-ZX1-58"),
