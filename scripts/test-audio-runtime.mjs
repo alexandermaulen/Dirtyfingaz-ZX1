@@ -93,6 +93,7 @@ function schedulerHarness(options = {}) {
     playing: true,
     ctx: { currentTime: options.now || 0, state: "running" },
     bpm: 120,
+    timeSignature: options.timeSignature || "4/4",
     loopStart: 0,
     loopEnd: 15,
     looping: false,
@@ -124,7 +125,7 @@ function schedulerHarness(options = {}) {
     activePad: 1,
     playheadStep: -1,
     pianoData: {},
-    patternData: { PATTERN_01: { 1: Array(16).fill(true) } },
+    patternData: { PATTERN_01: { 1: Array(32).fill(true) } },
     location: { origin: "https://zx1.test" },
     parent: { postMessage() {} },
     setTimeout(fn) { fn(); },
@@ -137,7 +138,7 @@ function schedulerHarness(options = {}) {
     stopTransport() { state.playing = false; },
     stopRecordingOnly() { state.recording = false; },
   };
-  loadFunctions(["transportLookaheadSeconds", "recoverTransportSchedule", "advanceTransportStep", "scheduleStep"], state);
+  loadFunctions(["musicalTimebase", "transportLookaheadSeconds", "recoverTransportSchedule", "advanceTransportStep", "scheduleStep"], state);
   return { state, scheduled };
 }
 
@@ -173,7 +174,7 @@ function schedulerHarness(options = {}) {
 // Empty steps advance the playhead clock without creating audio voices.
 {
   const result = schedulerHarness();
-  result.state.patternData = { PATTERN_01: { 1: Array(16).fill(false) } };
+  result.state.patternData = { PATTERN_01: { 1: Array(32).fill(false) } };
   result.state.scheduleStep();
   assert.equal(result.scheduled.length, 0);
   assert.deepEqual(result.state.playheadQueue.map(item => item.step), Array.from({ length: 8 }, (_, i) => i));
@@ -346,8 +347,9 @@ function schedulerHarness(options = {}) {
     activeVoiceHighWater: 5,
     ctx: { currentTime: 1, state: "running" },
     bpm: 120,
+    timeSignature: "4/4",
   };
-  loadFunctions(["transportLookaheadSeconds", "transportStateSnapshot"], state);
+  loadFunctions(["musicalTimebase", "transportLookaheadSeconds", "transportStateSnapshot"], state);
   const snapshot = state.transportStateSnapshot();
   assert.equal(snapshot.missedSteps, 0);
   assert.equal(snapshot.recoveredSteps, 7);
