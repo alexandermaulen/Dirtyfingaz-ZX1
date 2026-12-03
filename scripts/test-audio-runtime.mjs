@@ -96,6 +96,8 @@ function schedulerHarness(options = {}) {
     loopStart: 0,
     loopEnd: 15,
     looping: false,
+    recording: false,
+    loopRecordEnabled: false,
     stepIndex: options.step || 0,
     nextStepTime: options.next || 0,
     transportGeneration: 1,
@@ -133,6 +135,7 @@ function schedulerHarness(options = {}) {
     scheduleMetronome() {},
     recordAudioDiagnostic() { return null; },
     stopTransport() { state.playing = false; },
+    stopRecordingOnly() { state.recording = false; },
   };
   loadFunctions(["transportLookaheadSeconds", "recoverTransportSchedule", "advanceTransportStep", "scheduleStep"], state);
   return { state, scheduled };
