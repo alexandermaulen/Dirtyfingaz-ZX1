@@ -529,6 +529,7 @@ function schedulerHarness(options = {}) {
     metronomeTimer: 41,
     nextMetronomeTime: 1.25,
     metronomeBeat: 2,
+    metronomeStep: 0,
     timeSignature: "4/4",
     ctx: { currentTime: 1 },
     publishRadioState() {},
@@ -542,6 +543,7 @@ function schedulerHarness(options = {}) {
   sandbox.setBpm(128);
   assert.deepEqual(cleared, []);
   assert.equal(sandbox.metronomeBeat, 1);
+  assert.equal(sandbox.metronomeStep, 4);
   assert.equal(sandbox.nextMetronomeTime, 1.375);
   assert.equal(sandbox.metronomeTimer, 41);
   assert.equal(sandbox.bpm, 128);
@@ -579,7 +581,7 @@ function schedulerHarness(options = {}) {
   log("PASS · standalone metronome polling pauses on AudioContext suspension and restarts only when running");
 }
 
-// Metronome lookahead must prime the next beat before a 200 ms main-thread stall at high tempo.
+// Metronome lookahead must prime every sixteenth-note step before a 200 ms main-thread stall at high tempo.
 {
   const ticks = [];
   const state = {
@@ -587,16 +589,19 @@ function schedulerHarness(options = {}) {
     metronomeEnabled: true,
     bpm: 240,
     timeSignature: "4/4",
+    metronomeStep: 0,
     nextMetronomeTime: 0.25,
-    metronomeTick(force, at) { ticks.push(at); },
+    metronomeTick(force, at, step) { ticks.push({ at, step }); },
   };
   loadFunctions(["musicalTimebase", "scheduleMetronome"], state);
   state.scheduleMetronome();
-  assert.deepEqual(ticks, [0.25, 0.5, 0.75]);
-  state.ctx.currentTime = 0.3; // 200 ms main-thread stall
+  assert.equal(ticks.length, 12);
+  for (let i = 1; i < ticks.length; i++) assert.ok(Math.abs(ticks[i].at - ticks[i - 1].at - 0.0625) < 1e-9);
+  state.ctx.currentTime = 0.3; // 200 ms main-thread stall; already scheduled audio remains queued
   state.scheduleMetronome();
-  assert.deepEqual(ticks, [0.25, 0.5, 0.75, 1.0]);
-  log("PASS · metronome primes high-tempo beat before a 200 ms main-thread stall");
+  assert.equal(ticks.length, 16);
+  assert.ok(Math.abs(ticks[12].at - 1.0) < 1e-9);
+  log("PASS · per-step metronome primes audio ahead of a 200 ms main-thread stall");
 }
 
 // A delayed metronome poll skips stale clicks and advances the accent phase instead of bursting.
@@ -608,15 +613,17 @@ function schedulerHarness(options = {}) {
     bpm: 120,
     timeSignature: "4/4",
     metronomeBeat: 0,
+    metronomeStep: 0,
     nextMetronomeTime: 0.25,
-    metronomeTick(force, at) { ticks.push(at); state.metronomeBeat = (state.metronomeBeat + 1) % 4; },
+    metronomeTick(force, at, step) { ticks.push({ at, step }); },
     recordAudioDiagnostic(type, details) { diagnostics.push({ type, details }); },
   };
   loadFunctions(["musicalTimebase", "scheduleMetronome"], state);
   state.scheduleMetronome();
-  assert.equal(ticks.length, 2);
-  assert.ok(Math.abs(ticks[0] - 0.803) < 1e-9);
-  assert.ok(diagnostics.some(item => item.type === "metronome-pulse-skip" && item.details.missed === 2));
+  assert.equal(ticks.length, 8);
+  assert.ok(Math.abs(ticks[0].at - 0.803) < 1e-9);
+  assert.ok(Math.abs(ticks[1].at - ticks[0].at - 0.125) < 1e-9);
+  assert.ok(diagnostics.some(item => item.type === "metronome-pulse-skip" && item.details.missed === 5));
   log("PASS · delayed metronome poll skips stale pulses and keeps bar accent phase aligned");
 }
 
