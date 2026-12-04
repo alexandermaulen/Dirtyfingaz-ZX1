@@ -1540,3 +1540,12 @@ No se adopta Tone.js como reemplazo total ni se migra toda la reproducción a Au
 7. QA físico Safari/iOS, Chromium Android/desktop y pruebas de sesión prolongada.
 
 Estado: arquitectura documentada y baseline auditado; todavía no se ha migrado el scheduler ni se ha medido latencia física. La CI de la documentación/validación estática no equivale a benchmark de audio ni a QA en dispositivos.
+
+
+## Implementación inicial · PPQ clock · 03 DIC 2026
+
+- Nuevo módulo puro zx1-musical-clock.js, sin dependencias DOM/AudioContext, con PPQ 960, divisiones rectas, tresillos, notas con puntillo, conversión BPM/ticks/segundos, compás y swing.
+- creator-engine.html carga el módulo antes del motor inline y usa secondsForDivision(BPM, 1/16) en transporte, gate de nota, grabación MIDI y render offline, preservando la duración actual del step 4/4.
+- scripts/validate-zx1.mjs incluye pruebas deterministas del mapa PPQ, 4/4 y 6/8, tresillos, puntillos, BPM, swing, entradas inválidas y uso desde Creator.
+- Esta fase no cambia todavía la longitud de patrones ni activa una firma de compás dinámica; evita alterar la semántica actual antes de completar la batería de paridad.
+- Estado: módulo y conexión escritos en main; la ejecución de la nueva batería CI aún debe confirmarse con un run de GitHub Actions. No afirmar QA de audio físico.
