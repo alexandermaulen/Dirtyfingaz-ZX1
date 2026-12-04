@@ -1490,3 +1490,15 @@ Conservar e integrar el Creator ZX1 y su motor, nueve PADs, PATTERN EDIT/Piano R
 - `dj-mix.css` y `dj-mix.js` pertenecen al DJ MIX HOST dentro de `index.html`; no son assets de `dj-mix.html`, que mantiene su CSS/JS interno.
 - IDs de navegación: `ZX1-VIEW-01` Creator/Sampler, `ZX1-VIEW-02` DJ Mix Hardware, `ZX1-DJMIX-HOST-01` DJ Mix Host Dual Deck, `ZX1-ENGINE-01` Creator Audio Engine.
 - Estado: inventario aclarado; conexión hardware ↔ host, validación de audio y QA físico siguen pendientes.
+
+
+# Registro de implementación · DJ MIX hardware/audio bridge · 2026-12-03
+
+- La vista hardware `dj-mix.html` permanece separada del Creator y no crea un AudioContext propio.
+- El host `index.html` valida `event.origin` y `event.source` antes de aceptar comandos del iframe.
+- La interfaz hardware envía selector A/B, LOAD, PLAY, PAUSE, CUE, scrub, crossfader y parámetros GAIN/FILTER/FX mediante el contrato versionado `zx1-djmix-command`.
+- El host reutiliza `dj-mix.js` y su único AudioContext DJ. El audio P2P se toma del bus procesado pre-fader de cada deck (nivel, filtro y delay), antes de la ganancia de crossfader, para que la mezcla compartida no reciba audio crudo ni doble atenuación.
+- La ruta hacia `MediaStreamDestination` se conecta al crear el enlace P2P y se desconecta al cerrarlo.
+- Se ampliaron las validaciones estáticas para verificar el contrato iframe-host, la ruta de audio pre-fader y la ausencia de un segundo motor en la vista hardware.
+- Estado: implementado en código y CI en ejecución al registrar esta nota. No equivale a QA físico de Safari/iPhone ni a mediciones acústicas de latencia.
+- Pendiente: scratch avanzado con respuesta de velocidad/tono, SYNC, LOOP, EQ de bandas y pruebas físicas de audio/P2P.
