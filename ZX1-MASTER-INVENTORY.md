@@ -142,5 +142,6 @@ Los nombres de búsqueda son etiquetas documentales. El puente hardware-host val
 - Baseline confirmado en `creator-engine.html`: AudioContext con latencyHint interactive; scheduler setInterval de 20 ms; lookahead adaptativo aproximado 250–750 ms; programación de samples mediante AudioBufferSourceNode.start(when); playhead visual lee currentTime vía requestAnimationFrame.
 - El scheduler ya registra gaps, lateness, recuperación y voces activas. La arquitectura nueva debe conservar y ampliar esas métricas, no reemplazarlas por intuición.
 - El DJ Host usa un runtime de audio separado del Creator. No hay todavía un AudioRuntime único compartido entre ambas superficies.
+- Nuevo módulo puro zx1-musical-clock.js (PPQ 960) conectado a creator-engine.html para centralizar duración de 1/16; la extensión a grids/meter dinámicos sigue pendiente.
 - Prioridad de intervención: extraer reloj musical puro y pruebas deterministas; endurecer scheduler; perfilar voces/DSP; evaluar Worker y AudioWorklet con benchmarks; después definir migración incremental hacia servicio compartido.
 - No ejecutar una reescritura total ni alterar la estética CRT. Cada fase debe pasar pruebas de paridad y tener rollback.
