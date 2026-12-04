@@ -15,7 +15,7 @@
 | ZX1-VIEW-01 | CREATOR / SAMPLER VIEW | `creator-zx1.html` | Interfaz sampler vertical, hardware GUI, pads, pantallas y controles Creator | Existente; conservar sin cambios colaterales |
 | ZX1-HOST-01 | ZX1 HOST / HOME | `index.html` | Entrada host, navegación de vistas e iframe Creator | Existente |
 | ZX1-ENGINE-01 | CREATOR AUDIO ENGINE | `creator-engine.html` | Motor de audio aislado, transporte, samples, patrones y comunicación con Creator | Existente; referencia central para futura integración DJ |
-| ZX1-VIEW-02 | DJ MIX / TURNTABLE VIEW | `dj-mix.html` | Página independiente DJ Mix, plato digital, menú curvo, 3 knobs y fader vertical | Prototipo visual/interactivo; audio DJ real pendiente |
+| ZX1-VIEW-02 | DJ MIX / TURNTABLE VIEW | `dj-mix.html` | Página independiente DJ Mix, plato digital, menú curvo, 3 knobs y fader vertical | Vista hardware conectada al motor host mediante puente same-origin; QA físico pendiente |
 | ZX1-NAV-DJMIX-01 | DJ MIX FULLSCREEN NAVIGATION | `index.html` + `dj-mix.html` | La pestaña MIX abre `dj-mix.html` a pantalla completa como Creator; botón `← ZX1` solicita volver al inicio del host | Integrado; navegación verificada a nivel de código |
 | ZX1-DJMIX-HOST-01 | DJ MIX HOST · DUAL DECK | `index.html` + `dj-mix.js` | Vista DJ Mix existente del host: Deck A/B, carga de archivos, play/pause, CUE, crossfader local y modo AMIGO con señalización P2P | Código presente; QA de audio/dispositivos pendiente |
 | ZX1-DJMIX-HOST-CSS-01 | DJ MIX HOST STYLES | `dj-mix.css` | Estilos de la vista dual-deck existente en el host | Vinculado desde `index.html`; no es el CSS de `dj-mix.html` |
@@ -23,7 +23,7 @@
 | ZX1-DJMIX-HW-01 | DJ MIX HARDWARE VIEW | `dj-mix.html` | Nueva página hardware con plato, media luna, tres perillas y fader responsive | UI visual; aún no conectada al audio host |
 | ZX1-DJ-STYLE-01 | DJ MIX VISUAL STYLE | CSS interno de `dj-mix.html` | CRT completo, scanlines, pixel art, Game Boy/Nokia 90s, relieve 2D/3D y verde neón | Incluido en DJ MIX |
 | ZX1-DJ-ORIENT-01 | DJ MIX RESPONSIVE LAYOUT | CSS `@media(orientation:portrait/landscape)` en `dj-mix.html` | Reorganiza el deck para vertical y horizontal | Implementado en código; pendiente QA físico iPhone 11 |
-| ZX1-DJ-INTERACT-01 | DJ MIX BASIC INTERACTION | JavaScript interno de `dj-mix.html` + `index.html` + `dj-mix.js` | Selector A/B, PLAY/PAUSE, CUE, scratch temporal y crossfader enlazados al motor host mediante postMessage validado | Integración parcial de audio real; GAIN/FILTER/FX conectados; SYNC/LOOP/EQ de bandas pendientes; QA de dispositivo pendiente |
+| ZX1-DJ-INTERACT-01 | DJ MIX HARDWARE AUDIO BRIDGE | JavaScript interno de `dj-mix.html` + `index.html` + `dj-mix.js` | Selector A/B, LOAD, PLAY/PAUSE, CUE, scrub de plato, crossfader y knobs GAIN/FILTER/FX sobre el motor Web Audio del host | Integración de audio real en código; P2P ahora envía señal procesada pre-fader; scratch avanzado, SYNC/LOOP/EQ y QA físico pendientes |
 | ZX1-NAV-01 | CREATOR DJ MIX ENTRY | `creator-zx1.html` | Acceso visible DJ MIX desde la superficie Creator | Añadido; verificar ubicación visual y flujo desde host |
 | ZX1-STORAGE-01 | PROJECT / SAMPLE STORAGE | `zp-storage.js` | Persistencia local de proyectos y samples | Existente; no modificar para DJ Mix sin contrato explícito |
 | ZX1-CORE-01 | COMMAND CORE | `zp-core.js` | Registro y ejecución de comandos internos | Existente |
@@ -64,18 +64,18 @@ Composición vertical:
 Hay dos superficies DJ distintas y no deben confundirse:
 
 - **DJ MIX HOST (existente):** `index.html` contiene el módulo dual-deck; `dj-mix.js` implementa carga de audio en Deck A/B, play/pause, CUE al inicio, crossfader local y modo AMIGO con señalización/conexión P2P entre dos teléfonos. `dj-mix.css` da estilo a este módulo. El código existe; su QA real de audio, permisos, Safari y conexión entre dispositivos debe verificarse por separado.
-- **DJ MIX HARDWARE VIEW (nueva):** `dj-mix.html` recrea la referencia física verde CRT, plato visual, menú curvo, tres knobs y fader con layouts vertical/horizontal. Sus interacciones son visuales y todavía no controlan los decks de `index.html`.
+- **DJ MIX HARDWARE VIEW (nueva):** `dj-mix.html` recrea la referencia física verde CRT, plato, menú curvo, tres knobs y fader responsive. Su puente same-origin `postMessage` está conectado a `index.html` + `dj-mix.js`; las acciones de carga, transporte, CUE, scrub, fader y knobs actúan sobre el audio del host. La vista no crea un motor de audio duplicado.
 
-Trabajo futuro: conectar la nueva vista hardware con las funciones ya existentes del DJ MIX HOST, reutilizando el módulo de audio donde corresponda y sin duplicar AudioContexts ni estados. Antes de tocar `creator-engine.html`, definir si realmente hace falta; el motor Creator no se modifica por defecto.
+Trabajo futuro: completar y validar el comportamiento de scratch de vinilo, definir SYNC/LOOP/EQ con semántica real, comprobar la mezcla local/P2P en Safari y dispositivos físicos, y medir latencia/continuidad. El puente reutiliza el motor host y evita duplicar AudioContexts. `creator-engine.html` permanece fuera de esta intervención.
 
 Pendientes de la nueva vista hardware:
-1. Enlazar LOAD/BROWSE con la selección/carga de pistas del host.
-2. Conectar PLAY/PAUSE y CUE al deck activo.
-3. Conectar el plato táctil a scratch real con posición/velocidad de audio.
-4. Definir CUE/SYNC/LOOP/FX/EQ y su correspondencia con las funciones existentes; no declarar SYNC/LOOP/FX/EQ implementados si no existen en el host.
-5. Conectar las tres perillas a parámetros de audio definidos.
-6. Conectar el fader visual al crossfader real existente.
-7. Preservar estado al girar y probar vertical/horizontal en Safari iPhone 11.
+1. LOAD/BROWSE, PLAY/PAUSE, CUE, scrub temporal, knobs GAIN/FILTER/FX y fader: conectados en código al host.
+2. Convertir el scrub temporal en scratch de vinilo con respuesta de velocidad/tono y probar gestos largos/cortos.
+3. Definir e implementar SYNC con detección/alineación BPM y fase; no simular sincronía con cambios visuales.
+4. Definir LOOP con límites IN/OUT y cuantización musical real.
+5. Definir EQ de bandas y su cadena de audio; no etiquetar el menú FX/EQ como implementado antes de conectar DSP real.
+6. Verificar preservación de estado vertical/horizontal y ejecutar QA físico Safari/iPhone.
+7. Medir latencia, discontinuidades, clipping y consumo en sesiones prolongadas.
 
 ### 4.1 Búsqueda por controles · DJ MIX HARDWARE VIEW
 
