@@ -80,3 +80,9 @@ Canonical flow for CM-ZX1: `main` is the only development line; do not create ne
 - `creator-zx1.html`: Creator/Sampler, con acceso independiente a `dj-mix.html`.
 - `ZX1-MASTER-INVENTORY.md`: mapa maestro con IDs `ZX1-VIEW-01`, `ZX1-VIEW-02`, `ZX1-DJMIX-HOST-01` y `ZX1-ENGINE-01`.
 - Próxima fase DJ: conectar la nueva vista hardware a los decks y al crossfader existentes, sin duplicar el motor ni alterar Creator.
+
+## Audio engine architecture 2026
+
+- Architecture decision and migration roadmap: docs/AUDIO-ENGINE-ARCHITECTURE-2026.md.
+- Deterministic musical-time core: zx1-musical-clock.js (PPQ 960).
+- The Creator sequencer currently uses the shared clock for its sixteenth-note step duration. Meter-aware pattern length and the new scheduler are subsequent migration phases.
