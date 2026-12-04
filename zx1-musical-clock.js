@@ -6,18 +6,18 @@
  "use strict";
  const PPQ=960;
  const DIVISIONS=Object.freeze({
-  "1/1":PPQ,
-  "1/2":PPQ/2,
-  "1/4":PPQ/4,
-  "1/8":PPQ/8,
-  "1/16":PPQ/16,
-  "1/32":PPQ/32,
-  "1/8T":PPQ/6,
-  "1/16T":PPQ/12,
-  "1/32T":PPQ/24,
-  "1/8D":PPQ/8*3,
-  "1/16D":PPQ/16*3,
-  "1/32D":PPQ/32*3
+  "1/1":PPQ*4,
+  "1/2":PPQ*2,
+  "1/4":PPQ,
+  "1/8":PPQ/2,
+  "1/16":PPQ/4,
+  "1/32":PPQ/8,
+  "1/8T":PPQ/3,
+  "1/16T":PPQ/6,
+  "1/32T":PPQ/12,
+  "1/8D":PPQ/2*3,
+  "1/16D":PPQ/4*3,
+  "1/32D":PPQ/8*3
  });
  const finite=(value,name)=>{const n=Number(value);if(!Number.isFinite(n))throw new TypeError(name+" must be finite");return n};
  function parseMeter(value){
