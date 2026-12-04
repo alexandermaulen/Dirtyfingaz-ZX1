@@ -1,4 +1,3 @@
-- Arquitectura de audio 2026: docs/AUDIO-ENGINE-ARCHITECTURE-2026.md (decisiones, auditoría, comparativa y fases de migración).
 # DIRTYFINGAZ ZX1
 
 Mobile-first sampler workstation for Safari on iPhone. This branch ports the actual DIRTYFINGAZ ZP Creator hardware GUI and its Creator audio engine into ZX1.
