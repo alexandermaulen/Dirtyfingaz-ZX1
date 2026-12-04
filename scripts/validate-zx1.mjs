@@ -40,6 +40,7 @@ for (const view of ["home", "creator", "mixer", "music", "radio", "community"]) 
 }
 check(shell.includes('src="./creator-zx1.html"'), "Host shell must load the preserved ZX1 Creator module");
 const djMix=read("dj-mix.js");
+const djHardware=read("dj-mix.html");
 check(shell.includes('data-dj-mode="ALONE"')&&shell.includes('data-dj-mode="AMIGO"')&&
   !shell.includes('data-dj-mode="DUO"')&&shell.includes('id="djFader"')&&
   shell.includes('id="djAudioA"')&&shell.includes('id="djAudioB"'),
@@ -53,6 +54,27 @@ check(djMix.includes('faderInput.disabled=mode==="AMIGO"&&!connected')&&
   djMix.includes('if(!decks[role].audio.src)')&&
   djMix.includes('setRole(invite.role==="A"?"B":"A")'),
   "DJ MIX AMIGO must keep the fader unavailable until paired, require a local track and assign opposite A/B roles");
+check(shell.includes('event.source!==djFrame?.contentWindow')&&
+  shell.includes('event.origin!==location.origin')&&
+  shell.includes('data?.type!=="zx1-djmix-command"')&&
+  shell.includes('api.loadFile(deck,data.value)')&&shell.includes('api.scratchStart(deck)')&&
+  shell.includes('api.scratchEnd(deck)')&&shell.includes('api.setKnob(deck,data.value.name,data.value.value)'),
+  "DJ hardware host bridge must validate origin/source and route the complete hardware command set");
+check(djHardware.includes("window.parent.postMessage({type:'zx1-djmix-command',protocolVersion:1,action,deck:selectedDeck,value},window.location.origin)")&&
+  djHardware.includes("event.origin!==window.location.origin||event.source!==window.parent")&&
+  djHardware.includes("send('load-file',file)")&&djHardware.includes("send('scratch',delta*.018)"),
+  "DJ hardware iframe must send same-origin commands, transfer selected audio files and drive platter scrubbing");
+check(djMix.includes("d.level.connect(d.preFader)")&&
+  djMix.includes("d.preFader.connect(d.gain)")&&
+  djMix.includes("d.delayWet.connect(d.preFader)")&&
+  djMix.includes("d.preFader.connect(d.streamDestination)")&&
+  djMix.includes("d.streamDestination.stream.getAudioTracks()[0]")&&
+  djMix.includes("d?.preFader?.disconnect(d.streamDestination)")&&
+  !djMix.includes("d.source.connect(sendDestination)"),
+  "DJ MIX P2P must transmit each deck's processed pre-fader signal, excluding crossfader attenuation, and clean up its stream route");
+check(!djHardware.includes("new AudioContext")&&!djHardware.includes("new window.AudioContext")&&
+  !djHardware.includes("createMediaElementSource"),
+  "DJ hardware view must not create a duplicate audio engine or AudioContext");
 check(shell.includes('id="creator-frame"') && shell.includes("zp-host-home-request"), "Host shell/Creator return bridge missing");
 check(fs.existsSync("creator-zx1.html"), "Preserved ZX1 Creator module missing");
 const survey = read("CM-ZX1-SURVEY.md");
