@@ -14,13 +14,13 @@
 |---|---|---|---|---|
 | ZX1-VIEW-01 | CREATOR / SAMPLER VIEW | `creator-zx1.html` | Interfaz sampler vertical, hardware GUI, pads, pantallas y controles Creator | Existente; conservar sin cambios colaterales |
 | ZX1-HOST-01 | ZX1 HOST / HOME | `index.html` | Entrada host, navegación de vistas e iframe Creator | Existente |
-| ZX1-ENGINE-01 | CREATOR AUDIO ENGINE | `creator-engine.html` | Motor de audio aislado, transporte, samples, patrones y comunicación con Creator | Existente; referencia central para futura integración DJ |
+| ZX1-ENGINE-01 | CREATOR AUDIO ENGINE | `creator-engine.html` | Motor Creator: AudioContext, transporte lookahead, samples, voces, DSP, patrones y comunicación con Creator | Implementado; scheduler actual usa setInterval de 20 ms en hilo principal; arquitectura objetivo documentada en `docs/AUDIO-ENGINE-ARCHITECTURE-2026.md` |
 | ZX1-VIEW-02 | DJ MIX / TURNTABLE VIEW | `dj-mix.html` | Página independiente DJ Mix, plato digital, menú curvo, 3 knobs y fader vertical | Vista hardware conectada al motor host mediante puente same-origin; QA físico pendiente |
 | ZX1-NAV-DJMIX-01 | DJ MIX FULLSCREEN NAVIGATION | `index.html` + `dj-mix.html` | La pestaña MIX abre `dj-mix.html` a pantalla completa como Creator; botón `← ZX1` solicita volver al inicio del host | Integrado; navegación verificada a nivel de código |
 | ZX1-DJMIX-HOST-01 | DJ MIX HOST · DUAL DECK | `index.html` + `dj-mix.js` | Vista DJ Mix existente del host: Deck A/B, carga de archivos, play/pause, CUE, crossfader local y modo AMIGO con señalización P2P | Código presente; QA de audio/dispositivos pendiente |
 | ZX1-DJMIX-HOST-CSS-01 | DJ MIX HOST STYLES | `dj-mix.css` | Estilos de la vista dual-deck existente en el host | Vinculado desde `index.html`; no es el CSS de `dj-mix.html` |
 | ZX1-DJMIX-HOST-AUDIO-01 | DJ MIX HOST AUDIO LOGIC | `dj-mix.js` | Web Audio para dos decks, mezcla/crossfader y conexión P2P entre teléfonos | Implementación existente; no confundir con la vista hardware nueva |
-| ZX1-DJMIX-HW-01 | DJ MIX HARDWARE VIEW | `dj-mix.html` | Nueva página hardware con plato, media luna, tres perillas y fader responsive | UI visual; aún no conectada al audio host |
+| ZX1-DJMIX-HW-01 | DJ MIX HARDWARE VIEW | `dj-mix.html` | Página hardware con plato, media luna, tres perillas y fader responsive | Puente same-origin conectado al audio host; scratch avanzado y QA físico pendientes |
 | ZX1-DJ-STYLE-01 | DJ MIX VISUAL STYLE | CSS interno de `dj-mix.html` | CRT completo, scanlines, pixel art, Game Boy/Nokia 90s, relieve 2D/3D y verde neón | Incluido en DJ MIX |
 | ZX1-DJ-ORIENT-01 | DJ MIX RESPONSIVE LAYOUT | CSS `@media(orientation:portrait/landscape)` en `dj-mix.html` | Reorganiza el deck para vertical y horizontal | Implementado en código; pendiente QA físico iPhone 11 |
 | ZX1-DJ-INTERACT-01 | DJ MIX HARDWARE AUDIO BRIDGE | JavaScript interno de `dj-mix.html` + `index.html` + `dj-mix.js` | Selector A/B, LOAD, PLAY/PAUSE, CUE, scrub de plato, crossfader y knobs GAIN/FILTER/FX sobre el motor Web Audio del host | Integración de audio real en código; P2P ahora envía señal procesada pre-fader; scratch avanzado, SYNC/LOOP/EQ y QA físico pendientes |
@@ -131,3 +131,16 @@ Los nombres de búsqueda son etiquetas documentales. El puente hardware-host val
 - `COMMAND CORE` → `zp-core.js`
 - `MASTER SURVEY` → `CM-ZX1-SURVEY.md`
 - `MASTER INVENTORY` → `ZX1-MASTER-INVENTORY.md`
+
+
+## 7. Arquitectura del motor de audio · referencia 2026
+
+| Nombre fácil | Archivo | Responsabilidad | Estado |
+|---|---|---|---|
+| AUDIO ENGINE ARCHITECTURE 2026 | `docs/AUDIO-ENGINE-ARCHITECTURE-2026.md` | Decisión de arquitectura, comparación de referencias, reloj musical, scheduler, DSP, rendimiento y migración por fases | Documento objetivo aprobado; implementación por fases pendiente |
+
+- Baseline confirmado en `creator-engine.html`: AudioContext con latencyHint interactive; scheduler setInterval de 20 ms; lookahead adaptativo aproximado 250–750 ms; programación de samples mediante AudioBufferSourceNode.start(when); playhead visual lee currentTime vía requestAnimationFrame.
+- El scheduler ya registra gaps, lateness, recuperación y voces activas. La arquitectura nueva debe conservar y ampliar esas métricas, no reemplazarlas por intuición.
+- El DJ Host usa un runtime de audio separado del Creator. No hay todavía un AudioRuntime único compartido entre ambas superficies.
+- Prioridad de intervención: extraer reloj musical puro y pruebas deterministas; endurecer scheduler; perfilar voces/DSP; evaluar Worker y AudioWorklet con benchmarks; después definir migración incremental hacia servicio compartido.
+- No ejecutar una reescritura total ni alterar la estética CRT. Cada fase debe pasar pruebas de paridad y tener rollback.
