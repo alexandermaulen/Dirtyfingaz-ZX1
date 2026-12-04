@@ -26,7 +26,6 @@
    d.delayFeedback=audioContext.createGain();d.delayFeedback.gain.value=.18;
    d.delayWet=audioContext.createGain();d.delayWet.gain.value=0;
    d.source.connect(d.filter);d.filter.connect(d.level);d.level.connect(d.preFader);d.preFader.connect(d.gain);d.gain.connect(masterGain);
-   d.preFader.connect(d.streamDestination);
    d.filter.connect(d.delay);d.delay.connect(d.delayWet);d.delayWet.connect(d.preFader);
    d.delay.connect(d.delayFeedback);d.delayFeedback.connect(d.delay);
    applyDeckParams(key);
