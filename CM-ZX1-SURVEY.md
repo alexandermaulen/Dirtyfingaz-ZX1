@@ -1502,3 +1502,41 @@ Conservar e integrar el Creator ZX1 y su motor, nueve PADs, PATTERN EDIT/Piano R
 - Se ampliaron las validaciones estáticas para verificar el contrato iframe-host, la ruta de audio pre-fader y la ausencia de un segundo motor en la vista hardware.
 - Estado: implementado en código; CI de GitHub Actions aprobada (validación estática y contratos). No equivale a QA físico de Safari/iPhone ni a mediciones acústicas de latencia.
 - Pendiente: scratch avanzado con respuesta de velocidad/tono, SYNC, LOOP, EQ de bandas y pruebas físicas de audio/P2P.
+
+
+# Registro técnico · arquitectura maestra de audio 2026 · 03 DIC 2026
+
+## Auditoría del estado real
+
+- Creator Engine (creator-engine.html) crea AudioContext con latencyHint interactive y programa samples mediante AudioBufferSourceNode.start(when), tomando ctx.currentTime como referencia de audio.
+- El scheduler de transporte despierta actualmente con setInterval(scheduleStep, 20) en el hilo principal. El lookahead es adaptativo y se mueve aproximadamente entre 250 y 750 ms según el pulso y el jitter medido.
+- El sistema ya dispone de cola de playhead, requestAnimationFrame ligado a currentTime, métricas de poll gap, lateness, recuperación, voces activas y high-water mark.
+- Cada trigger crea nodos de voz Gain/Filter y opcional Panner; el motor tiene gestión de voces activas y liberación.
+- La cadena master incluye waveshaper 2x, compressor, delay, convolution reverb, resonator e isolator. El coste debe medirse con polyphony y efectos reales.
+- DJ Mix Host (index.html + dj-mix.js) conserva un runtime independiente con dos HTMLAudioElement decks y Web Audio para mezcla. Creator y DJ no comparten todavía un AudioRuntime global.
+- El scratch actual del DJ modifica currentTime del elemento de audio; es scrub/seek, no scratch de vinilo con tasa y tono continuos.
+
+## Decisión de arquitectura
+
+Se documenta en docs/AUDIO-ENGINE-ARCHITECTURE-2026.md una arquitectura híbrida y escalonada: Web Audio nativo para fuentes/mezcla/automatización; reloj musical entero en PPQ; scheduler lookahead con cola acotada e IDs/generaciones; Worker sólo como despertador si el benchmark lo justifica; AudioWorklet para DSP continuo/scratch personalizado cuando aporte una mejora medible; interfaz visual subordinada al reloj de audio.
+
+No se adopta Tone.js como reemplazo total ni se migra toda la reproducción a AudioWorklet por defecto. La complejidad de PCM/ring buffers y la compatibilidad móvil deben justificarse con mediciones.
+
+## Comparación técnica consultada
+
+- W3C Web Audio 1.1 y MDN AudioWorklet: separación control/render y restricciones de procesamiento por bloques.
+- Tone.js Transport/Performance: timeline musical común, timestamp exacto de callbacks y lookahead configurable.
+- Ableton Live Manual: el procesamiento por buffer debe terminar antes de su deadline; tamaños de buffer menores reducen latencia pero elevan presión de CPU.
+- Chromium AudioWorklet design pattern: ring buffers resuelven diferencias de tamaño de bloque, pero no aumentan el presupuesto de CPU del callback.
+
+## Fases aprobadas como plan de ingeniería
+
+1. Tests deterministas de BPM, compás, subdivisión, tresillos, swing, loop, pausa/reanudación y cambios de tempo.
+2. Extracción de reloj musical puro (PPQ 960 recomendado) sin cambiar todavía la ruta de audio.
+3. Scheduler acotado, estable, con generaciones, política de eventos tardíos y pruebas de paridad.
+4. Perfilado de voces y DSP; optimizar únicamente hotspots medidos.
+5. Prototipos benchmark de Worker y AudioWorklet, con fallback nativo.
+6. Contrato AudioRuntime versionado y migración incremental Creator/DJ.
+7. QA físico Safari/iOS, Chromium Android/desktop y pruebas de sesión prolongada.
+
+Estado: arquitectura documentada y baseline auditado; todavía no se ha migrado el scheduler ni se ha medido latencia física. La CI de la documentación/validación estática no equivale a benchmark de audio ni a QA en dispositivos.
