@@ -69,7 +69,7 @@ Canonical flow for CM-ZX1: `main` is the only development line; do not create ne
 
 ## Master inventory and module navigation
 - `ZX1-MASTER-INVENTORY.md`: searchable master map of views, engines, navigation, storage, controls, validation files and pending DJ Mix integration.
-- DJ Mix is a separate responsive view in `dj-mix.html`; its current platter/knobs/fader interactions are visual controls, not connected DJ audio processing.
+- DJ Mix is a separate responsive hardware view in `dj-mix.html`. Its same-origin `postMessage` bridge controls the existing host audio engine in `dj-mix.js`: deck selection, file loading, PLAY/PAUSE, CUE, platter scrubbing, crossfader and per-deck GAIN/FILTER/FX. The hardware view does not create a second AudioContext. Advanced vinyl scratch, SYNC, LOOP and multi-band EQ remain separate pending work; physical Safari/iPhone QA is not implied.
 - Keep `creator-zx1.html` (Sampler) and `dj-mix.html` (DJ Mix) separate until the audio integration contract is designed and tested.
 
 
