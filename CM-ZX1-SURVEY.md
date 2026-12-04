@@ -1489,7 +1489,7 @@ Conservar e integrar el Creator ZX1 y su motor, nueve PADs, PATTERN EDIT/Piano R
 - El trabajo futuro no parte de cero: consiste en conectar la vista hardware con el módulo DJ MIX HOST existente, evitando duplicar motor, AudioContext o estado. No modificar `creator-engine.html` salvo que el contrato técnico demuestre que es necesario.
 - `dj-mix.css` y `dj-mix.js` pertenecen al DJ MIX HOST dentro de `index.html`; no son assets de `dj-mix.html`, que mantiene su CSS/JS interno.
 - IDs de navegación: `ZX1-VIEW-01` Creator/Sampler, `ZX1-VIEW-02` DJ Mix Hardware, `ZX1-DJMIX-HOST-01` DJ Mix Host Dual Deck, `ZX1-ENGINE-01` Creator Audio Engine.
-- Estado: inventario aclarado; conexión hardware ↔ host, validación de audio y QA físico siguen pendientes.
+- Estado actualizado 2026-12-03: puente hardware ↔ host implementado y validación automática CI aprobada; QA físico de audio y dispositivos sigue pendiente.
 
 
 # Registro de implementación · DJ MIX hardware/audio bridge · 2026-12-03
@@ -1500,5 +1500,5 @@ Conservar e integrar el Creator ZX1 y su motor, nueve PADs, PATTERN EDIT/Piano R
 - El host reutiliza `dj-mix.js` y su único AudioContext DJ. El audio P2P se toma del bus procesado pre-fader de cada deck (nivel, filtro y delay), antes de la ganancia de crossfader, para que la mezcla compartida no reciba audio crudo ni doble atenuación.
 - La ruta hacia `MediaStreamDestination` se conecta al crear el enlace P2P y se desconecta al cerrarlo.
 - Se ampliaron las validaciones estáticas para verificar el contrato iframe-host, la ruta de audio pre-fader y la ausencia de un segundo motor en la vista hardware.
-- Estado: implementado en código y CI en ejecución al registrar esta nota. No equivale a QA físico de Safari/iPhone ni a mediciones acústicas de latencia.
+- Estado: implementado en código; CI de GitHub Actions aprobada (validación estática y contratos). No equivale a QA físico de Safari/iPhone ni a mediciones acústicas de latencia.
 - Pendiente: scratch avanzado con respuesta de velocidad/tono, SYNC, LOOP, EQ de bandas y pruebas físicas de audio/P2P.
