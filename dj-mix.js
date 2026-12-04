@@ -2,10 +2,10 @@
  "use strict";
  const $=id=>document.getElementById(id);
  const decks={
-  A:{audio:$("djAudioA"),source:null,gain:null,level:null,filter:null,delay:null,delayFeedback:null,delayWet:null,url:null,params:{gain:50,filter:50,fx:0}},
-  B:{audio:$("djAudioB"),source:null,gain:null,level:null,filter:null,delay:null,delayFeedback:null,delayWet:null,url:null,params:{gain:50,filter:50,fx:0}}
+  A:{audio:$("djAudioA"),source:null,gain:null,level:null,preFader:null,streamDestination:null,filter:null,delay:null,delayFeedback:null,delayWet:null,url:null,params:{gain:50,filter:50,fx:0}},
+  B:{audio:$("djAudioB"),source:null,gain:null,level:null,preFader:null,streamDestination:null,filter:null,delay:null,delayFeedback:null,delayWet:null,url:null,params:{gain:50,filter:50,fx:0}}
  };
- let mode="ALONE",role="A",audioContext=null,masterGain=null,sendDestination=null,remoteGain=null,remoteSource=null,peer=null,dataChannel=null;
+ let mode="ALONE",role="A",audioContext=null,masterGain=null,remoteGain=null,remoteSource=null,peer=null,dataChannel=null,streamDeckKey=null;
  let fader=.5,origin=Math.random().toString(36).slice(2),lastStamp=0,lastOrigin="",connected=false;
  const status=$("djPeerStatus"),peerState=$("djPeerState"),faderInput=$("djFader");
  const clamp=n=>Math.max(0,Math.min(1,Number(n)||0));
@@ -17,16 +17,17 @@
   const C=window.AudioContext||window.webkitAudioContext;
   if(!C){note("AUDIO WEB NO DISPONIBLE EN ESTE NAVEGADOR");return}
   audioContext=new C();masterGain=audioContext.createGain();masterGain.gain.value=.92;masterGain.connect(audioContext.destination);
-  sendDestination=audioContext.createMediaStreamDestination();remoteGain=audioContext.createGain();remoteGain.gain.value=0;remoteGain.connect(masterGain);
+  remoteGain=audioContext.createGain();remoteGain.gain.value=0;remoteGain.connect(masterGain);
   Object.entries(decks).forEach(([key,d])=>{
    d.source=audioContext.createMediaElementSource(d.audio);
    d.filter=audioContext.createBiquadFilter();d.filter.type="lowpass";d.filter.frequency.value=20000;d.filter.Q.value=.707;
-   d.gain=audioContext.createGain();d.level=audioContext.createGain();
+   d.gain=audioContext.createGain();d.level=audioContext.createGain();d.preFader=audioContext.createGain();d.streamDestination=audioContext.createMediaStreamDestination();
    d.delay=audioContext.createDelay(1);d.delay.delayTime.value=.28;
    d.delayFeedback=audioContext.createGain();d.delayFeedback.gain.value=.18;
    d.delayWet=audioContext.createGain();d.delayWet.gain.value=0;
-   d.source.connect(d.filter);d.filter.connect(d.level);d.level.connect(d.gain);d.gain.connect(masterGain);
-   d.filter.connect(d.delay);d.delay.connect(d.delayWet);d.delayWet.connect(masterGain);
+   d.source.connect(d.filter);d.filter.connect(d.level);d.level.connect(d.preFader);d.preFader.connect(d.gain);d.gain.connect(masterGain);
+   d.preFader.connect(d.streamDestination);
+   d.filter.connect(d.delay);d.delay.connect(d.delayWet);d.delayWet.connect(d.preFader);
    d.delay.connect(d.delayFeedback);d.delayFeedback.connect(d.delay);
    applyDeckParams(key);
   });
@@ -81,6 +82,7 @@
   try{peer?.close()}catch(e){}
   dataChannel=null;peer=null;connected=false;document.querySelectorAll("[data-dj-role]").forEach(b=>b.disabled=false);
   if(remoteSource){try{remoteSource.disconnect()}catch(e){}remoteSource=null}
+  if(streamDeckKey){const d=decks[streamDeckKey];try{d?.preFader?.disconnect(d.streamDestination)}catch(e){}streamDeckKey=null}
   if(remoteGain&&audioContext)remoteGain.gain.setTargetAtTime(0,audioContext.currentTime,.02);
   faderInput.disabled=mode==="AMIGO";setPeerState("DESCONECTADO");$("djFaderCaption").textContent=mode==="AMIGO"?"CONECTA EL OTRO TELÉFONO PARA HABILITAR EL FADER":"MEZCLA LOCAL · A Y B EN ESTE TELÉFONO";
  }
@@ -127,9 +129,9 @@
   return pc;
  }
  function addLocalAudioTrack(pc){
-  const d=decks[role];if(!d.source||!d.audio.src)throw new Error("Carga una pista en este teléfono antes de crear el enlace");
-  d.source.connect(sendDestination);
-  pc.addTrack(sendDestination.stream.getAudioTracks()[0],sendDestination.stream);
+  const d=decks[role];if(!d.source||!d.preFader||!d.streamDestination||!d.audio.src)throw new Error("Carga una pista en este teléfono antes de crear el enlace");
+  d.preFader.connect(d.streamDestination);streamDeckKey=role;
+  pc.addTrack(d.streamDestination.stream.getAudioTracks()[0],d.streamDestination.stream);
  }
  async function createInvite(){
   try{
