@@ -725,6 +725,37 @@ check(gui.includes('id="zx1-full-bleed-viewport"') && gui.includes('width:auto!i
   gui.includes('const naturalWidth=430') && gui.includes('unit.style.setProperty("width",(availableWidth/Math.max(.2,scale))+"px","important")') && gui.includes('unit.style.setProperty("max-width","none","important")'),
   "mobile viewport must expand dynamically to the available width without the outer chassis frame");
 
+
+/* AUDIO-ARCH-2026 · deterministic musical clock contract */
+const clockSource=read("zx1-musical-clock.js");
+const clockSandbox={};
+vm.runInNewContext(clockSource,clockSandbox,{filename:"zx1-musical-clock.js"});
+const clock=clockSandbox.ZX1MusicalClock;
+check(!!clock&&clock.PPQ===960,"Audio clock must expose the 960-PPQ timing core");
+check(clock.ticksForDivision("1/4")===960&&clock.ticksForDivision("1/8")===480&&
+  clock.ticksForDivision("1/16")===240&&clock.ticksForDivision("1/32")===120,
+  "Straight note divisions must map to correct integer PPQ ticks");
+check(clock.ticksForDivision("1/8T")===320&&clock.ticksForDivision("1/16T")===160&&
+  clock.ticksForDivision("1/8D")===720,
+  "Triplet and dotted divisions must preserve exact PPQ timing");
+check(clock.ticksPerBeat("6/8")===480&&clock.ticksPerBar("6/8")===2880&&
+  clock.ticksPerBar("4/4")===3840&&clock.beatStartTick(0,1,"6/8")===480,
+  "Meter model must derive beat/bar ticks from numerator and denominator");
+check(Math.abs(clock.secondsForDivision(120,"1/16")-.125)<1e-10&&
+  Math.abs(clock.secondsForDivision(90,"1/16")-1/6)<1e-10&&
+  Math.abs(clock.tickAtSeconds(clock.secondsForDivision(120,"1/16"),120)-240)<1e-8,
+  "BPM/tick conversion must remain deterministic without millisecond rounding");
+check(Math.abs(clock.swingOffsetTicks(1,240,.67)-81.6)<1e-8&&
+  clock.swingOffsetTicks(0,240,.67)===0,
+  "Swing must offset off-beat subdivisions without shifting downbeats");
+let invalidMeterRejected=false;
+try{clock.parseMeter("4/5")}catch(error){invalidMeterRejected=true}
+check(invalidMeterRejected,"Unsupported time signatures must be rejected");
+check(engine.includes('<script src="./zx1-musical-clock.js"></script>')&&
+  engine.includes('ZX1MusicalClock.secondsForDivision(bpm,"1/16")')&&
+  !engine.includes("60/bpm/4"),
+  "Creator transport, recording and offline render must use the shared PPQ division function");
+
 if (errors.length) {
   console.error("\nVALIDATION FAILED");
   for (const error of errors) console.error(" -", error);
