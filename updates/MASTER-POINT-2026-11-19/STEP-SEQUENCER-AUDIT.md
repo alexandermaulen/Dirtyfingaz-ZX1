@@ -161,3 +161,12 @@ Auditar y completar la matriz solicitada: playhead por columna/celda, selección
 - Utility mantiene el botón físico existente y su arquitectura de grupos/favoritos/búsqueda; ahora se presenta como vista independiente de pantalla completa con safe areas y scroll propio.
 - Se añade grupo de apariencia con selección de tema Verde, Ámbar, Cian y Rojo, reutilizando `applySkin` y la persistencia local existente.
 - Pendiente: completar el navegador One Shot y las asignaciones de carpetas por PAD (1–9), con persistencia de archivos; verificar la interfaz y los gestos en Safari/iPhone.
+
+
+## Etapa 4 — One Shot Browser por PAD (2026-12-13)
+
+- Se incorpora `CHANGE ONE SHOT` al Sample Edit y una vista CRT dedicada para explorar audio.
+- Cada carpeta se asigna por clave de proyecto + banco + PAD, de modo que los PAD 1–9 pueden conservar bibliotecas distintas sin mezclar asignaciones.
+- El contenido de carpetas y sus archivos se guarda en IndexedDB; al elegir un archivo se reutiliza el canal de carga de samples ya existente del motor, evitando crear otro motor de audio.
+- Se filtran extensiones de audio habituales y se conserva el PAD/BANK activo como destino.
+- Pendiente: validar compatibilidad de selección de carpetas en Safari/iOS, límites reales de cuota IndexedDB y carga de archivos grandes; en navegadores sin soporte de directorios se debe permitir selección múltiple como alternativa.
