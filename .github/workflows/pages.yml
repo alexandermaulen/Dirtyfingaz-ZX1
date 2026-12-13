@@ -30,6 +30,8 @@ jobs:
         run: npm install --no-save --no-package-lock playwright@1.56.1
       - name: Install Chromium
         run: npx playwright install chromium
+      - name: Verify transport clock and pattern timing
+        run: node scripts/test-transport-clock.mjs
       - name: Verify Step Grid in a real browser
         run: node scripts/smoke-step-grid.mjs
       - name: Configure Pages
