@@ -124,3 +124,14 @@ Auditar y completar la matriz solicitada: playhead por columna/celda, selección
 - GitHub Actions para el commit `b60296f39e8340bf91c9b71ede7277b3f47cb3b3`: `ZX1 main CI` completado con éxito; validación de fuente y contratos y registro JSON exitosas.
 - Workflow `Deploy ZX1 demo to GitHub Pages` completado con éxito; incluye `Verify Step Grid in a real browser`, subida de artefacto y despliegue exitosos.
 - Estado: corrección confirmada en GitHub y validación de navegador CI aprobada. La publicación Cloudflare Worker queda pendiente de sincronización verificable; no afirmar que está actualizado.
+
+
+### Sincronización Cloudflare Worker completada (2026-12-12)
+
+- Se identificó que `dirtyfingaz-zx1` es un Worker de Static Assets configurado en `wrangler.jsonc` (`assets.directory: .`), no un proyecto Cloudflare Pages. Por eso la consulta de Pages no devolvía el destino correcto.
+- Se respetó `.assetsignore` y se cargó el conjunto de 15 archivos estáticos que componen la publicación desde GitHub `main`, incluyendo `creator-engine.html` con la corrección del scheduler.
+- La carga de assets y el reemplazo del Worker respondieron `success: true`; se creó la versión Cloudflare **283**: `dcd8e293-7a5c-43dd-a83f-31f9f62e76a2`.
+- Despliegue activo al 100%: `01614423-70ee-48ca-82ac-1843877503eb`, origen `api`, commit de origen registrado `45b4af368c82a30df8f3f32feadbc139c49b145c`.
+- Se verificó por API que la versión 283 conserva Static Assets, `not_found_handling: 404-page`, `serve_directly: true`, `base_path: /`, compatibility date `2026-11-19` y no agrega bindings.
+- Validación de navegador externo del endpoint Worker queda pendiente: el entorno MCP puede leer/escribir la API Cloudflare pero bloquea peticiones directas al dominio `workers.dev`. GitHub Pages CI ya había aprobado el Step Grid en Chromium.
+- No declarar QA físico iPhone/Safari hasta probarlo en el dispositivo.
