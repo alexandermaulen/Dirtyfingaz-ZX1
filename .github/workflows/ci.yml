@@ -16,5 +16,7 @@ jobs:
         uses: actions/checkout@v4
       - name: Validate source and survey contracts
         run: node scripts/validate-zx1.mjs
+      - name: Verify transport clock and pattern timing
+        run: node scripts/test-transport-clock.mjs
       - name: Validate JSON registry
         run: node -e "JSON.parse(require('node:fs').readFileSync('zp-agent-registry.json','utf8')); console.log('Registry JSON OK')"
