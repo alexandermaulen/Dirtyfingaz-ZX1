@@ -713,7 +713,7 @@ function utilityGroupContent(id,body){
   const signature=utilityRow();signature.append(utilityText("TIME SIGNATURE"));signature.append(utilitySelect(["2/4","3/4","4/4","5/4","6/8","7/8"].map(x=>({value:x,label:x})),st.timeSignature||"4/4",v=>utilitySend("creator.metronome.signature.set",{signature:v})));body.append(signature);
  }else if(id==="tempo"){
   const row=utilityRow();row.append(utilityText("BPM "+(st.bpm||120)));row.append(utilityButton("−1",()=>utilitySend("creator.bpm.adjust",{delta:-1})));row.append(utilityButton("+1",()=>utilitySend("creator.bpm.adjust",{delta:1})));row.append(utilityButton("TAP",()=>utilitySend("creator.bpm.tap",{})));body.append(row);
-  body.append(utilityButton("OPEN BPM GLASS",()=>openBpmGlass(),true));
+  body.append(utilityButton("OPEN BPM GLASS",()=>window.__zx1OpenBpmGlass?.(),true));
   const input=document.createElement("input");input.type="number";input.min="40";input.max="240";input.value=st.bpm||120;input.setAttribute("aria-label","BPM");input.addEventListener("change",()=>utilitySend("creator.bpm.set",{bpm:Number(input.value)}));const r=utilityRow();r.append(utilityText("SET BPM"),input,utilityButton("APPLY",()=>utilitySend("creator.bpm.set",{bpm:Number(input.value)})));body.append(r);
  }else if(id==="key"){
   const row=utilityRow();row.append(utilityText("ROOT"));row.append(utilitySelect(["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"].map(x=>({value:x,label:x})),st.keyRoot||"C",v=>utilitySend("creator.key.set",{root:v})));body.append(row);
@@ -1599,6 +1599,7 @@ sampleTime?.setAttribute("aria-label","Velocidad de reproducción de la muestra"
  const syncGlass=value=>{const v=Math.max(40,Math.min(240,Math.round(Number(value)||120)));syncBpmDisplay(v);glassValue.value=String(v);glassValue.textContent=String(v);glassNumber.value=String(v);glassRail.value=String(v);return v};
  const setGlassTempo=value=>{const v=syncGlass(value);window.zpBridgeSend?.("creator.bpm.set",{bpm:v})};
  function openBpmGlass(){syncGlass(bpmValue);if(!bpmGlass.open)bpmGlass.showModal()}
+ window.__zx1OpenBpmGlass=openBpmGlass;
  bpmGlass.querySelectorAll("[data-bpm]").forEach(button=>button.addEventListener("click",()=>setGlassTempo(bpmValue+Number(button.dataset.bpm))));
  glassNumber.addEventListener("change",()=>setGlassTempo(glassNumber.value));
  glassNumber.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();setGlassTempo(glassNumber.value);glassNumber.blur()}});
