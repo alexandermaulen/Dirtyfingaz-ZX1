@@ -90,3 +90,26 @@ No se ha ejecutado aún el sitio en un navegador real ni se ha verificado audio.
 
 ### Próxima etapa
 Auditar y completar la matriz solicitada: playhead por columna/celda, selección y edición de todos los pasos, MIDI por PAD, movimiento de notas, selección múltiple, clipboard tipado, undo/redo y controles contextuales LX/RX/SHIFT. Cada capacidad se implementará contra los comandos nativos de ZX1, nunca copiando el motor de ZP.
+
+
+## Incidencia de transporte — avance visual a saltos (2026-12-12)
+
+### Síntoma reportado
+- La barra/playhead del Step Sequencer aparentaba avanzar en saltos de dos posiciones.
+
+### Causa localizada
+- En `creator-engine.html`, `scheduleStep()` tenía un bucle de recuperación que, cuando el temporizador llegaba más de 45 ms tarde, adelantaba `stepIndex` sin programar el sonido ni emitir el evento `zp-engine-playhead` de esos pasos.
+- En móviles/Safari, una demora breve del event loop podía activar ese descarte y hacer que el indicador saltara posiciones.
+
+### Corrección aplicada
+- Se eliminó el avance silencioso de posiciones durante la recuperación.
+- Si el scheduler llega tarde, conserva el paso pendiente y reajusta su deadline a 3 ms delante del reloj de audio; el resto mantiene el intervalo de semicorchea calculado desde BPM.
+- No se cambian BPM, división musical, loop, patrones, notas MIDI, interfaz ni el protocolo de mensajes.
+
+### Commit
+- GitHub `b60296f39e8340bf91c9b71ede7277b3f47cb3b3` — `Fix step sequencer scheduler catch-up skipping`.
+
+### Validación pendiente
+- Confirmar CI/Pages tras el commit.
+- Reproducir en Safari/iPhone y escritorio a BPM bajo, medio y alto; revisar audio y playhead juntos.
+- Confirmar que no aparecen saltos, dobles disparos ni deriva acumulativa. No declarar QA físico hasta ejecutarlo.
