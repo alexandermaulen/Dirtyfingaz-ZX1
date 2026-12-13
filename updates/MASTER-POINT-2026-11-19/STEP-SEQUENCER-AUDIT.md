@@ -188,3 +188,16 @@ Auditar y completar la matriz solicitada: playhead por columna/celda, selección
 - Ejecutar CI y smoke test de Step Grid.
 - Medir intervalos reales del playhead y audio en 60, 90, 120, 140 y 160 BPM, incluyendo carga de CPU y transiciones de patrón.
 - Validar con escucha real en Safari/iOS y Android; no se declara esa prueba hasta ejecutarla.
+
+
+### Etapa 6 — Sincronización del playhead con el reloj de audio (2026-12-13)
+
+- Se reemplazaron los timeouts independientes por paso por una cola de eventos de playhead ligada a `AudioContext.currentTime` y un único ciclo `requestAnimationFrame`.
+- Cuando el hilo visual se retrasa, el render consume los eventos vencidos y muestra el paso más reciente; no intenta reproducir visualmente una ráfaga de pasos atrasados.
+- El render de la rejilla recibe el ID del patrón correspondiente al evento programado, evitando que el último paso del patrón anterior pinte la rejilla del patrón siguiente antes de tiempo.
+- La publicación de Piano State y el refresco visual del patrón se difieren hasta el evento de playhead del límite musical; el scheduler puede preparar el siguiente patrón con anticipación sin adelantar su presentación al usuario.
+- Se centralizó la duración de semicorchea en `stepDurationSeconds()`: `60 / BPM / 4`.
+- Se agregó `scripts/test-transport-clock.mjs` para verificar divisiones 1/16 entre 40–240 BPM, duración de 16 pasos, límites de loop y sincronización del playhead.
+- El test se incorporó tanto a `ZX1 main CI` como al flujo de publicación GitHub Pages.
+- Pendiente: esperar resultados de CI, confirmar el smoke test de navegador y realizar escucha real en iPhone/Safari. No se declara prueba física de audio.
+
