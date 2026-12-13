@@ -440,10 +440,12 @@ function beginCountIn(continuePosition){
 function scheduleStep(){
  if(!playing||!ctx)return;
  const beat=60/bpm/4,now=ctx.currentTime,horizon=now+.12;
- while(nextStepTime<now-.045){
-  nextStepTime+=beat;if(!advanceTransportStep())return;
-  if(stepIndex===loopStart&&songMode&&songOrder.length){songPosition=(songPosition+1)%songOrder.length;activePatternId=songOrder[songPosition];publishPianoState();refreshSteps()}
- }
+ // Rebase a late scheduler tick instead of skipping sequencer positions.
+ // The previous catch-up loop advanced stepIndex without emitting audio or a playhead
+ // event, making the 16-step cursor visibly jump (often by two positions on mobile).
+ // Preserve the pending step and move its deadline just ahead of the audio clock;
+ // subsequent steps retain the exact sixteenth-note interval.
+ if(nextStepTime<now-.045)nextStepTime=now+.003;
  while(nextStepTime<horizon){
   const scheduledStep=stepIndex,scheduledBank=activeBank,scheduledPatternId=activePatternId,scheduledAt=Math.max(nextStepTime,now+.003),generation=transportGeneration;
   for(let n=1;n<=9;n++){const notes=pianoData[scheduledPatternId]?.[n]||[],atStep=notes.filter(note=>note.step===scheduledStep);if(atStep.length)atStep.forEach(note=>playPad(n,scheduledAt+(Math.max(0,Math.min(.999,Number(note.micro)||0))*beat),{pitch:note.pitch,velocity:note.velocity,length:note.length,bank:scheduledBank}));else if(patternData[scheduledPatternId]?.[n]?.[scheduledStep])playPad(n,scheduledAt,{bank:scheduledBank})}
