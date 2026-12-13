@@ -4,9 +4,9 @@ import assert from "node:assert/strict";
 
 const engine = fs.readFileSync("creator-engine.html", "utf8");
 const durationMatch = engine.match(/function stepDurationSeconds\\(tempo=bpm\\)\\{[^}]+\\}/);
-assert.ok(durationMatch, "Audio step duration helper must exist");
+assert.ok(durationStart >= 0 && durationEnd > durationStart, "Audio step duration helper must exist");
 const durationContext = {};
-vm.runInNewContext(durationMatch[0] + ";this.measure=stepDurationSeconds;", durationContext);
+vm.runInNewContext(durationSource + ";this.measure=stepDurationSeconds;", durationContext);
 const measure = durationContext.measure;
 for (const bpm of [40, 60, 90, 100, 120, 140, 160, 200, 240]) {
   const step = measure(bpm);
