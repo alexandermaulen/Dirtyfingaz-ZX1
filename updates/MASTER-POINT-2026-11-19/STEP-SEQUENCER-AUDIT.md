@@ -135,3 +135,21 @@ Auditar y completar la matriz solicitada: playhead por columna/celda, selección
 - Se verificó por API que la versión 283 conserva Static Assets, `not_found_handling: 404-page`, `serve_directly: true`, `base_path: /`, compatibility date `2026-11-19` y no agrega bindings.
 - Validación de navegador externo del endpoint Worker queda pendiente: el entorno MCP puede leer/escribir la API Cloudflare pero bloquea peticiones directas al dominio `workers.dev`. GitHub Pages CI ya había aprobado el Step Grid en Chromium.
 - No declarar QA físico iPhone/Safari hasta probarlo en el dispositivo.
+
+
+## Etapa 2 — Transporte multipatrón y BPM Glass (2026-12-13)
+
+### Diagnóstico confirmado
+- El transporte solo cambiaba de patrón en el límite del loop cuando `songMode` estaba activo. El estado inicial y varias operaciones de selección/creación podían dejar el proyecto en `Pattern Mode`, aunque existiera una secuencia de varios patrones.
+- El orden de canción se conserva en `songOrder`; el cambio de patrón se produce al completar el rango configurado de pasos, no cada dos pasos.
+- El BPM ya tenía comandos de ajuste unitario y entrada numérica, pero faltaba una superficie unificada y cómoda para móvil.
+
+### Cambios
+- Al iniciar reproducción con más de un patrón válido, el transporte activa Song Mode y alinea la posición con el patrón activo dentro de `songOrder`.
+- Al seleccionar, crear o duplicar patrones, el índice de canción se sincroniza con el patrón activo; Song Mode queda disponible automáticamente cuando hay más de un patrón.
+- En el límite de patrón, el motor filtra referencias eliminadas y avanza una sola posición en el orden de canción; actualiza estado MIDI, rejilla y pantalla.
+
+### Pendiente de verificación
+- CI y prueba real de navegador/audio: duración de compás, cambio de patrón al completar 16 pasos, BPM y ausencia de disparos duplicados.
+- BPM Glass, vista Utility de pantalla completa, bancos por carpeta y navegador One Shot: implementación y validación siguientes.
+- No se afirma prueba física en iPhone/Safari en esta etapa.
