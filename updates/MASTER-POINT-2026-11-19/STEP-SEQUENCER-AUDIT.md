@@ -113,3 +113,14 @@ Auditar y completar la matriz solicitada: playhead por columna/celda, selección
 - Confirmar CI/Pages tras el commit.
 - Reproducir en Safari/iPhone y escritorio a BPM bajo, medio y alto; revisar audio y playhead juntos.
 - Confirmar que no aparecen saltos, dobles disparos ni deriva acumulativa. No declarar QA físico hasta ejecutarlo.
+
+
+### Verificación posterior de integraciones (2026-12-12)
+
+- Cloudflare MCP reconectado y autenticado; `GET /accounts` y lectura de listado de Workers respondieron correctamente.
+- Worker identificado: `dirtyfingaz-zx1`; tiene assets activos, sin bindings configurados en la lectura de settings.
+- La cuenta no devuelve proyectos en `/pages/projects`; por tanto no se debe confundir el Worker con un proyecto Cloudflare Pages.
+- Cloudflare reporta versiones/despliegues del Worker, pero la respuesta de descarga del contenido no expuso el bundle para compararlo con el commit de GitHub. No se declara sincronización del Worker con el commit hasta verificar su artefacto o publicar una versión construida desde el mismo source.
+- GitHub Actions para el commit `b60296f39e8340bf91c9b71ede7277b3f47cb3b3`: `ZX1 main CI` completado con éxito; validación de fuente y contratos y registro JSON exitosas.
+- Workflow `Deploy ZX1 demo to GitHub Pages` completado con éxito; incluye `Verify Step Grid in a real browser`, subida de artefacto y despliegue exitosos.
+- Estado: corrección confirmada en GitHub y validación de navegador CI aprobada. La publicación Cloudflare Worker queda pendiente de sincronización verificable; no afirmar que está actualizado.
