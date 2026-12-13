@@ -586,7 +586,26 @@ body{background:#041a06;touch-action:manipulation}html,body{overscroll-behavior:
 #unit.unit>.hd .screw{width:22px!important;height:22px!important;flex:0 0 22px!important}
 #unit.unit>.mid{margin-top:5px!important}
 </style>
-</head>
+<style>
+.zp-utility-panel{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;z-index:1200!important;border-radius:0!important;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 18px)!important;overflow-y:auto!important;background:radial-gradient(circle at 50% 0%,#173b18 0%,#061306 58%,#020702 100%)!important;border:0!important;box-shadow:inset 0 0 45px #4bff2530!important}
+.zp-utility-panel>header{position:sticky;top:0;z-index:2;padding:10px 0 14px;background:#071407ed;backdrop-filter:blur(18px)}
+.zp-utility-panel .utility-groups{max-width:680px;margin:0 auto}
+.zp-utility-panel .utility-toolbar,.zp-utility-panel .utility-search{max-width:680px;margin:8px auto}
+.zx1-bpm-glass{border:1px solid #ffffff38;border-radius:28px;padding:0;background:transparent;color:#efffe7;max-width:min(360px,calc(100vw - 32px));width:100%;box-shadow:0 25px 90px #000b}
+.zx1-bpm-glass::backdrop{background:#020802b8;backdrop-filter:blur(16px)}
+.zx1-bpm-card{margin:0;padding:20px;border-radius:28px;background:linear-gradient(145deg,#ffffff24,#ffffff09 45%,#ffffff12);border:1px solid #ffffff35;box-shadow:inset 0 1px #ffffff45,0 18px 50px #0008;backdrop-filter:blur(28px);display:flex;flex-direction:column;align-items:center;gap:10px;font-family:system-ui,sans-serif;text-transform:none}
+.zx1-bpm-card header,.zx1-bpm-card footer{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.zx1-bpm-card header span{font-size:10px;letter-spacing:.16em;color:#d9f8d0}
+.zx1-bpm-card button{min-height:42px;border:1px solid #ffffff42;border-radius:14px;background:#ffffff18;color:#f5fff1;font-weight:700;box-shadow:inset 0 1px #ffffff30}
+.zx1-bpm-card output{font-size:76px;line-height:1;font-weight:750;letter-spacing:-.07em;color:#f3ffe9;text-shadow:0 0 28px #9cff7b65}
+.zx1-bpm-card>small{font-size:9px;letter-spacing:.12em;color:#c4d9bf;text-align:center}
+.zx1-bpm-controls{display:grid;grid-template-columns:56px 1fr 56px;gap:8px;width:100%}
+.zx1-bpm-controls input{min-width:0;width:100%;height:44px;border:1px solid #ffffff45;border-radius:13px;background:#07140785;color:#fff;text-align:center;font-size:22px;font-weight:700}
+.zx1-bpm-vertical{height:128px;display:flex;align-items:center;gap:10px;color:#c4d9bf;font-size:10px}
+.zx1-bpm-vertical input{writing-mode:vertical-lr;direction:rtl;appearance:slider-vertical;width:32px;height:112px;accent-color:#baff9b;touch-action:pan-y}
+.zx1-bpm-card footer{margin-top:4px}
+.zx1-bpm-card footer button{flex:1}
+</style></head>
 <body>
 
 <div class="unit" id="unit" data-skin="verde">
@@ -649,7 +668,8 @@ const utilityDefinitions={
  shortcuts:{title:"ATAJOS / GESTOS",search:"shortcuts gestures controls",description:"Referencia de controles y gestos."},
  "bpm-detector":{title:"DETECTOR BPM",search:"detect bpm sample analysis",description:"Análisis de tempo del sample del PAD activo."},
  "scale-guide":{title:"GUÍA ESCALAS / ACORDES",search:"scale chords piano roll guide",description:"Notas y acordes resaltados en Piano Roll."},
- metrics:{title:"CPU / MEMORIA",search:"cpu memory performance latency buffer",description:"Telemetría de rendimiento expuesta por el navegador."}
+ metrics:{title:"CPU / MEMORIA",search:"cpu memory performance latency buffer",description:"Telemetría de rendimiento expuesta por el navegador."},
+ theme:{title:"TEMA / PANTALLA",search:"theme skin green amber cyan red appearance",description:"Cambiar el color del hardware ZX1."}
 };
 const utilityGroupDefinitions=[
  {id:"quick",title:"EDICIÓN RÁPIDA",search:"pad copy paste value",tools:["pad"]},
@@ -659,7 +679,8 @@ const utilityGroupDefinitions=[
  {id:"performance",title:"RENDIMIENTO",search:"cpu memory buffer latency peak lufs",tools:["metrics","master"]},
  {id:"key-tuning",title:"TONALIDAD Y AFINACIÓN",search:"key scale tuner chords",tools:["key","tuner","scale-guide"]},
  {id:"master-security",title:"MASTER Y SEGURIDAD",search:"master panic all notes off",tools:["panic"]},
- {id:"analysis-control",title:"ANÁLISIS Y CONTROL",search:"shortcuts gestures bpm detector",tools:["shortcuts","bpm-detector"]}
+ {id:"analysis-control",title:"ANÁLISIS Y CONTROL",search:"shortcuts gestures bpm detector",tools:["shortcuts","bpm-detector"]},
+ {id:"appearance",title:"APARIENCIA",search:"theme skin display",tools:["theme"]}
 ];
 const utilityGroupIds=utilityGroupDefinitions.map(group=>group.id);
 let utilityLayout={order:utilityGroupIds.slice(),open:[],favorites:[],scaleGuideVisible:false},utilityQuery="",utilityFavoritesOnly=false;
@@ -692,6 +713,7 @@ function utilityGroupContent(id,body){
   const signature=utilityRow();signature.append(utilityText("TIME SIGNATURE"));signature.append(utilitySelect(["2/4","3/4","4/4","5/4","6/8","7/8"].map(x=>({value:x,label:x})),st.timeSignature||"4/4",v=>utilitySend("creator.metronome.signature.set",{signature:v})));body.append(signature);
  }else if(id==="tempo"){
   const row=utilityRow();row.append(utilityText("BPM "+(st.bpm||120)));row.append(utilityButton("−1",()=>utilitySend("creator.bpm.adjust",{delta:-1})));row.append(utilityButton("+1",()=>utilitySend("creator.bpm.adjust",{delta:1})));row.append(utilityButton("TAP",()=>utilitySend("creator.bpm.tap",{})));body.append(row);
+  body.append(utilityButton("OPEN BPM GLASS",()=>openBpmGlass(),true));
   const input=document.createElement("input");input.type="number";input.min="40";input.max="240";input.value=st.bpm||120;input.setAttribute("aria-label","BPM");input.addEventListener("change",()=>utilitySend("creator.bpm.set",{bpm:Number(input.value)}));const r=utilityRow();r.append(utilityText("SET BPM"),input,utilityButton("APPLY",()=>utilitySend("creator.bpm.set",{bpm:Number(input.value)})));body.append(r);
  }else if(id==="key"){
   const row=utilityRow();row.append(utilityText("ROOT"));row.append(utilitySelect(["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"].map(x=>({value:x,label:x})),st.keyRoot||"C",v=>utilitySend("creator.key.set",{root:v})));body.append(row);
@@ -706,6 +728,8 @@ function utilityGroupContent(id,body){
   body.append(utilityText("AUDIO CONTEXT · "+String(st.audio?.state||"NOT CREATED").toUpperCase()));
   body.append(utilityText(st.audio?.sampleRate?"SAMPLE RATE · "+st.audio.sampleRate+" HZ":"SAMPLE RATE · NOT INITIALIZED"));
   body.append(utilityText(st.audio?.baseLatency?"BASE LATENCY · "+Math.round(st.audio.baseLatency*1000)+" MS":"LATENCY · NOT AVAILABLE"));
+ }else if(id==="theme"){
+  const row=utilityRow();row.append(utilityText("ZX1 COLOR"));row.append(utilitySelect([{value:"verde",label:"VERDE ZX1"},{value:"ambar",label:"ÁMBAR"},{value:"cian",label:"CIAN"},{value:"rojo",label:"ROJO"}].map(x=>x),unit.dataset.skin||"verde",v=>applySkin(v)));body.append(row);
  }else if(id==="metrics"){
   const cores=Number(navigator.hardwareConcurrency)||0,heap=performance?.memory?.usedJSHeapSize;
   body.append(utilityText(cores?"LOGICAL CPU CORES · "+cores:"CPU CORE COUNT · NOT EXPOSED"));
@@ -1570,6 +1594,25 @@ sampleTime?.setAttribute("aria-label","Velocidad de reproducción de la muestra"
  bpm.addEventListener('pointermove',e=>{if(lastY===null)return;remainder+=lastY-e.clientY;lastY=e.clientY;const delta=Math.trunc(remainder/5);if(delta){remainder-=delta*5;adjustTempo(delta)}});
  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>bpm.addEventListener(t,()=>lastY=null));
  bpm.addEventListener('wheel',e=>{e.preventDefault();adjustTempo(e.deltaY<0?1:-1)},{passive:false});
+ const bpmGlass=document.createElement("dialog");bpmGlass.className="zx1-bpm-glass";bpmGlass.innerHTML='<form method="dialog" class="zx1-bpm-card"><header><span>ZX1 · TEMPO CONTROL</span><button value="cancel" aria-label="Cerrar">×</button></header><output id="zx1-bpm-value">120</output><small>BPM · MASTER CLOCK</small><div class="zx1-bpm-controls"><button type="button" data-bpm="-1">−1</button><input id="zx1-bpm-number" type="number" min="40" max="240" step="1" value="120" inputmode="numeric" aria-label="Ingresar BPM"><button type="button" data-bpm="1">+1</button></div><div class="zx1-bpm-vertical"><span>240</span><input id="zx1-bpm-rail" type="range" min="40" max="240" step="1" value="120" aria-label="Deslizar BPM"><span>40</span></div><small>DESLIZA ARRIBA / ABAJO · ±1 BPM POR PASO</small><footer><button type="button" id="zx1-bpm-reset">120 RESET</button><button type="button" id="zx1-bpm-done">DONE</button></footer></form>';document.body.append(bpmGlass);
+ const glassValue=bpmGlass.querySelector("#zx1-bpm-value"),glassNumber=bpmGlass.querySelector("#zx1-bpm-number"),glassRail=bpmGlass.querySelector("#zx1-bpm-rail");
+ const syncGlass=value=>{const v=Math.max(40,Math.min(240,Math.round(Number(value)||120)));syncBpmDisplay(v);glassValue.value=String(v);glassValue.textContent=String(v);glassNumber.value=String(v);glassRail.value=String(v);return v};
+ const setGlassTempo=value=>{const v=syncGlass(value);window.zpBridgeSend?.("creator.bpm.set",{bpm:v})};
+ function openBpmGlass(){syncGlass(bpmValue);if(!bpmGlass.open)bpmGlass.showModal()}
+ bpmGlass.querySelectorAll("[data-bpm]").forEach(button=>button.addEventListener("click",()=>setGlassTempo(bpmValue+Number(button.dataset.bpm))));
+ glassNumber.addEventListener("change",()=>setGlassTempo(glassNumber.value));
+ glassNumber.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();setGlassTempo(glassNumber.value);glassNumber.blur()}});
+ glassRail.addEventListener("input",()=>setGlassTempo(glassRail.value));
+ bpmGlass.querySelector("#zx1-bpm-reset").addEventListener("click",()=>setGlassTempo(120));
+ bpmGlass.querySelector("#zx1-bpm-done").addEventListener("click",()=>bpmGlass.close());
+ bpmGlass.addEventListener("click",event=>{if(event.target===bpmGlass)bpmGlass.close()});
+ let railY=null,railRemainder=0;
+ glassRail.addEventListener("pointerdown",event=>{railY=event.clientY;railRemainder=0;glassRail.setPointerCapture(event.pointerId)});
+ glassRail.addEventListener("pointermove",event=>{if(railY===null)return;railRemainder+=railY-event.clientY;railY=event.clientY;const steps=Math.trunc(railRemainder/5);if(steps){railRemainder-=steps*5;setGlassTempo(bpmValue+steps)}});
+ ["pointerup","pointercancel","lostpointercapture"].forEach(type=>glassRail.addEventListener(type,()=>railY=null));
+ bpm.addEventListener("click",openBpmGlass);
+ window.addEventListener("zp-engine-bpm-state",event=>{const d=event.detail||{};if(Number.isFinite(Number(d.bpm))&&bpmGlass.open)syncGlass(d.bpm)});
+
  
 const browseDialog=document.createElement("dialog");browseDialog.className="zp-project-dialog zx1-sample-browser";
 browseDialog.innerHTML='<form method="dialog" class="zp-project-panel"><header><strong>SAMPLE BROWSER · ZX1</strong><button class="zp-project-close" value="cancel" aria-label="Cerrar">×</button></header><div class="zx1-browser-actions"><button type="button" id="zx1-browser-files">BUSCAR ARCHIVOS</button><button type="button" id="zx1-browser-folder">ASIGNAR CARPETA</button></div><input id="zx1-browser-file-input" type="file" accept="audio/*,.wav,.mp3,.aiff,.ogg,.m4a" hidden><input id="zx1-browser-folder-input" type="file" accept="audio/*,.wav,.mp3,.aiff,.ogg,.m4a" webkitdirectory directory multiple hidden><small id="zx1-browser-status">ELIGE UN ARCHIVO O UNA CARPETA DE SAMPLES</small><div id="zx1-browser-list" class="zx1-browser-list"></div></form>';
