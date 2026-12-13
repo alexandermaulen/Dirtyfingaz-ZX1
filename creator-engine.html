@@ -440,14 +440,13 @@ function beginCountIn(continuePosition){
 function scheduleStep(){
  if(!playing||!ctx)return;
  const beat=60/bpm/4,now=ctx.currentTime,horizon=now+.12;
- // Rebase a late scheduler tick instead of skipping sequencer positions.
- // The previous catch-up loop advanced stepIndex without emitting audio or a playhead
- // event, making the 16-step cursor visibly jump (often by two positions on mobile).
- // Preserve the pending step and move its deadline just ahead of the audio clock;
- // subsequent steps retain the exact sixteenth-note interval.
- if(nextStepTime<now-.045)nextStepTime=now+.003;
+ // ZX1 groove grid: one step is always a sixteenth note (quarter-note BPM / 4).
+ // Never compress overdue steps into a burst: if the main-thread timer wakes after
+ // a step deadline, re-anchor the pending step once, then preserve the exact interval.
+ // The step index is deliberately NOT advanced during recovery, so no musical event is skipped.
+ if(nextStepTime<now+.003)nextStepTime=now+.005;
  while(nextStepTime<horizon){
-  const scheduledStep=stepIndex,scheduledBank=activeBank,scheduledPatternId=activePatternId,scheduledAt=Math.max(nextStepTime,now+.003),generation=transportGeneration;
+  const scheduledStep=stepIndex,scheduledBank=activeBank,scheduledPatternId=activePatternId,scheduledAt=nextStepTime,generation=transportGeneration;
   for(let n=1;n<=9;n++){const notes=pianoData[scheduledPatternId]?.[n]||[],atStep=notes.filter(note=>note.step===scheduledStep);if(atStep.length)atStep.forEach(note=>playPad(n,scheduledAt+(Math.max(0,Math.min(.999,Number(note.micro)||0))*beat),{pitch:note.pitch,velocity:note.velocity,length:note.length,bank:scheduledBank}));else if(patternData[scheduledPatternId]?.[n]?.[scheduledStep])playPad(n,scheduledAt,{bank:scheduledBank})}
   const visualDelay=Math.max(0,(scheduledAt-now)*1000);
   setTimeout(()=>{if(playing&&generation===transportGeneration){playheadStep=scheduledStep;refreshSteps();parent.postMessage({type:"zp-engine-playhead",protocolVersion:1,source:"creator.engine",step:scheduledStep,bank:scheduledBank,patternId:scheduledPatternId,activePad:activePad},location.origin)}},visualDelay);
