@@ -153,3 +153,11 @@ Auditar y completar la matriz solicitada: playhead por columna/celda, selección
 - CI y prueba real de navegador/audio: duración de compás, cambio de patrón al completar 16 pasos, BPM y ausencia de disparos duplicados.
 - BPM Glass, vista Utility de pantalla completa, bancos por carpeta y navegador One Shot: implementación y validación siguientes.
 - No se afirma prueba física en iPhone/Safari en esta etapa.
+
+
+## Etapa 3 — BPM Glass y Utility Hub (2026-12-13)
+
+- BPM Glass integrado con lectura numérica grande, entrada BPM editable (40–240), botones ±1, reset a 120 y control vertical con pasos discretos. Se abre desde la rueda BPM y desde Utility.
+- Utility mantiene el botón físico existente y su arquitectura de grupos/favoritos/búsqueda; ahora se presenta como vista independiente de pantalla completa con safe areas y scroll propio.
+- Se añade grupo de apariencia con selección de tema Verde, Ámbar, Cian y Rojo, reutilizando `applySkin` y la persistencia local existente.
+- Pendiente: completar el navegador One Shot y las asignaciones de carpetas por PAD (1–9), con persistencia de archivos; verificar la interfaz y los gestos en Safari/iPhone.
