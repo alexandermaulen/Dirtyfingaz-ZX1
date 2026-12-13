@@ -201,3 +201,16 @@ Auditar y completar la matriz solicitada: playhead por columna/celda, selección
 - El test se incorporó tanto a `ZX1 main CI` como al flujo de publicación GitHub Pages.
 - Pendiente: esperar resultados de CI, confirmar el smoke test de navegador y realizar escucha real en iPhone/Safari. No se declara prueba física de audio.
 
+
+
+### Etapa 6 — Validación y publicación (2026-12-13)
+
+- Playhead migrado de timeouts por paso a una cola sincronizada con `AudioContext.currentTime` y render `requestAnimationFrame`.
+- El evento visual conserva el `patternId` que corresponde al paso programado. La publicación del nuevo patrón se realiza al llegar el playhead al límite musical, no al anticipar el audio.
+- CI `ZX1 main CI`: SUCCESS para el commit `f58013833b45c2e638a5ca0d12b59d695a9cab0f`; validación de fuente, prueba de reloj y registry JSON aprobados.
+- GitHub Pages: SUCCESS; prueba Step Grid en Chromium aprobada en viewport móvil y despliegue finalizado.
+- Se sincronizaron 14 archivos runtime desde GitHub `main` al Worker Static Assets, respetando `.assetsignore`; 3 buckets de archivos nuevos/modificados subidos correctamente.
+- Cloudflare Worker versión **293**: `1e8f7e2e-d875-40ed-b5b5-348440a29c8b`; despliegue activo **100%**: `28a46e2f-661b-4ea0-8466-e705599e4c66`, origen API. Configuración Static Assets conservada: `404-page`, `serve_directly: true`, `base_path: /`, compatibility date `2026-11-19`, sin bindings nuevos.
+- La publicación Cloudflare corresponde al mismo conjunto de archivos runtime de GitHub `main` validado en este ciclo. Los archivos de bitácora, scripts y configuración Wrangler se excluyen del paquete runtime según `.assetsignore`.
+- Pendiente fuera de CI: escucha y comprobación táctil real en iPhone/Safari; no se declara QA físico de dispositivo.
+
