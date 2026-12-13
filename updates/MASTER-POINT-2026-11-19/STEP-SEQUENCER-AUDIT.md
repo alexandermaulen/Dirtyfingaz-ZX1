@@ -170,3 +170,21 @@ Auditar y completar la matriz solicitada: playhead por columna/celda, selección
 - El contenido de carpetas y sus archivos se guarda en IndexedDB; al elegir un archivo se reutiliza el canal de carga de samples ya existente del motor, evitando crear otro motor de audio.
 - Se filtran extensiones de audio habituales y se conserva el PAD/BANK activo como destino.
 - Pendiente: validar compatibilidad de selección de carpetas en Safari/iOS, límites reales de cuota IndexedDB y carga de archivos grandes; en navegadores sin soporte de directorios se debe permitir selección múltiple como alternativa.
+
+
+## Etapa 5 — Reloj musical fluido estilo FL Studio (2026-12-13)
+
+### Referencia de división
+- Compás 4/4 con 16 pasos por patrón; cada paso equivale a una semicorchea (1/16).
+- Duración de cada paso: `60 / BPM / 4` segundos. Ejemplo a 120 BPM: 125 ms; a 100 BPM: 150 ms.
+- El cambio de patrón ocurre en el límite del compás configurado y conserva el reloj continuo.
+
+### Corrección
+- Se eliminó la compresión de pasos atrasados que podía programar varios golpes con marcas temporales prácticamente iguales tras una demora del hilo principal.
+- Si el temporizador despierta tarde, el scheduler reancla el próximo paso pendiente una sola vez y mantiene la separación exacta de semicorchea para los pasos siguientes; no avanza el índice durante la recuperación.
+- El audio sigue programándose sobre el reloj de Web Audio con ventana anticipada; el temporizador JavaScript solo alimenta el scheduler.
+
+### Verificación pendiente
+- Ejecutar CI y smoke test de Step Grid.
+- Medir intervalos reales del playhead y audio en 60, 90, 120, 140 y 160 BPM, incluyendo carga de CPU y transiciones de patrón.
+- Validar con escucha real en Safari/iOS y Android; no se declara esa prueba hasta ejecutarla.
