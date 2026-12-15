@@ -18,5 +18,7 @@ jobs:
         run: node scripts/validate-zx1.mjs
       - name: Verify transport clock and pattern timing
         run: node scripts/test-transport-clock.mjs
+      - name: Verify transport scheduler integration
+        run: node scripts/test-transport-scheduler.mjs
       - name: Validate JSON registry
         run: node -e "JSON.parse(require('node:fs').readFileSync('zp-agent-registry.json','utf8')); console.log('Registry JSON OK')"
