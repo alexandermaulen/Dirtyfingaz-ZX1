@@ -214,3 +214,16 @@ Auditar y completar la matriz solicitada: playhead por columna/celda, selección
 - La publicación Cloudflare corresponde al mismo conjunto de archivos runtime de GitHub `main` validado en este ciclo. Los archivos de bitácora, scripts y configuración Wrangler se excluyen del paquete runtime según `.assetsignore`.
 - Pendiente fuera de CI: escucha y comprobación táctil real en iPhone/Safari; no se declara QA físico de dispositivo.
 
+
+
+### Etapa 7 — Pruebas de integración del scheduler (2026-12-14)
+
+- Se añadió `scripts/test-transport-scheduler.mjs`, que ejecuta las funciones reales `stepDurationSeconds`, `advanceTransportStep` y `scheduleStep` extraídas del motor, con reloj de AudioContext simulado.
+- Se comprueba la secuencia completa de cuatro patrones (A→B→C→D representados por PATTERN_01…04), 16 pasos por patrón, vuelta al primer patrón, intervalos de semicorchea a 120 BPM y disparos de pads.
+- Se prueba además el cambio de 120 a 90 BPM durante la ejecución y que los pasos todavía no programados adopten el nuevo intervalo.
+- El test se agregó a CI y al flujo de publicación Pages.
+- Primer intento de la prueba detectó un error en el doble de prueba (captura de `this`), no en el motor. Se corrigió el stub y se volvió a ejecutar.
+- CI final para el commit `2e32e934ef7b869d7193fa20889826e83bcce27c`: **SUCCESS**, incluidos reloj musical, scheduler multi-pattern, validación de fuentes y registry JSON.
+- Prueba Chromium Step Grid móvil: **SUCCESS** en el despliegue Pages inmediatamente anterior. La ejecución Pages que incorpora el nuevo test de scheduler está en cola y debe finalizar antes de certificar ese ciclo.
+- No se simula ni se declara validación física de audio en iPhone. La prueba automatizada valida la programación de eventos, no la salida audible de hardware.
+
