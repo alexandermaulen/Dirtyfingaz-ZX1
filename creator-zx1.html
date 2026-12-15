@@ -615,7 +615,44 @@ body{background:#041a06;touch-action:manipulation}html,body{overscroll-behavior:
 .zx1-shot-item{min-height:38px;text-align:left;padding:8px;border:1px solid #4e8438;border-radius:4px;background:#071707;color:#eaffd1;font:11px monospace}
 .zx1-shot-item:active{background:#caff8a;color:#061406}
 .zx1-oneshot-browser small{color:#a6c78f;line-height:1.4}
-</style></head>
+</style><style id="zx1-desktop-web-layout">
+/* ZX1 WEB · composición horizontal para escritorio; conserva la escala física de cada control. */
+@media (min-width:801px) and (orientation:landscape){
+ html,body{width:100%;height:100%;min-height:0;overflow:hidden!important}
+ body{position:fixed;inset:0;display:grid!important;place-items:center;padding:12px!important;background:#041a06}
+ #unit.unit{
+  box-sizing:border-box;width:min(1500px,calc(100vw - 24px))!important;
+  height:calc(100dvh - 24px)!important;min-height:0!important;max-width:none!important;
+  margin:0!important;padding:12px 16px 10px!important;
+  display:grid!important;
+  grid-template-columns:minmax(190px,.72fr) minmax(360px,1.45fr) minmax(300px,.95fr);
+  grid-template-rows:38px minmax(250px,1fr) minmax(190px,.78fr) auto 26px;
+  gap:9px 12px;align-items:stretch;overflow:hidden!important;border-radius:24px;
+ }
+ #unit.unit>.hd{grid-column:1/-1;grid-row:1;min-width:0;height:38px!important;margin:0}
+ #unit.unit>.kn{grid-column:1;grid-row:2/4;align-self:stretch;align-content:center;
+  grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 5px;margin:0;padding:10px 5px;border-radius:22px}
+ #unit.unit>.kn .knob{width:clamp(48px,5.5vw,76px);height:clamp(48px,5.5vw,76px)}
+ #unit.unit>.mid{grid-column:2;grid-row:2/4;width:100%;height:auto!important;min-height:0;
+  align-self:stretch;margin:0!important;padding:0 5px;background:#0002;border-radius:28px}
+ #unit.unit>.mid>.scr:not(.pr){left:50%!important;top:50%!important;
+  width:min( min(36vw,42dvh),380px)!important;height:auto!important;aspect-ratio:1/1!important;
+  max-width:calc(100% - 20px)!important;margin:0!important;transform:translate(-50%,-50%)!important}
+ #unit.unit>.mid>.scr.pr{left:50%!important;top:50%!important;width:calc(100% - 18px)!important;
+  max-width:none!important;height:min(52dvh,410px)!important;margin:0!important;
+  transform:translate(-50%,-50%)!important;border-radius:16px!important}
+ #unit.unit>#rows{grid-column:3;grid-row:2;align-self:center;width:100%;margin:0!important;gap:8px}
+ #unit.unit>#rows .row{gap:6px}
+ #unit.unit>#rows .b{min-height:34px}
+ #unit.unit>.pads{grid-column:3;grid-row:3;align-self:center;width:100%;margin:0!important;
+  grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px}
+ #unit.unit>.pads>.p{height:clamp(54px,8dvh,88px);min-width:0}
+ #unit.unit>.bt{grid-column:1/4;grid-row:4;margin:0!important;min-height:32px}
+ #unit.unit>.ft{grid-column:1/4;grid-row:5;margin:0!important;padding:3px 8px;font-size:13px}
+ #unit.unit .mid>.lx,#unit.unit .mid>.rx{z-index:6}
+}
+</style>
+</head>
 <body>
 
 <div class="unit" id="unit" data-skin="verde">
@@ -1747,6 +1784,19 @@ $('#transientChop').addEventListener('click',()=>window.zpBridgeSend?.('creator.
    const vv=window.visualViewport;
    const width=vv?vv.width:document.documentElement.clientWidth;
    const height=vv?vv.height:window.innerHeight;
+   /* En escritorio, CSS organiza el hardware en horizontal: no aplicar el
+      escalado vertical pensado para el viewport estrecho del iPhone. */
+   if(width>800 && width>height*1.1){
+    unit.style.position="relative";unit.style.left="";unit.style.top="";
+    unit.style.margin="0";unit.style.transformOrigin="center center";
+    unit.style.transform="none";unit.style.removeProperty("width");
+    unit.style.removeProperty("max-width");
+    unit.dataset.viewportMode="desktop-landscape";
+    unit.dataset.viewportWidth=Math.round(width);
+    unit.dataset.viewportHeight=Math.round(height);
+    return;
+   }
+   unit.dataset.viewportMode="mobile-fit";
    const offsetLeft=vv?vv.offsetLeft:0;
    const offsetTop=vv?vv.offsetTop:0;
    const inset=safe();
