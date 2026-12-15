@@ -20,7 +20,7 @@ function makeTransport({tempo=120, order=["PATTERN_01"], looping=true}={}) {
     nextStepTime:.06, transportGeneration:1, playheadQueue:[], playheadStep:-1,
     patternData, pianoData:{}, events,
     stepDurationSeconds:undefined,
-    playPad(pad, at, options={}) { events.push({pad,at,patternId:this.activePatternId,bank:options.bank||"A"}); },
+    playPad(pad, at, options={}) { events.push({pad,at,patternId:context.activePatternId,bank:options.bank||"A"}); },
     stopRecordingOnly(){this.recording=false;},
     stopTransport(){this.playing=false;},
     publishPianoState(){}, updateScreen(){}, refreshSteps(){}, requestAnimationFrame(){return 1;}
