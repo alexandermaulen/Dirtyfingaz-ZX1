@@ -1467,3 +1467,14 @@ Conservar e integrar el Creator ZX1 y su motor, nueve PADs, PATTERN EDIT/Piano R
 - URL GitHub Pages: https://alexandermaulen.github.io/Dirtyfingaz-ZX1/
 - `auxiliary` sincronizada exactamente con `main`; `test` no se modificó.
 - QA físico final aún pendiente: Safari y Chrome reales en iPhone 11, confirmar tacto/arrastre y revisar visualmente que no haya recortes ni interferencia con LX/RX. La prueba Chromium es un gate automatizado, no sustituye esa revisión física.
+
+
+## Creator · exclusividad de encoders LX/RX en Sample · 2026-12-14
+
+- Se conserva la asignación contextual aprobada en CM-ZX1-25/26: LX → IN (borde izquierdo) y RX → OUT (borde derecho) del sample activo.
+- El código existente ya enviaba los cambios al motor mediante `creator.sample.trim.set`, actualizaba el waveform en vivo y confirmaba el guardado al soltar el encoder.
+- Se reforzó el aislamiento de RX: mientras el contexto Sample está activo y la fase de encoder es 1 o 3, RX no ejecuta además el desplazamiento del contenedor seleccionado. Así el giro se reserva al ajuste OUT y no compite con scroll contextual.
+- Se aclaró la etiqueta accesible de LX para identificar su función contextual y el ajuste IN del sample seleccionado; no se alteró su geometría, tamaño ni posición.
+- Archivo modificado: `creator-zx1.html`. Commit de implementación: `a0079e8e76e1697799222d2e3a3bc58110f120d8`.
+- GitHub Actions `ZX1 main CI`: SUCCESS para el commit de implementación. GitHub Pages seguía ejecutándose al registrar esta nota; confirmar su resultado antes de sincronizar `auxiliary`.
+- QA manual en Safari/iPhone 11 y confirmación de persistencia por PAD/banco siguen pendientes. No marcar la tarea como terminada ni desplegar a Cloudflare hasta completar esas verificaciones.
