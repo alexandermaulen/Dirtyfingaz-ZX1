@@ -259,3 +259,12 @@ Auditar y completar la matriz solicitada: playhead por columna/celda, selección
 - Pendiente: CI, despliegue Pages/Cloudflare y prueba física en iPhone/Safari.
 
 - Ajuste adicional: cuando el usuario selecciona TOUCH · IN/OUT, el siguiente arrastre de waveform actúa sobre ese marcador; tocar cerca de un marcador sigue permitiendo seleccionarlo directamente.
+
+
+## Corrección de interacción IN/OUT sobre CRT — 2026-12-16
+
+- Se retiran los botones añadidos `TOUCH · IN` y `TOUCH · OUT`: no forman parte del diseño ZX1 solicitado.
+- La edición táctil ocurre directamente sobre la waveform dentro del CRT redondo: tocar cerca de la pestaña/línea IN u OUT selecciona ese marcador y arrastrar el dedo actualiza su posición en tiempo real.
+- Se mantiene la selección por proximidad del marcador y el soporte de pointer capture / multitouch existente.
+- LX continúa ajustando SAMPLE IN y RX SAMPLE OUT; no son controles de volumen maestro.
+- El test automatizado ahora valida el gesto directo sobre el CRT y la ausencia de controles táctiles añadidos.
