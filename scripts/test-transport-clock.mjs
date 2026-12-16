@@ -18,6 +18,10 @@ assert.ok(engine.includes("if(looping){stepIndex=loopStart;"), "Looping transpor
 assert.ok(engine.includes("stepIndex++;return true"), "Transport must advance exactly one step at a time");
 
 assert.ok(engine.includes("function runPlayheadClock()"), "Playhead must follow the AudioContext clock");
+assert.ok(engine.includes("metronomeTick(false,scheduledAt)"), "Metronome ticks must be scheduled on the same AudioContext transport timeline");
+assert.ok(engine.includes("function updateMetronomeTimer(){stopMetronomeTimer();metronomeBeat=0}"), "Metronome must not run on an independent wall-clock interval");
+assert.ok(!engine.includes("setInterval(metronomeTick"), "Metronome must not drift on a separate setInterval clock");
+assert.ok(engine.includes("event.generation===transportGeneration"), "Playhead must ignore stale events from previous transport runs");
 assert.ok(engine.includes("playheadQueue.push({at:scheduledAt"), "Scheduled audio steps must enqueue matching playhead events");
 assert.ok(engine.includes("playheadFrame=requestAnimationFrame(runPlayheadClock)"), "Playhead must render against requestAnimationFrame");
 assert.ok(!engine.includes("setTimeout(()=>{if(playing&&generation===transportGeneration)"), "Independent wall-clock timeouts must not drive the playhead");
