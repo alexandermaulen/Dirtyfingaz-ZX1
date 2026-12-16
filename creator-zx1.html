@@ -302,6 +302,11 @@ canvas{width:168px;height:46px}
 .l1.trim-readouts span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 #trimSampleName{max-width:34%;text-align:left}
 #trimInReadout,#trimOutReadout{font-weight:bold}
+.trim-touch-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(188px,100%);margin:3px auto 1px}
+.trim-touch-target{min-height:27px;border:1px solid var(--lcd);border-radius:5px;background:linear-gradient(180deg,#173b12,#061506);color:var(--lcd);font:12px VT323,monospace;letter-spacing:.06em;touch-action:manipulation}
+.trim-touch-target.active{background:var(--lcd);color:var(--scr);box-shadow:0 0 9px var(--glow)}
+.trim-touch-target.phase-locked{opacity:.42;pointer-events:none}
+@media(max-width:500px){.trim-touch-controls{width:min(184px,100%);gap:6px}.trim-touch-target{min-height:29px;font-size:13px}}
 #wv{display:block;width:min(188px,100%);height:58px;max-width:100%;border:1px solid #8dff69;border-radius:3px;box-shadow:0 0 8px #73ff4a66,inset 0 0 8px #000;image-rendering:pixelated;touch-action:none;cursor:crosshair}
 .l2{width:100%;justify-content:space-between;align-items:center;gap:4px;font-size:12px;line-height:14px}
 .l2 #trimModeReadout{color:var(--tx);font-size:11px}
@@ -877,39 +882,8 @@ row('repeat(5,1fr)',[['PATTERN SEQUENCER',2],['SAMPLE EDIT',3]],
  ['PATTERN<br>SELECT','PATTERN<br>EDIT','START/<br>END','PITCH<br>SPEED','MARK'],'big ra');
 const trimPhaseButton=[...document.querySelectorAll("#rows .b")].find(b=>b.textContent.replace(/\s/g,"")==="START/END");
 if(trimPhaseButton){trimPhaseButton.classList.add("trim-phase-button");trimPhaseButton.innerHTML='<span>START/END</span><i class="trim-phase-led" aria-hidden="true"></i>';trimPhaseButton.setAttribute("aria-live","polite");}
-/* LX / RX son encoders dedicados al recorte no destructivo del sample activo.
-   LX mueve IN; RX mueve OUT. El motor confirma y persiste el rango al soltar. */
-(()=>{
- const bindTrimEncoder=(knob,target)=>{
-  let previousAngle=null,pending=false,lastPosition=null;
-  const readRange=()=>window.__zpTrimRotor?.range||{start:0,end:1};
-  const send=(position,commit=false)=>{
-   const range=readRange(),bounded=target==="start"
-    ?Math.max(0,Math.min(range.end-.015,position))
-    :Math.min(1,Math.max(range.start+.015,position));
-   lastPosition=bounded;pending=!commit;window.__zpTrimRotor.target=target;window.__zpTrimRotor.active=true;
-   zpBridgeSend("creator.sample.trim.set",{target,position:bounded,commit});
-  };
-  knob.setAttribute("aria-label",target==="start"?"LX · SAMPLE IN · Inicio del sample":"RX · SAMPLE OUT · Final del sample");
-  knob.title=target==="start"?"SAMPLE IN":"SAMPLE OUT";
-  knob.addEventListener("pointerdown",()=>{previousAngle=parseFloat(getComputedStyle(knob).getPropertyValue("--r"))||0;lastPosition=readRange()[target];pending=false});
-  knob.addEventListener("pointermove",()=>{
-   if(previousAngle===null)return;
-   const angle=parseFloat(getComputedStyle(knob).getPropertyValue("--r"))||0,delta=angle-previousAngle;previousAngle=angle;
-   if(Math.abs(delta)<.01)return;
-   send((lastPosition??readRange()[target])+delta/270,false);
-  });
-  const finish=()=>{if(previousAngle===null)return;previousAngle=null;if(pending&&lastPosition!==null)send(lastPosition,true)};
-  ["pointerup","pointercancel","lostpointercapture"].forEach(type=>knob.addEventListener(type,finish));
-  knob.addEventListener("keydown",event=>{
-   const direction=event.key==="ArrowRight"||event.key==="ArrowUp"?1:event.key==="ArrowLeft"||event.key==="ArrowDown"?-1:0;
-   if(!direction)return;event.preventDefault();
-   send(readRange()[target]+direction*(event.shiftKey?.001:.005),true);
-  });
- };
- bindTrimEncoder(lx,"start");
- bindTrimEncoder(pe,"end");
-})();
+/* LX/RX: el único handler de giro está en el módulo de encoders compartido más abajo. */
+
 row('repeat(8,1fr)',[['UNDO',1],['SAMPLING',2],['CHOP',1],['ENVELOPE',2],['SAMPLE MODE',2]],
  ['DEL','REC','RESAMPLE','BPM<br>SYNC','GATE','LOOP','REVERSE','ROLL'],'big');
 row('repeat(9,1fr)',[['',6],['BANK',2],['ROLL SET',1]],
@@ -1022,6 +996,14 @@ function wave(){
 }
 wave();
 const waveCanvas=$('#wv');
+ /* Controles táctiles IN/OUT explícitos: seleccionan el marcador y la waveform lo arrastra.
+    Se conservan junto a los encoders; START/END solo bloquea el tacto en modo dedicado a knobs. */
+ const trimTouchControls=document.createElement("div");
+ trimTouchControls.className="trim-touch-controls";
+ trimTouchControls.setAttribute("aria-label","Controles táctiles de recorte del sample");
+ trimTouchControls.innerHTML='<button type="button" class="trim-touch-target active" data-trim-target="start" aria-pressed="true">TOUCH · IN</button><button type="button" class="trim-touch-target" data-trim-target="end" aria-pressed="false">TOUCH · OUT</button>';
+ waveCanvas.after(trimTouchControls);
+
 waveZoomButton?.addEventListener('click',()=>{waveZoomIndex=(waveZoomIndex+1)%waveZoomLevels.length;waveZoom=waveZoomLevels[waveZoomIndex];waveOffset=(1-1/waveZoom)/2;waveZoomButton.textContent='ENC:ZOOM:'+waveZoom+'X1';waveZoomButton.setAttribute('aria-label','Zoom de waveform '+waveZoom+' por 1');wave()});
 function trimPosition(e){const r=waveCanvas.getBoundingClientRect(),visible=(e.clientX-r.left)/r.width;return Math.max(0,Math.min(1,waveOffset+visible/waveZoom))}
 function sendTrim(e,commit,target=activeTrimTarget){
@@ -1037,7 +1019,7 @@ waveCanvas.addEventListener("pointerdown",e=>{
  if(window.__zpTrimPhase===2&&[...trimPointers.values()].some(item=>item.target===target))target=target==="start"?"end":"start";
  if(window.__zpTrimPhase===1){
   activeTrimTarget=target;window.__zpTrimRotor.active=true;window.__zpTrimRotor.target=target;
-  document.querySelectorAll("[data-trim-target]").forEach(el=>el.classList.toggle("active",el.dataset.trimTarget===target));
+  document.querySelectorAll("[data-trim-target]").forEach(el=>{const active=el.dataset.trimTarget===target;el.classList.toggle("active",active);el.setAttribute("aria-pressed",String(active))});
  }
  trimPointers.set(e.pointerId,{target});waveCanvas.setPointerCapture(e.pointerId);sendTrim(e,false,target);
 });
@@ -1047,8 +1029,8 @@ waveCanvas.addEventListener("pointermove",e=>{const item=trimPointers.get(e.poin
 }));
 window.addEventListener("message",e=>{const d=e.data;if(e.source!==document.getElementById("zp-engine")?.contentWindow||e.origin!==location.origin||!d||d.type!=="zp-engine-trim-state"||d.protocolVersion!==1||d.source!=="creator.engine")return;trimState=d;window.__zpManualChopMode=!!d.manualChopMode;window.__zpTrimRotor.range=d.range||{start:0,end:1};window.__zpApplySampleEditTrimState?.(d);wave()});
  window.addEventListener("message",e=>{const d=e.data;if(e.source!==document.getElementById("zp-engine")?.contentWindow||e.origin!==location.origin||!d||d.type!=="zp-engine-radio-state"||d.protocolVersion!==1||d.source!=="creator.engine")return;window.__zpWavePlayheadStep=Number.isInteger(d.state?.stepIndex)?d.state.stepIndex:-1;wave();window.dispatchEvent(new CustomEvent("zp-agent-runtime-context",{detail:{...d.state,projectId:d.project?.id||null,projectName:d.project?.name||null}}))});
-window.addEventListener("zp-engine-result",e=>{const d=e.detail?.result?.data;if(d?.target==="start"||d?.target==="end"){activeTrimTarget=d.target;window.__zpTrimRotor.target=d.target;if(d.range)window.__zpTrimRotor.range=d.range;document.querySelectorAll("[data-trim-target]").forEach(el=>el.classList.toggle("active",el.dataset.trimTarget===d.target))}});
-const selectTrimTarget=marker=>{if(window.__zpTrimPhase===3)return;activeTrimTarget=marker.dataset.trimTarget;const state=window.__zpTrimRotor;state.active=window.__zpTrimPhase===1;state.target=activeTrimTarget;state.range={...(trimState?.range||state.range||{start:0,end:1})};state.lastAngle=null;document.querySelectorAll("[data-trim-target]").forEach(el=>el.classList.toggle("active",el===marker));};
+window.addEventListener("zp-engine-result",e=>{const d=e.detail?.result?.data;if(d?.target==="start"||d?.target==="end"){activeTrimTarget=d.target;window.__zpTrimRotor.target=d.target;if(d.range)window.__zpTrimRotor.range=d.range;document.querySelectorAll("[data-trim-target]").forEach(el=>{const active=el.dataset.trimTarget===d.target;el.classList.toggle("active",active);el.setAttribute("aria-pressed",String(active))})}});
+const selectTrimTarget=marker=>{if(window.__zpTrimPhase===3)return;activeTrimTarget=marker.dataset.trimTarget;const state=window.__zpTrimRotor;state.active=window.__zpTrimPhase===1;state.target=activeTrimTarget;state.range={...(trimState?.range||state.range||{start:0,end:1})};state.lastAngle=null;document.querySelectorAll("[data-trim-target]").forEach(el=>{const active=el.dataset.trimTarget===activeTrimTarget;el.classList.toggle("active",active);el.setAttribute("aria-pressed",String(active))});};
 document.querySelectorAll("[data-trim-target]").forEach(marker=>{marker.addEventListener("click",()=>selectTrimTarget(marker));marker.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectTrimTarget(marker)}})});
 document.querySelector("[data-trim-target=\"start\"]")?.classList.add("active");
 trimPhaseButton?.addEventListener("click",()=>setTrimPhase(window.__zpTrimPhase%3+1));
@@ -1289,7 +1271,7 @@ adsrPanel.addEventListener("pointercancel",()=>{adsrDrag=null});
   });
   knob.addEventListener("pointerup",()=>{const angle=parseFloat(getComputedStyle(knob).getPropertyValue("--r"))||0;const value=Math.max(0,Math.min(1,(angle+135)/270));zpBridgeSend("creator.control.set",{name:knobNames[i],value,commit:true});});
  });
- const valueEncoder=document.querySelector(".pe");
+ const valueEncoder=pe;
  window.__zpEncoderModes=window.__zpEncoderModes||{lx:"trim.start",rx:"trim.end"};
  window.addEventListener("zp-panel-option-select",event=>{
   const d=event.detail||{};if(d.context!=="sample")return;
