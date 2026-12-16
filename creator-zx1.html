@@ -997,23 +997,27 @@ const waveCanvas=$('#wv');
 waveZoomButton?.addEventListener('click',()=>{waveZoomIndex=(waveZoomIndex+1)%waveZoomLevels.length;waveZoom=waveZoomLevels[waveZoomIndex];waveOffset=(1-1/waveZoom)/2;waveZoomButton.textContent='ENC:ZOOM:'+waveZoom+'X1';waveZoomButton.setAttribute('aria-label','Zoom de waveform '+waveZoom+' por 1');wave()});
 function trimPosition(e){const r=waveCanvas.getBoundingClientRect(),visible=(e.clientX-r.left)/r.width;return Math.max(0,Math.min(1,waveOffset+visible/waveZoom))}
 function sendTrim(e,commit,target=activeTrimTarget){
- const p=trimPosition(e);window.__zpTrimRotor.target=target;window.__zpTrimRotor.range=window.__zpTrimRotor.range||{start:0,end:1};
- zpBridgeSend("creator.sample.trim.set",{target,position:p,commit:!!commit});
+ const p=trimPosition(e),r=trimState?.range||window.__zpTrimRotor.range||{start:0,end:1};
+ const next=target==="start"?Math.max(0,Math.min(r.end-.015,p)):Math.min(1,Math.max(r.start+.015,p));
+ activeTrimTarget=target;window.__zpTrimRotor.active=true;window.__zpTrimRotor.target=target;
+ window.__zpTrimRotor.range=target==="start"?{...r,start:next}:{...r,end:next};
+ if(trimState)trimState={...trimState,range:window.__zpTrimRotor.range};
+ wave();
+ zpBridgeSend("creator.sample.trim.set",{target,position:next,commit:!!commit});
 }
 waveCanvas.addEventListener("pointerdown",e=>{
  if(trimState?.manualChopMode){e.preventDefault();zpBridgeSend("creator.sample.chop.manual.add",{position:trimPosition(e)});return}
- if(window.__zpTrimPhase===3)return;
  e.preventDefault();
- const p=trimPosition(e),r=trimState?.range||{start:0,end:1};
- let target=Math.abs(p-r.start)<=Math.abs(p-r.end)?"start":"end";
- if(window.__zpTrimPhase===1){const nearest=target,distance=Math.min(Math.abs(p-r.start),Math.abs(p-r.end))*waveCanvas.clientWidth;target=distance<.09?nearest:(activeTrimTarget||nearest);}
- if(window.__zpTrimPhase===2&&[...trimPointers.values()].some(item=>item.target===target))target=target==="start"?"end":"start";
- if(window.__zpTrimPhase===1){
-  activeTrimTarget=target;window.__zpTrimRotor.active=true;window.__zpTrimRotor.target=target;
- }
- trimPointers.set(e.pointerId,{target});waveCanvas.setPointerCapture(e.pointerId);sendTrim(e,false,target);
+ const p=trimPosition(e),r=trimState?.range||window.__zpTrimRotor.range||{start:0,end:1};
+ // Select the nearest marker on every touch. Do not require pixel-perfect contact
+ // and do not disable direct editing in the encoder-only phase.
+ const target=Math.abs(p-r.start)<=Math.abs(p-r.end)?"start":"end";
+ activeTrimTarget=target;window.__zpTrimRotor.active=true;window.__zpTrimRotor.target=target;
+ trimPointers.set(e.pointerId,{target});
+ try{waveCanvas.setPointerCapture(e.pointerId)}catch(error){}
+ sendTrim(e,false,target);
 });
-waveCanvas.addEventListener("pointermove",e=>{const item=trimPointers.get(e.pointerId);if(item)sendTrim(e,false,item.target)});
+waveCanvas.addEventListener("pointermove",e=>{const item=trimPointers.get(e.pointerId);if(item){e.preventDefault();sendTrim(e,false,item.target)}});
 ["pointerup","pointercancel","lostpointercapture"].forEach(type=>waveCanvas.addEventListener(type,e=>{
  const item=trimPointers.get(e.pointerId);if(item){sendTrim(e,true,item.target);trimPointers.delete(e.pointerId)}
 }));
