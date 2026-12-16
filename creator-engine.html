@@ -340,8 +340,8 @@ function audio(resume=true){
  if(resume&&ctx.state!=="running")ctx.resume().then(startMeterTimer).catch(()=>{});else if(resume)startMeterTimer();return ctx
 }
 function stopMetronomeTimer(){if(metronomeTimer)clearInterval(metronomeTimer);metronomeTimer=null}
-function metronomeTick(force=false){if(!metronomeEnabled&&!force)return;const c=audio(),t=c.currentTime,o=c.createOscillator(),g=c.createGain(),parts=timeSignature.split("/").map(Number),beats=Math.max(1,parts[0]||4),denominator=Math.max(1,parts[1]||4),accent=metronomeAccent&&metronomeBeat===0;o.type="sine";o.frequency.setValueAtTime(accent?1650:1200,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.001,Math.min(1,metronomeLevel*(accent?1.35:1))),t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.055);o.connect(g);g.connect(master);o.start(t);o.stop(t+.06);o.onended=()=>{try{o.disconnect();g.disconnect()}catch(e){}};metronomeBeat=(metronomeBeat+1)%beats}
-function updateMetronomeTimer(){stopMetronomeTimer();if(metronomeEnabled){metronomeBeat=0;metronomeTick();const denominator=Math.max(1,Number(timeSignature.split("/")[1])||4);metronomeTimer=setInterval(metronomeTick,60000/bpm*(4/denominator))}}
+function metronomeTick(force=false,scheduledAt=null){if(!metronomeEnabled&&!force)return;const c=audio(),t=Number.isFinite(scheduledAt)?Math.max(c.currentTime+.001,scheduledAt):c.currentTime,o=c.createOscillator(),g=c.createGain(),parts=timeSignature.split("/").map(Number),beats=Math.max(1,parts[0]||4),accent=metronomeAccent&&metronomeBeat===0;o.type="sine";o.frequency.setValueAtTime(accent?1650:1200,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.001,Math.min(1,metronomeLevel*(accent?1.35:1))),t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.055);o.connect(g);g.connect(master);o.start(t);o.stop(t+.06);o.onended=()=>{try{o.disconnect();g.disconnect()}catch(e){}};metronomeBeat=(metronomeBeat+1)%beats}
+function updateMetronomeTimer(){stopMetronomeTimer();metronomeBeat=0}
 function setBpm(value){bpm=Math.max(40,Math.min(240,Math.round(readFiniteNumber(value,120,"BPM"))));bpmText.textContent=bpm+" BPM";bpmTapTimes=[];updateMetronomeTimer();publishRadioState();parent.postMessage({type:"zp-engine-bpm-state",protocolVersion:1,source:"creator.engine",bpm},location.origin);return bpm}
 
 function estimatePitch(buffer,sampleRate){let energy=0;for(let i=0;i<buffer.length;i++)energy+=buffer[i]*buffer[i];const rms=Math.sqrt(energy/buffer.length);if(rms<.012)return null;const minLag=Math.max(24,Math.floor(sampleRate/1000)),maxLag=Math.min(Math.floor(buffer.length/2),Math.floor(sampleRate/50));let bestLag=-1,bestScore=0;for(let lag=minLag;lag<=maxLag;lag++){let score=0;for(let i=0;i<buffer.length-lag;i+=2)score+=buffer[i]*buffer[i+lag];if(score>bestScore){bestScore=score;bestLag=lag}}if(bestLag<0)return null;const frequency=sampleRate/bestLag;if(frequency<50||frequency>1000)return null;const midi=69+12*Math.log2(frequency/440),nearest=Math.round(midi),names=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"],note=names[(nearest%12+12)%12]+(Math.floor(nearest/12)-1),cents=Math.round((midi-nearest)*100);return {frequency,note,cents}}
@@ -408,7 +408,7 @@ function stepDurationSeconds(tempo=bpm){return 60/Math.max(1,Number(tempo)||120)
 function runPlayheadClock(){
  if(!playing||!ctx){playheadFrame=0;return}
  const now=ctx.currentTime;let due=null;
- while(playheadQueue.length&&playheadQueue[0].at<=now+.002)due=playheadQueue.shift();
+ while(playheadQueue.length&&playheadQueue[0].at<=now+.002){const event=playheadQueue.shift();if(event.generation===transportGeneration)due=event;}
  if(due){
   if(due.patternId!==lastPlayheadPatternId){
    lastPlayheadPatternId=due.patternId;
@@ -464,6 +464,8 @@ function scheduleStep(){
  if(nextStepTime<now+.003)nextStepTime=now+.005;
  while(nextStepTime<horizon){
   const scheduledStep=stepIndex,scheduledBank=activeBank,scheduledPatternId=activePatternId,scheduledAt=nextStepTime,generation=transportGeneration;
+  const meterDenominator=Math.max(1,Number(timeSignature.split("/") [1])||4),stepsPerBeat=Math.max(1,Math.round(16/meterDenominator));
+  if(metronomeEnabled&&((scheduledStep-loopStart)%stepsPerBeat===0))metronomeTick(false,scheduledAt);
   for(let n=1;n<=9;n++){const notes=pianoData[scheduledPatternId]?.[n]||[],atStep=notes.filter(note=>note.step===scheduledStep);if(atStep.length)atStep.forEach(note=>playPad(n,scheduledAt+(Math.max(0,Math.min(.999,Number(note.micro)||0))*beat),{pitch:note.pitch,velocity:note.velocity,length:note.length,bank:scheduledBank}));else if(patternData[scheduledPatternId]?.[n]?.[scheduledStep])playPad(n,scheduledAt,{bank:scheduledBank})}
   playheadQueue.push({at:scheduledAt,step:scheduledStep,bank:scheduledBank,patternId:scheduledPatternId,generation});
   nextStepTime+=beat;if(!advanceTransportStep())break;
@@ -482,7 +484,7 @@ function startTransport(continuePosition=false,countInComplete=false){
  if(songOrder.length>1){songMode=true;songButton.classList.add("on");const activeAt=songOrder.indexOf(activePatternId);songPosition=activeAt>=0?activeAt:0;activePatternId=songOrder[songPosition]||activePatternId;}
  else if(songMode){songPosition=Math.max(0,songOrder.indexOf(activePatternId));}
  if(!continuePosition)stepIndex=loopStart;else stepIndex=Math.max(loopStart,Math.min(loopEnd,stepIndex));
- playheadStep=-1;playheadQueue=[];lastPlayheadPatternId=activePatternId;if(playheadFrame)cancelAnimationFrame(playheadFrame);const beat=stepDurationSeconds();sequenceStartTime=c.currentTime+.06-(stepIndex-loopStart)*beat;nextStepTime=c.currentTime+.06;scheduler=setInterval(scheduleStep,20);playheadFrame=requestAnimationFrame(runPlayheadClock);transport.textContent="REPRODUCIENDO";playButton.textContent="STOP";
+ playheadStep=-1;playheadQueue=[];lastPlayheadPatternId=activePatternId;metronomeBeat=0;if(playheadFrame)cancelAnimationFrame(playheadFrame);const beat=stepDurationSeconds();sequenceStartTime=c.currentTime+.06-(stepIndex-loopStart)*beat;nextStepTime=c.currentTime+.06;scheduler=setInterval(scheduleStep,20);playheadFrame=requestAnimationFrame(runPlayheadClock);transport.textContent="REPRODUCIENDO";playButton.textContent="STOP";
  if(recordArmed){recordArmed=false;recording=true;beginRecording()}
  refreshSteps();publishRadioState();return {state:"playing",stepIndex}
 }
