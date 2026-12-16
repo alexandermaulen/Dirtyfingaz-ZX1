@@ -17,6 +17,7 @@ function makeTransport({tempo=120, order=["PATTERN_01"], looping=true}={}) {
     bpm:tempo, ctx:{currentTime:0}, playing:true, stepIndex:0, loopStart:0, loopEnd:15,
     looping, recording:false, loopRecordEnabled:false, songMode:order.length>1,
     songOrder:order.slice(), songPosition:0, activePatternId:order[0], activeBank:"A",
+    transportPatternId:order[0], transportSongPosition:0, lastPlayheadPatternId:order[0],
     metronomeEnabled:true, timeSignature:"4/4", metronomeBeat:0, metronomeEvents,
     metronomeTick(force, at){metronomeEvents.push(at);},
     nextStepTime:.06, transportGeneration:1, playheadQueue:[], playheadStep:-1,
@@ -55,7 +56,9 @@ for(let i=1;i<64;i++){
     "120 BPM sixteenth-note interval drifted at event "+i);
 }
 assert.equal(song.activePatternId,"PATTERN_01","Four-pattern song must wrap to its first pattern");
-assert.equal(song.songPosition,0,"Song position must wrap to zero after four patterns");
+assert.equal(song.songPosition,0,"Audible song position must not jump ahead of the playhead");
+assert.equal(song.transportPatternId,ordered[0],"Scheduled song cursor must wrap after four patterns");
+assert.equal(song.transportSongPosition,0,"Scheduled song position must wrap independently");
 assert.ok(song.metronomeEvents.length>=8,"Metronome must schedule from the shared transport timeline");
 for(let i=1;i<8;i++) assert.ok(Math.abs((song.metronomeEvents[i]-song.metronomeEvents[i-1])-.5)<1e-8,"4/4 metronome ticks must stay aligned to each quarter note");
 
@@ -72,3 +75,47 @@ for(let i=1;i<changed.length;i++){
 assert.ok(tempo.events.length>=20,"Audio pad triggers must be emitted for active sequencer steps");
 
 console.log("TRANSPORT SCHEDULER REGRESSION OK: four-pattern A→B→C→D order, 16 steps per pattern, 1/16 intervals, song wrap, audio triggers, and live BPM changes.");
+
+
+// Stop/Continue must reconcile the scheduler-ahead cursor to the last audible step.
+{
+  const state = {
+    ctx:{currentTime:.2}, transportGeneration:4,
+    playheadQueue:[
+      {at:.06,step:0,patternId:"PATTERN_A",generation:4},
+      {at:.185,step:1,patternId:"PATTERN_A",generation:4},
+      {at:.31,step:2,patternId:"PATTERN_B",generation:4}
+    ],
+    playheadStep:1,lastPlayheadPatternId:"PATTERN_A",
+    activePatternId:"PATTERN_B",transportPatternId:"PATTERN_B",
+    songMode:true,songOrder:["PATTERN_A","PATTERN_B"],songPosition:1,
+    transportSongPosition:1,stepIndex:8,loopStart:0,loopEnd:15,looping:true,
+    publishPianoState(){}
+  };
+  loadFunctions(["reconcileTransportPosition"],state);
+  assert.equal(state.reconcileTransportPosition(),2);
+  assert.equal(state.stepIndex,2,"Continue must start after the last audible step, not the lookahead cursor");
+  assert.equal(state.activePatternId,"PATTERN_A","Visible pattern must return to the last audible pattern");
+  assert.equal(state.transportPatternId,"PATTERN_A","Scheduling cursor must restart from the audible pattern");
+  assert.equal(state.songPosition,0);
+  log("PASS · Stop/Continue reconciles a scheduler-ahead cursor to the last audible step and pattern");
+}
+
+// Crossing a pattern boundary reconciles to the next pattern only after the last step is audible.
+{
+  const state = {
+    ctx:{currentTime:2.0}, transportGeneration:7,
+    playheadQueue:[{at:1.935,step:15,patternId:"PATTERN_A",generation:7}],
+    playheadStep:15,lastPlayheadPatternId:"PATTERN_A",
+    activePatternId:"PATTERN_B",transportPatternId:"PATTERN_B",
+    songMode:true,songOrder:["PATTERN_A","PATTERN_B"],songPosition:1,
+    transportSongPosition:1,stepIndex:5,loopStart:0,loopEnd:15,looping:true,
+    publishPianoState(){}
+  };
+  loadFunctions(["reconcileTransportPosition"],state);
+  assert.equal(state.reconcileTransportPosition(),0);
+  assert.equal(state.activePatternId,"PATTERN_B","Audible loop boundary must advance the visible pattern once");
+  assert.equal(state.transportPatternId,"PATTERN_B");
+  assert.equal(state.songPosition,1);
+  log("PASS · audible loop boundary advances Song Mode exactly once");
+}
