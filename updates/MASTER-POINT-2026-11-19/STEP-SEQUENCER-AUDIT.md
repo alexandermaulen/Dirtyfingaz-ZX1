@@ -243,3 +243,17 @@ Auditar y completar la matriz solicitada: playhead por columna/celda, selección
 - Ejecutar CI y el workflow Pages con la nueva prueba.
 - Probar el giro físico/táctil y la escucha del recorte en Safari/iPhone. La validación automatizada no sustituye la prueba de hardware.
 - Publicar Cloudflare únicamente después de que la validación de GitHub termine correctamente.
+
+
+## Etapa 9 — Restauración de interacción LX/RX y touch IN/OUT (2026-12-16)
+
+### Regresión identificada y corregida
+- El primer parche añadió un segundo handler de giro sobre LX/RX, mientras el módulo original de encoders seguía activo. Los dos handlers enviaban cambios concurrentes del mismo rango y podían sobrescribirse. Se retiró el handler duplicado y se conservó un único camino de entrada por encoder, usando directamente la referencia RX existente.
+- Se recuperaron controles táctiles explícitos **TOUCH · IN** y **TOUCH · OUT** junto a la waveform. Seleccionan el marcador activo y permiten moverlo arrastrando la forma de onda.
+- Los controles táctiles permanecen disponibles en los modos de selección y touch libre; solo quedan bloqueados en el modo START/END dedicado a encoders.
+- La waveform conserva el gesto táctil directo para mover el marcador más cercano y la selección simultánea de ambos marcadores en modo touch libre.
+- La selección visual y el estado accesible `aria-pressed` se sincronizan con el estado confirmado por el motor.
+
+### Validación
+- Se ampliaron las pruebas de regresión para exigir un único handler por encoder y la presencia de ambos controles táctiles.
+- Pendiente: CI, despliegue Pages/Cloudflare y prueba física en iPhone/Safari.
