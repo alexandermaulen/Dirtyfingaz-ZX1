@@ -18,6 +18,7 @@ function makeTransport({tempo=120, order=["PATTERN_01"], looping=true}={}) {
     looping, recording:false, loopRecordEnabled:false, songMode:order.length>1,
     songOrder:order.slice(), songPosition:0, activePatternId:order[0], activeBank:"A",
     transportPatternId:order[0], transportSongPosition:0, lastPlayheadPatternId:order[0],
+    transportSkippedSteps:0, transportMaxLateMs:0, transportLastLateMs:0,
     metronomeEnabled:true, timeSignature:"4/4", metronomeBeat:0, metronomeEvents,
     metronomeTick(force, at){metronomeEvents.push(at);},
     nextStepTime:.06, transportGeneration:1, playheadQueue:[], playheadStep:-1,
@@ -129,4 +130,39 @@ console.log("TRANSPORT SCHEDULER REGRESSION OK: four-pattern A→B→C→D order
   assert.equal(state.transportPatternId,"PATTERN_B");
   assert.equal(state.songPosition,1);
   console.log("PASS · audible loop boundary advances Song Mode exactly once");
+}
+
+
+// A delayed main-thread wake must skip expired triggers without re-anchoring the musical grid.
+{
+  const delayed = makeTransport({tempo:120});
+  delayed.patternData.PATTERN_01[1] = Array(16).fill(true);
+  delayed.nextStepTime = .06;
+  delayed.ctx.currentTime = .30;
+  delayed.scheduleStep();
+  assert.equal(delayed.transportSkippedSteps,2,"Two expired sixteenth positions must be counted");
+  assert.equal(delayed.stepIndex,3,"The transport must advance through expired steps and schedule the current grid step");
+  assert.ok(Math.abs(delayed.nextStepTime-.435)<1e-9,"The next event must remain on the original .06 + N×.125 grid");
+  assert.equal(delayed.events.length,1,"Expired notes must not be emitted late in a burst");
+  assert.ok(Math.abs(delayed.playheadQueue[0].at-.30)<1e-9 && delayed.playheadQueue[0].silent,
+    "The playhead must receive a logical catch-up position rather than remain frozen");
+  assert.equal(delayed.playheadQueue[0].step,1,"The catch-up cursor must report the last elapsed step");
+  assert.ok(Math.abs(delayed.playheadQueue[1].at-.31)<1e-9,"The next scheduled event must retain the original phase");
+  assert.ok(delayed.transportMaxLateMs>=240,"Maximum scheduler lateness must be recorded");
+  console.log("PASS · delayed scheduler recovery counts missed steps, keeps phase, and avoids burst playback");
+}
+
+// Late recovery must cross a pattern boundary exactly once.
+{
+  const delayedSong = makeTransport({tempo:120,order:["PATTERN_A","PATTERN_B"]});
+  delayedSong.stepIndex = 15;
+  delayedSong.nextStepTime = .06;
+  delayedSong.ctx.currentTime = .30;
+  delayedSong.scheduleStep();
+  assert.equal(delayedSong.transportSkippedSteps,2);
+  assert.equal(delayedSong.transportPatternId,"PATTERN_B","Song scheduler must advance to the next pattern across a missed bar boundary");
+  assert.equal(delayedSong.transportSongPosition,1);
+  assert.equal(delayedSong.playheadQueue[0].patternId,"PATTERN_B","The catch-up marker must belong to the new pattern after the boundary");
+  assert.equal(delayedSong.playheadQueue[1].patternId,"PATTERN_B","The next scheduled step must use the new pattern");
+  console.log("PASS · delayed recovery preserves Song Mode pattern order across a bar boundary");
 }
