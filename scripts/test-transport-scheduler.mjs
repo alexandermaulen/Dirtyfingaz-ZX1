@@ -33,7 +33,9 @@ function makeTransport({tempo=120, order=["PATTERN_01"], looping=true}={}) {
   return context;
 }
 const reconcileStart = engine.indexOf("function reconcileTransportPosition()");
-const reconcileEnd = engine.indexOf("\nfunction ", reconcileStart + 1);
+const nextSyncFunction = engine.indexOf("\nfunction ", reconcileStart + 1);
+const nextAsyncFunction = engine.indexOf("\nasync function ", reconcileStart + 1);
+const reconcileEnd = [nextSyncFunction, nextAsyncFunction].filter(index => index >= 0).sort((a,b)=>a-b)[0] ?? -1;
 assert.ok(reconcileStart >= 0 && reconcileEnd > reconcileStart, "Audible cursor reconciliation function must exist");
 const reconcileSource = engine.slice(reconcileStart, reconcileEnd);
 function attachReconcile(state) {
@@ -108,7 +110,7 @@ console.log("TRANSPORT SCHEDULER REGRESSION OK: four-pattern A→B→C→D order
   assert.equal(state.activePatternId,"PATTERN_A","Visible pattern must return to the last audible pattern");
   assert.equal(state.transportPatternId,"PATTERN_A","Scheduling cursor must restart from the audible pattern");
   assert.equal(state.songPosition,0);
-  log("PASS · Stop/Continue reconciles a scheduler-ahead cursor to the last audible step and pattern");
+  console.log("PASS · Stop/Continue reconciles a scheduler-ahead cursor to the last audible step and pattern");
 }
 
 // Crossing a pattern boundary reconciles to the next pattern only after the last step is audible.
@@ -126,5 +128,5 @@ console.log("TRANSPORT SCHEDULER REGRESSION OK: four-pattern A→B→C→D order
   assert.equal(state.activePatternId,"PATTERN_B","Audible loop boundary must advance the visible pattern once");
   assert.equal(state.transportPatternId,"PATTERN_B");
   assert.equal(state.songPosition,1);
-  log("PASS · audible loop boundary advances Song Mode exactly once");
+  console.log("PASS · audible loop boundary advances Song Mode exactly once");
 }
