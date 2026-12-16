@@ -1005,23 +1005,38 @@ function sendTrim(e,commit,target=activeTrimTarget){
  wave();
  zpBridgeSend("creator.sample.trim.set",{target,position:next,commit:!!commit});
 }
-waveCanvas.addEventListener("pointerdown",e=>{
+/* iOS/Safari: keep the whole gesture alive even if the pointer leaves the canvas. */
+waveCanvas.style.setProperty("touch-action","none","important");
+waveCanvas.style.setProperty("pointer-events","auto","important");
+waveCanvas.style.setProperty("position","relative");
+waveCanvas.style.setProperty("z-index","2");
+function beginTrimPointer(e){
  if(trimState?.manualChopMode){e.preventDefault();zpBridgeSend("creator.sample.chop.manual.add",{position:trimPosition(e)});return}
+ if(e.pointerType==="mouse"&&e.button!==0)return;
  e.preventDefault();
  assignSampleEncoderTargets();
  const p=trimPosition(e),r=trimState?.range||window.__zpTrimRotor.range||{start:0,end:1};
- // Select the nearest marker on every touch. Do not require pixel-perfect contact
- // and do not disable direct editing in the encoder-only phase.
  const target=Math.abs(p-r.start)<=Math.abs(p-r.end)?"start":"end";
  activeTrimTarget=target;window.__zpTrimRotor.active=true;window.__zpTrimRotor.target=target;
  trimPointers.set(e.pointerId,{target});
  try{waveCanvas.setPointerCapture(e.pointerId)}catch(error){}
  sendTrim(e,false,target);
-});
-waveCanvas.addEventListener("pointermove",e=>{const item=trimPointers.get(e.pointerId);if(item){e.preventDefault();sendTrim(e,false,item.target)}});
-["pointerup","pointercancel","lostpointercapture"].forEach(type=>waveCanvas.addEventListener(type,e=>{
- const item=trimPointers.get(e.pointerId);if(item){sendTrim(e,true,item.target);trimPointers.delete(e.pointerId)}
-}));
+}
+function moveTrimPointer(e){
+ const item=trimPointers.get(e.pointerId);if(!item)return;
+ e.preventDefault();sendTrim(e,false,item.target);
+}
+function finishTrimPointer(e,commit){
+ const item=trimPointers.get(e.pointerId);if(!item)return;
+ if(commit)sendTrim(e,true,item.target);
+ trimPointers.delete(e.pointerId);
+}
+waveCanvas.addEventListener("pointerdown",beginTrimPointer,{passive:false});
+/* Capture at document level: iPhone Safari can retarget moves during pointer capture. */
+document.addEventListener("pointermove",moveTrimPointer,{capture:true,passive:false});
+document.addEventListener("pointerup",e=>finishTrimPointer(e,true),{capture:true});
+document.addEventListener("pointercancel",e=>finishTrimPointer(e,true),{capture:true});
+waveCanvas.addEventListener("lostpointercapture",e=>finishTrimPointer(e,true));
 window.addEventListener("message",e=>{const d=e.data;if(e.source!==document.getElementById("zp-engine")?.contentWindow||e.origin!==location.origin||!d||d.type!=="zp-engine-trim-state"||d.protocolVersion!==1||d.source!=="creator.engine")return;trimState=d;window.__zpManualChopMode=!!d.manualChopMode;window.__zpTrimRotor.range=d.range||{start:0,end:1};window.__zpApplySampleEditTrimState?.(d);if(d.name)assignSampleEncoderTargets();wave()});
  window.addEventListener("message",e=>{const d=e.data;if(e.source!==document.getElementById("zp-engine")?.contentWindow||e.origin!==location.origin||!d||d.type!=="zp-engine-radio-state"||d.protocolVersion!==1||d.source!=="creator.engine")return;window.__zpWavePlayheadStep=Number.isInteger(d.state?.stepIndex)?d.state.stepIndex:-1;wave();window.dispatchEvent(new CustomEvent("zp-agent-runtime-context",{detail:{...d.state,projectId:d.project?.id||null,projectName:d.project?.name||null}}))});
 window.addEventListener("zp-engine-result",e=>{const d=e.detail?.result?.data;if(d?.target==="start"||d?.target==="end"){activeTrimTarget=d.target;window.__zpTrimRotor.target=d.target;if(d.range)window.__zpTrimRotor.range=d.range}});
