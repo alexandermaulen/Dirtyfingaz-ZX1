@@ -403,7 +403,7 @@ function loadSample(f){if(!f)return;const pad=activePad,bank=activeBank,slot=sam
 async function chopSample(){const bank=activeBank,sourceSlot=sampleSlot(activePad,bank);let src=samples[sourceSlot];if(!src){notify("CARGA UNA MUESTRA PRIMERO");return}let slots=[];for(let i=1;i<=9&&slots.length<4;i++){let n=((activePad-1+i)%9)+1;if(!samples[sampleSlot(n,bank)])slots.push(n)}if(slots.length<4){notify("FALTAN 4 PADS VACÍOS");return}let r=ranges[sampleSlot(activePad)]||{start:0,end:1},from=Math.floor(src.length*r.start),to=Math.max(from+4,Math.floor(src.length*r.end)),span=to-from;try{for(let i=0;i<slots.length;i++){let n=slots[i],a=from+Math.floor(span*i/4),b=from+Math.floor(span*(i+1)/4),slice=audio().createBuffer(src.numberOfChannels,Math.max(1,b-a),src.sampleRate);for(let ch=0;ch<src.numberOfChannels;ch++)slice.copyToChannel(src.getChannelData(ch).slice(a,b),ch);const slot=sampleSlot(n,bank);samples[slot]=slice;sampleNames[slot]="CHOP "+(i+1);ranges[slot]={start:0,end:1};await assetStorage.saveProjectSample(currentProjectId,n,slice,sampleNames[slot],ranges[slot],bank)}updatePadLabels();notify("4 CORTES GUARDADOS")}catch(e){console.error(e);notify("ERROR AL GUARDAR CHOPS")}}
 async function chopTransientSample(){const bank=activeBank,src=samples[sampleSlot(activePad,bank)];if(!src){notify("CARGA UNA MUESTRA PRIMERO");return {slices:0}}const range=ranges[sampleSlot(activePad)]||{start:0,end:1},from=Math.floor(src.length*range.start),to=Math.max(from+4,Math.floor(src.length*range.end)),windowSize=Math.max(128,Math.floor(src.sampleRate*.01)),energy=[];for(let p=from;p<to;p+=windowSize){let peak=0;for(let ch=0;ch<src.numberOfChannels;ch++){const d=src.getChannelData(ch);for(let j=p;j<Math.min(to,p+windowSize);j++)peak=Math.max(peak,Math.abs(d[j]))}energy.push({at:p,peak})}const max=energy.reduce((m,x)=>Math.max(m,x.peak),0),threshold=Math.max(.035,max*.32),peaks=[];let last=-Infinity;for(let i=1;i<energy.length-1;i++){const v=energy[i];if(v.peak>=threshold&&v.peak>=energy[i-1].peak&&v.peak>energy[i+1].peak&&v.at-last>=src.sampleRate*.075){peaks.push(v.at);last=v.at}}const boundaries=[from,...peaks.filter(p=>p>from+windowSize&&p<to-windowSize),to],slots=[];for(let n=1;n<=9;n++)if(n!==activePad&&!samples[sampleSlot(n,bank)])slots.push(n);const count=Math.min(slots.length,boundaries.length-1,8);if(!count){notify("NO HAY PADS VACÍOS");return {slices:0}}for(let i=0;i<count;i++){const a=boundaries[i],b=boundaries[i+1],slice=audio().createBuffer(src.numberOfChannels,Math.max(1,b-a),src.sampleRate);for(let ch=0;ch<src.numberOfChannels;ch++)slice.copyToChannel(src.getChannelData(ch).slice(a,b),ch);const slot=sampleSlot(slots[i],bank);samples[slot]=slice;sampleNames[slot]="TR "+String(i+1).padStart(2,"0");ranges[slot]={start:0,end:1};await assetStorage.saveProjectSample(currentProjectId,slots[i],slice,sampleNames[slot],ranges[slot],bank)}updatePadLabels();notify(count+" TRANSIENTES · PADS CREADOS");return {slices:count,transients:peaks.length}}
 
-let transportGeneration=0,playheadQueue=[],playheadFrame=0,lastPlayheadPatternId=null,transportPatternId=activePatternId,transportSongPosition=0;
+let transportGeneration=0,playheadQueue=[],playheadFrame=0,lastPlayheadPatternId=null,transportPatternId=activePatternId,transportSongPosition=0,transportSkippedSteps=0,transportMaxLateMs=0,transportLastLateMs=0;
 function stepDurationSeconds(tempo=bpm){return 60/Math.max(1,Number(tempo)||120)/4}
 function runPlayheadClock(){
  if(!playing||!ctx){playheadFrame=0;return}
@@ -429,6 +429,14 @@ function advanceTransportStep(){
   stopTransport(false);return false
  }
  stepIndex++;return true
+}
+function advanceScheduledCursor(){
+ if(!advanceTransportStep())return false;
+ if(stepIndex===loopStart&&songMode&&songOrder.length>1){
+  const validOrder=songOrder.filter(id=>!!patternData[id]);
+  if(validOrder.length){songOrder=validOrder;transportSongPosition=(transportSongPosition+1)%songOrder.length;transportPatternId=songOrder[transportSongPosition];}
+ }
+ return true
 }
 function reconcileTransportPosition(){
  if(!ctx)return stepIndex;
@@ -478,24 +486,29 @@ function beginCountIn(continuePosition){
 }
 function scheduleStep(){
  if(!playing||!ctx)return;
- const beat=stepDurationSeconds(),now=ctx.currentTime,horizon=now+.12;
- // ZX1 groove grid: one step is always a sixteenth note (quarter-note BPM / 4).
- // Never compress overdue steps into a burst: if the main-thread timer wakes after
- // a step deadline, re-anchor the pending step once, then preserve the exact interval.
- // The step index is deliberately NOT advanced during recovery, so no musical event is skipped.
- if(nextStepTime<now+.003)nextStepTime=now+.005;
+ const beat=stepDurationSeconds(),now=ctx.currentTime,horizon=now+.12,minimumLead=.005;
+ // AudioContext.currentTime is the only musical clock. If the main thread wakes late,
+ // advance elapsed grid positions without moving the phase of nextStepTime or bursting old notes.
+ let skipped=0,lastSkipped=null;
+ while(nextStepTime<now+minimumLead&&playing&&skipped<4096){
+  const skippedStep=stepIndex,skippedPatternId=transportPatternId,skippedBank=activeBank;
+  const lateMs=Math.max(0,(now-nextStepTime)*1000);
+  transportLastLateMs=lateMs;transportMaxLateMs=Math.max(transportMaxLateMs,lateMs);
+  lastSkipped={at:now,step:skippedStep,bank:skippedBank,patternId:skippedPatternId,generation:transportGeneration,silent:true};
+  nextStepTime+=beat;skipped++;if(!advanceScheduledCursor())break;
+ }
+ if(skipped){
+  transportSkippedSteps+=skipped;
+  if(lastSkipped&&playing)playheadQueue.push(lastSkipped);
+ }
+ if(!playing)return;
  while(nextStepTime<horizon){
   const scheduledStep=stepIndex,scheduledBank=activeBank,scheduledPatternId=transportPatternId,scheduledAt=nextStepTime,generation=transportGeneration;
-  const meterDenominator=Math.max(1,Number(timeSignature.split("/") [1])||4),stepsPerBeat=Math.max(1,Math.round(16/meterDenominator));
+  const meterDenominator=Math.max(1,Number(timeSignature.split("/")[1])||4),stepsPerBeat=Math.max(1,Math.round(16/meterDenominator));
   if(metronomeEnabled&&((scheduledStep-loopStart)%stepsPerBeat===0))metronomeTick(false,scheduledAt);
   for(let n=1;n<=9;n++){const notes=pianoData[scheduledPatternId]?.[n]||[],atStep=notes.filter(note=>note.step===scheduledStep);if(atStep.length)atStep.forEach(note=>playPad(n,scheduledAt+(Math.max(0,Math.min(.999,Number(note.micro)||0))*beat),{pitch:note.pitch,velocity:note.velocity,length:note.length,bank:scheduledBank}));else if(patternData[scheduledPatternId]?.[n]?.[scheduledStep])playPad(n,scheduledAt,{bank:scheduledBank})}
   playheadQueue.push({at:scheduledAt,step:scheduledStep,bank:scheduledBank,patternId:scheduledPatternId,generation});
-  nextStepTime+=beat;if(!advanceTransportStep())break;
-  if(stepIndex===loopStart&&songMode&&songOrder.length>1){
-    // Advance the scheduling cursor now; the visible pattern changes only when its audio event becomes audible.
-    const validOrder=songOrder.filter(id=>!!patternData[id]);
-    if(validOrder.length){songOrder=validOrder;transportSongPosition=(transportSongPosition+1)%songOrder.length;transportPatternId=songOrder[transportSongPosition];}
-   }
+  nextStepTime+=beat;if(!advanceScheduledCursor())break;
  }
 }
 function startTransport(continuePosition=false,countInComplete=false){
@@ -814,7 +827,7 @@ runtime.register("creator.pad.trigger",p=>{hitPad(p.padId);publishRadioState();r
 runtime.register("creator.transport.toggle",()=>togglePlay());
 runtime.register("creator.transport.continue",()=>startTransport(true));
 runtime.register("creator.transport.reset",()=>stopTransport(true));
-runtime.register("creator.transport.state",()=>({playing,recording,recordArmed,stepIndex,playheadStep,activePatternId,transportPatternId,transportSongPosition,loopStart,loopEnd,looping,loopRecordEnabled}));
+runtime.register("creator.transport.state",()=>({playing,recording,recordArmed,stepIndex,playheadStep,activePatternId,transportPatternId,transportSongPosition,loopStart,loopEnd,looping,loopRecordEnabled,skippedSteps:transportSkippedSteps,lastSchedulerLateMs:transportLastLateMs,maxSchedulerLateMs:transportMaxLateMs}));
 runtime.register("creator.transport.stop",()=>stopTransport());
 runtime.register("creator.record.toggle",()=>toggleRecord());
 runtime.register("creator.record.stop",()=>stopRecordingOnly());
