@@ -34,6 +34,8 @@ jobs:
         run: node scripts/test-transport-clock.mjs
       - name: Verify transport scheduler integration
         run: node scripts/test-transport-scheduler.mjs
+      - name: Verify sample IN/OUT encoder controls
+        run: node scripts/test-sample-trim-controls.mjs
       - name: Verify Step Grid in a real browser
         run: node scripts/smoke-step-grid.mjs
       - name: Configure Pages
