@@ -227,3 +227,19 @@ Auditar y completar la matriz solicitada: playhead por columna/celda, selección
 - Prueba Chromium Step Grid móvil: **SUCCESS** en el despliegue Pages inmediatamente anterior. La ejecución Pages que incorpora el nuevo test de scheduler está en cola y debe finalizar antes de certificar ese ciclo.
 - No se simula ni se declara validación física de audio en iPhone. La prueba automatizada valida la programación de eventos, no la salida audible de hardware.
 
+
+
+## Etapa 8 — Encoders LX / RX para marcadores IN / OUT del sample (2026-12-16)
+
+### Corrección implementada
+- Se reasignó LX exclusivamente a **SAMPLE IN** y RX exclusivamente a **SAMPLE OUT**. Ya no navegan contextos, desplazan paneles ni controlan parámetros contextuales.
+- Ambos encoders transmiten ajustes incrementales al comando nativo `creator.sample.trim.set`; el giro desplaza el marcador correspondiente y al soltar se confirma el valor para persistirlo.
+- Se conserva el ajuste fino por teclado con SHIFT y las teclas de dirección.
+- El motor rechaza ajustes cuando el PAD activo no contiene un sample, valida el límite entre IN/OUT y guarda el rango asociado al PAD y banco activos.
+- La reproducción del PAD ya utiliza el rango guardado para calcular el offset de inicio y la duración de la fuente; se conserva ese comportamiento no destructivo.
+- Se añadieron pruebas automatizadas para la asignación LX/RX, ausencia de navegación contextual, límites de marcadores, uso del rango en reproducción y persistencia al confirmar.
+
+### Validación pendiente
+- Ejecutar CI y el workflow Pages con la nueva prueba.
+- Probar el giro físico/táctil y la escucha del recorte en Safari/iPhone. La validación automatizada no sustituye la prueba de hardware.
+- Publicar Cloudflare únicamente después de que la validación de GitHub termine correctamente.
