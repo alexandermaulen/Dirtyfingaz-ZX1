@@ -935,7 +935,7 @@ function setTrimPhase(phase){
  const labels={1:"FASE 1 · SELECCIÓN IN/OUT",2:"FASE 2 · TOUCH LIBRE",3:"FASE 3 · CONTROL Lx/Rx"};
  if(trimPhaseButton){trimPhaseButton.dataset.phase=String(phase);trimPhaseButton.setAttribute("aria-label","START/END · "+labels[phase]);trimPhaseButton.title=labels[phase]+" · Pulsar para cambiar";}
  unit.dataset.trimPhase=String(phase);
- trimPointers.clear();
+ /* Un cambio de fase no cancela un gesto Touch ya capturado en la waveform. */
  wave();
  window.dispatchEvent(new CustomEvent("zp-trim-phase-change",{detail:{phase,label:labels[phase]}}));
 }
@@ -1267,6 +1267,7 @@ adsrPanel.addEventListener("pointercancel",()=>{adsrDrag=null});
  window.__zpEncoderModes=window.__zpEncoderModes||{lx:"trim.start",rx:"trim.end"};
  function assignSampleEncoderTargets(){
   window.__zpEncoderModes={...window.__zpEncoderModes,lx:"trim.start",rx:"trim.end"};
+  window.__zpSampleEncoderLock=true;
   [[lx,"LX","SAMPLE IN"],[valueEncoder,"RX","SAMPLE OUT"]].forEach(([encoder,side,target])=>{
    encoder.dataset.editTarget=target;encoder.dataset.panelOption=target;
    encoder.setAttribute("aria-label",side+" · "+target);
@@ -1276,6 +1277,7 @@ adsrPanel.addEventListener("pointercancel",()=>{adsrDrag=null});
  }
  window.addEventListener("zp-panel-option-select",event=>{
   const d=event.detail||{};if(d.context!=="sample")return;
+  if(midContainer.classList.contains("sample-context")&&!midContainer.classList.contains("piano-open")&&trimState?.name){assignSampleEncoderTargets();return;}
   const side=d.side==="L"?"lx":"rx",option=String(d.option||"").trim().toUpperCase();
   let mode=null;
   if(["START","IN"].includes(option))mode="trim.start";
@@ -1290,7 +1292,7 @@ adsrPanel.addEventListener("pointercancel",()=>{adsrDrag=null});
  });
  const bindTrimEncoder=(encoder,trimTarget)=>{
   let previous=null,menuRemainder=0;
-  encoder.addEventListener("pointerdown",()=>{previous=parseFloat(getComputedStyle(encoder).getPropertyValue("--r"))||0;menuRemainder=0});
+  encoder.addEventListener("pointerdown",()=>{const activeSample=midContainer.classList.contains("sample-context")&&!midContainer.classList.contains("piano-open")&&!!trimState?.name;if(activeSample)assignSampleEncoderTargets();previous=parseFloat(getComputedStyle(encoder).getPropertyValue("--r"))||0;menuRemainder=0});
   encoder.addEventListener("pointermove",()=>{
    if(window.__zpPianoEncoderMode)return;
    const angle=parseFloat(getComputedStyle(encoder).getPropertyValue("--r"))||0;
@@ -1301,13 +1303,15 @@ adsrPanel.addEventListener("pointercancel",()=>{adsrDrag=null});
    const sampleContext=midContainer.classList.contains("sample-context")&&!midContainer.classList.contains("piano-open")&&!!trimState?.name;
    if(!window.__zpPianoEncoderMode&&sampleContext){
     if(window.__zpMidiRotorActive)return;
-    const side=encoder===lx?"lx":"rx",mode=window.__zpEncoderModes?.[side]||(side==="lx"?"trim.start":"trim.end");
+    const side=encoder===lx?"lx":"rx",mode=side==="lx"?"trim.start":"trim.end";
     if(mode==="pad-pitch"){
      zpBridgeSend("creator.control.set",{name:"pad-pitch",value:Math.max(0,Math.min(1,(angle+135)/270)),commit:false});return;
     }
     const target=mode==="trim.start"?"start":mode==="trim.end"?"end":trimTarget,range=state.range||{start:0,end:1},fineStep=by('SHIFT')?.classList.contains('lit')?.00015:.0015;
     const next=target==="start"?Math.max(0,Math.min(range.end-.0001,range.start+delta*fineStep)):Math.max(range.start+.0001,Math.min(1,range.end+delta*fineStep));
     state.active=true;state.target=target;state.range=target==="start"?{...range,start:next}:{...range,end:next};
+    if(trimState)trimState={...trimState,range:state.range};
+    wave();
     zpBridgeSend("creator.sample.trim.set",{target,position:next,commit:false});return;
    }
    if(encoder===valueEncoder&&!sampleContext&&phase!==3&&!window.__zpMidiRotorActive)zpBridgeSend("creator.control.set",{name:"fx-amount",value:Math.max(0,Math.min(1,(angle+135)/270))});
@@ -1315,7 +1319,7 @@ adsrPanel.addEventListener("pointercancel",()=>{adsrDrag=null});
   ["pointerup","pointercancel"].forEach(type=>encoder.addEventListener(type,()=>{
    previous=null;if(window.__zpPianoEncoderMode)return;if(window.__zpSystemMenuOpen&&encoder===valueEncoder)return;const state=window.__zpTrimRotor,sampleContext=midContainer.classList.contains("sample-context")&&!midContainer.classList.contains("piano-open")&&!!trimState?.name;
    if(sampleContext){
-    const side=encoder===lx?"lx":"rx",mode=window.__zpEncoderModes?.[side]||(side==="lx"?"trim.start":"trim.end");
+    const side=encoder===lx?"lx":"rx",mode=side==="lx"?"trim.start":"trim.end";
     if(mode==="pad-pitch")zpBridgeSend("creator.control.set",{name:"pad-pitch",value:Math.max(0,Math.min(1,(parseFloat(getComputedStyle(encoder).getPropertyValue("--r"))+135)/270)),commit:true});
     else{const target=mode==="trim.start"?"start":mode==="trim.end"?"end":trimTarget,range=state.range||{start:0,end:1};zpBridgeSend("creator.sample.trim.set",{target,position:target==="start"?range.start:range.end,commit:true});}
    }
