@@ -18,6 +18,11 @@ assert.ok(engine.includes("if(looping){stepIndex=loopStart;"), "Looping transpor
 assert.ok(engine.includes("stepIndex++;return true"), "Transport must advance exactly one step at a time");
 
 assert.ok(engine.includes("function runPlayheadClock()"), "Playhead must follow the AudioContext clock");
+assert.ok(engine.includes("scheduledPatternId=transportPatternId"), "Lookahead scheduling must use a separate transport pattern cursor");
+assert.ok(engine.includes("activePatternId=due.patternId"), "The visible pattern must change only when its scheduled audio event becomes audible");
+assert.ok(engine.includes("function reconcileTransportPosition()"), "Stop/Continue must reconcile to the last audible step");
+assert.ok(engine.includes("if(playing)reconcileTransportPosition();"), "Stopping must not resume from the scheduler-ahead cursor");
+
 assert.ok(engine.includes("metronomeTick(false,scheduledAt)"), "Metronome ticks must be scheduled on the same AudioContext transport timeline");
 assert.ok(engine.includes("function updateMetronomeTimer(){stopMetronomeTimer();metronomeBeat=0}"), "Metronome must not run on an independent wall-clock interval");
 assert.ok(!engine.includes("setInterval(metronomeTick"), "Metronome must not drift on a separate setInterval clock");
