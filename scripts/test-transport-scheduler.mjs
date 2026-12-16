@@ -32,6 +32,17 @@ function makeTransport({tempo=120, order=["PATTERN_01"], looping=true}={}) {
   vm.runInContext(schedulerSource, context);
   return context;
 }
+const reconcileStart = engine.indexOf("function reconcileTransportPosition()");
+const reconcileEnd = engine.indexOf("\nfunction ", reconcileStart + 1);
+assert.ok(reconcileStart >= 0 && reconcileEnd > reconcileStart, "Audible cursor reconciliation function must exist");
+const reconcileSource = engine.slice(reconcileStart, reconcileEnd);
+function attachReconcile(state) {
+  vm.createContext(state);
+  vm.runInContext(reconcileSource, state);
+  assert.equal(typeof state.reconcileTransportPosition, "function");
+  return state;
+}
+
 function tickTo(state, endTime, interval=.01) {
   while(state.ctx.currentTime < endTime) {
     state.scheduleStep();
@@ -79,7 +90,7 @@ console.log("TRANSPORT SCHEDULER REGRESSION OK: four-pattern A→B→C→D order
 
 // Stop/Continue must reconcile the scheduler-ahead cursor to the last audible step.
 {
-  const state = {
+  const state = attachReconcile({
     ctx:{currentTime:.2}, transportGeneration:4,
     playheadQueue:[
       {at:.06,step:0,patternId:"PATTERN_A",generation:4},
@@ -91,7 +102,7 @@ console.log("TRANSPORT SCHEDULER REGRESSION OK: four-pattern A→B→C→D order
     songMode:true,songOrder:["PATTERN_A","PATTERN_B"],songPosition:1,
     transportSongPosition:1,stepIndex:8,loopStart:0,loopEnd:15,looping:true,
     publishPianoState(){}
-  };
+  });
   assert.equal(state.reconcileTransportPosition(),2);
   assert.equal(state.stepIndex,2,"Continue must start after the last audible step, not the lookahead cursor");
   assert.equal(state.activePatternId,"PATTERN_A","Visible pattern must return to the last audible pattern");
@@ -102,7 +113,7 @@ console.log("TRANSPORT SCHEDULER REGRESSION OK: four-pattern A→B→C→D order
 
 // Crossing a pattern boundary reconciles to the next pattern only after the last step is audible.
 {
-  const state = {
+  const state = attachReconcile({
     ctx:{currentTime:2.0}, transportGeneration:7,
     playheadQueue:[{at:1.935,step:15,patternId:"PATTERN_A",generation:7}],
     playheadStep:15,lastPlayheadPatternId:"PATTERN_A",
@@ -110,7 +121,7 @@ console.log("TRANSPORT SCHEDULER REGRESSION OK: four-pattern A→B→C→D order
     songMode:true,songOrder:["PATTERN_A","PATTERN_B"],songPosition:1,
     transportSongPosition:1,stepIndex:5,loopStart:0,loopEnd:15,looping:true,
     publishPianoState(){}
-  };
+  });
   assert.equal(state.reconcileTransportPosition(),0);
   assert.equal(state.activePatternId,"PATTERN_B","Audible loop boundary must advance the visible pattern once");
   assert.equal(state.transportPatternId,"PATTERN_B");
