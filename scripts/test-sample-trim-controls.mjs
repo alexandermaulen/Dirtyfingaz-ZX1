@@ -20,7 +20,10 @@ assert.doesNotMatch(gui,/if\(window\.__zpTrimPhase===3\)return/,"El modo de enco
 assert.match(gui,/window\.__zpTrimRotor\.range=target==="start"\?\{\.\.\.r,start:next\}:\{\.\.\.r,end:next\}/,"El marcador debe actualizarse visualmente de inmediato durante el arrastre");
 assert.match(gui,/Math\.min\(r\.end-\.015,p\)/,"IN debe respetar la separación mínima con OUT");
 assert.match(gui,/Math\.max\(r\.start\+\.015,p\)/,"OUT debe respetar la separación mínima con IN");
-assert.match(gui,/waveCanvas\.addEventListener\("pointermove",e=>\{const item=trimPointers\.get\(e\.pointerId\);if\(item\)\{e\.preventDefault\(\);sendTrim\(e,false,item\.target\)\}\}\)/,"El arrastre del dedo debe mover el marcador seleccionado sin scroll de Safari");
+assert.match(gui,/waveCanvas\.style\.setProperty\("touch-action","none","important"\)/,"Safari debe reservar el gesto Touch para la waveform");
+assert.match(gui,/document\.addEventListener\("pointermove",moveTrimPointer,\{capture:true,passive:false\}\)/,"El arrastre debe continuar aunque Safari retargetee el movimiento fuera del canvas");
+assert.match(gui,/document\.addEventListener\("pointerup",e=>finishTrimPointer\(e,true\),\{capture:true\}\)/,"Soltar el dedo fuera de la waveform debe confirmar el rango");
+assert.match(gui,/waveCanvas\.addEventListener\("pointerdown",beginTrimPointer,\{passive:false\}\)/,"El toque debe iniciar directamente sobre la waveform");
 assert.match(gui,/waveCanvas\.addEventListener\("pointermove"/,"La waveform debe conservar el arrastre táctil");
 assert.match(gui,/setTrimPhase\(window\.__zpTrimPhase%3\+1\)/,"START/END debe conservar los modos de interacción");
 assert.match(engine,/let start=Math\.max\(0,Math\.min\(\.999,r\.start\)\)\*src\.buffer\.duration,end=Math\.max\(r\.start\+\.015,Math\.min\(1,r\.end\)\)\*src\.buffer\.duration/,"La reproducción debe respetar IN/OUT");
