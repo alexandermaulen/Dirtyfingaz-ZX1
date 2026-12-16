@@ -12,7 +12,7 @@ assert.doesNotMatch(gui,/const bindTrimEncoder=\(knob,target\)/,"No debe existir
 assert.match(gui,/data-trim-target="start"/,"Debe existir control táctil IN");
 assert.match(gui,/data-trim-target="end"/,"Debe existir control táctil OUT");
 assert.match(gui,/waveCanvas\.after\(trimTouchControls\)/,"Los controles táctiles deben estar junto a la waveform");
-assert.match(gui,/waveCanvas\\.addEventListener\\("pointermove"/,"La waveform debe conservar el arrastre táctil");
+assert.match(gui,/waveCanvas\.addEventListener\("pointermove"/,"La waveform debe conservar el arrastre táctil");
 assert.match(gui,/setTrimPhase\(window\.__zpTrimPhase%3\+1\)/,"START/END debe conservar los modos de interacción");
 assert.match(engine,/let start=Math\.max\(0,Math\.min\(\.999,r\.start\)\)\*src\.buffer\.duration,end=Math\.max\(r\.start\+\.015,Math\.min\(1,r\.end\)\)\*src\.buffer\.duration/,"La reproducción debe respetar IN/OUT");
 assert.match(engine,/src\.start\(t,start,duration\)/,"El sample debe arrancar desde IN con duración limitada a OUT");
