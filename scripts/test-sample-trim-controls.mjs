@@ -7,6 +7,10 @@ const engine=fs.readFileSync("creator-engine.html","utf8");
 
 assert.match(gui,/bindTrimEncoder\(lx,"start"\)/,"LX debe controlar SAMPLE IN");
 assert.match(gui,/bindTrimEncoder\(valueEncoder,"end"\)/,"RX debe controlar SAMPLE OUT mediante el handler único");
+assert.match(gui,/function assignSampleEncoderTargets\(\)[\s\S]*?lx:"trim\.start",rx:"trim\.end"/,"Tocar la waveform debe fijar LX=IN y RX=OUT automáticamente");
+assert.match(gui,/waveCanvas\.addEventListener\("pointerdown",e=>\{[\s\S]*?assignSampleEncoderTargets\(\)/,"La asignación fija debe activarse al tocar la waveform");
+assert.match(gui,/if\(!window\.__zpPianoEncoderMode&&sampleContext\)\{/,"Los encoders IN/OUT deben funcionar en contexto Sample sin depender de la fase Touch/Encoder");
+assert.match(gui,/if\(sampleContext\)\{[\s\S]*?commit:true/,"Soltar cada encoder debe guardar el marcador correspondiente");
 assert.match(gui,/const valueEncoder=pe;/,"RX debe enlazar la perilla física correcta");
 assert.doesNotMatch(gui,/const bindTrimEncoder=\(knob,target\)/,"No debe existir un segundo handler de encoder que compita con el handler original");
 assert.doesNotMatch(gui,/trim-touch-controls|trim-touch-target|TOUCH · IN|TOUCH · OUT|data-trim-target/,"No deben existir botones táctiles añadidos debajo del CRT");
