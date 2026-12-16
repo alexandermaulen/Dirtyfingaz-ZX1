@@ -92,7 +92,6 @@ console.log("TRANSPORT SCHEDULER REGRESSION OK: four-pattern A→B→C→D order
     transportSongPosition:1,stepIndex:8,loopStart:0,loopEnd:15,looping:true,
     publishPianoState(){}
   };
-  loadFunctions(["reconcileTransportPosition"],state);
   assert.equal(state.reconcileTransportPosition(),2);
   assert.equal(state.stepIndex,2,"Continue must start after the last audible step, not the lookahead cursor");
   assert.equal(state.activePatternId,"PATTERN_A","Visible pattern must return to the last audible pattern");
@@ -112,7 +111,6 @@ console.log("TRANSPORT SCHEDULER REGRESSION OK: four-pattern A→B→C→D order
     transportSongPosition:1,stepIndex:5,loopStart:0,loopEnd:15,looping:true,
     publishPianoState(){}
   };
-  loadFunctions(["reconcileTransportPosition"],state);
   assert.equal(state.reconcileTransportPosition(),0);
   assert.equal(state.activePatternId,"PATTERN_B","Audible loop boundary must advance the visible pattern once");
   assert.equal(state.transportPatternId,"PATTERN_B");
