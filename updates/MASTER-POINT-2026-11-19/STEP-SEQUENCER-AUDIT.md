@@ -257,3 +257,5 @@ Auditar y completar la matriz solicitada: playhead por columna/celda, selección
 ### Validación
 - Se ampliaron las pruebas de regresión para exigir un único handler por encoder y la presencia de ambos controles táctiles.
 - Pendiente: CI, despliegue Pages/Cloudflare y prueba física en iPhone/Safari.
+
+- Ajuste adicional: cuando el usuario selecciona TOUCH · IN/OUT, el siguiente arrastre de waveform actúa sobre ese marcador; tocar cerca de un marcador sigue permitiendo seleccionarlo directamente.
