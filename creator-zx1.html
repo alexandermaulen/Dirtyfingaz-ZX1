@@ -302,11 +302,6 @@ canvas{width:168px;height:46px}
 .l1.trim-readouts span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 #trimSampleName{max-width:34%;text-align:left}
 #trimInReadout,#trimOutReadout{font-weight:bold}
-.trim-touch-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(188px,100%);margin:3px auto 1px}
-.trim-touch-target{min-height:27px;border:1px solid var(--lcd);border-radius:5px;background:linear-gradient(180deg,#173b12,#061506);color:var(--lcd);font:12px VT323,monospace;letter-spacing:.06em;touch-action:manipulation}
-.trim-touch-target.active{background:var(--lcd);color:var(--scr);box-shadow:0 0 9px var(--glow)}
-.trim-touch-target.phase-locked{opacity:.42;pointer-events:none}
-@media(max-width:500px){.trim-touch-controls{width:min(184px,100%);gap:6px}.trim-touch-target{min-height:29px;font-size:13px}}
 #wv{display:block;width:min(188px,100%);height:58px;max-width:100%;border:1px solid #8dff69;border-radius:3px;box-shadow:0 0 8px #73ff4a66,inset 0 0 8px #000;image-rendering:pixelated;touch-action:none;cursor:crosshair}
 .l2{width:100%;justify-content:space-between;align-items:center;gap:4px;font-size:12px;line-height:14px}
 .l2 #trimModeReadout{color:var(--tx);font-size:11px}
@@ -940,7 +935,6 @@ function setTrimPhase(phase){
  const labels={1:"FASE 1 · SELECCIÓN IN/OUT",2:"FASE 2 · TOUCH LIBRE",3:"FASE 3 · CONTROL Lx/Rx"};
  if(trimPhaseButton){trimPhaseButton.dataset.phase=String(phase);trimPhaseButton.setAttribute("aria-label","START/END · "+labels[phase]);trimPhaseButton.title=labels[phase]+" · Pulsar para cambiar";}
  unit.dataset.trimPhase=String(phase);
- document.querySelectorAll("[data-trim-target]").forEach(el=>{el.classList.toggle("phase-locked",phase===3);el.classList.toggle("active",el.dataset.trimTarget===state.target)});
  trimPointers.clear();
  wave();
  window.dispatchEvent(new CustomEvent("zp-trim-phase-change",{detail:{phase,label:labels[phase]}}));
@@ -998,11 +992,7 @@ wave();
 const waveCanvas=$('#wv');
  /* Controles táctiles IN/OUT explícitos: seleccionan el marcador y la waveform lo arrastra.
     Se conservan junto a los encoders; START/END solo bloquea el tacto en modo dedicado a knobs. */
- const trimTouchControls=document.createElement("div");
- trimTouchControls.className="trim-touch-controls";
- trimTouchControls.setAttribute("aria-label","Controles táctiles de recorte del sample");
- trimTouchControls.innerHTML='<button type="button" class="trim-touch-target active" data-trim-target="start" aria-pressed="true">TOUCH · IN</button><button type="button" class="trim-touch-target" data-trim-target="end" aria-pressed="false">TOUCH · OUT</button>';
- waveCanvas.after(trimTouchControls);
+
 
 waveZoomButton?.addEventListener('click',()=>{waveZoomIndex=(waveZoomIndex+1)%waveZoomLevels.length;waveZoom=waveZoomLevels[waveZoomIndex];waveOffset=(1-1/waveZoom)/2;waveZoomButton.textContent='ENC:ZOOM:'+waveZoom+'X1';waveZoomButton.setAttribute('aria-label','Zoom de waveform '+waveZoom+' por 1');wave()});
 function trimPosition(e){const r=waveCanvas.getBoundingClientRect(),visible=(e.clientX-r.left)/r.width;return Math.max(0,Math.min(1,waveOffset+visible/waveZoom))}
@@ -1020,7 +1010,6 @@ waveCanvas.addEventListener("pointerdown",e=>{
  if(window.__zpTrimPhase===2&&[...trimPointers.values()].some(item=>item.target===target))target=target==="start"?"end":"start";
  if(window.__zpTrimPhase===1){
   activeTrimTarget=target;window.__zpTrimRotor.active=true;window.__zpTrimRotor.target=target;
-  document.querySelectorAll("[data-trim-target]").forEach(el=>{const active=el.dataset.trimTarget===target;el.classList.toggle("active",active);el.setAttribute("aria-pressed",String(active))});
  }
  trimPointers.set(e.pointerId,{target});waveCanvas.setPointerCapture(e.pointerId);sendTrim(e,false,target);
 });
@@ -1030,10 +1019,7 @@ waveCanvas.addEventListener("pointermove",e=>{const item=trimPointers.get(e.poin
 }));
 window.addEventListener("message",e=>{const d=e.data;if(e.source!==document.getElementById("zp-engine")?.contentWindow||e.origin!==location.origin||!d||d.type!=="zp-engine-trim-state"||d.protocolVersion!==1||d.source!=="creator.engine")return;trimState=d;window.__zpManualChopMode=!!d.manualChopMode;window.__zpTrimRotor.range=d.range||{start:0,end:1};window.__zpApplySampleEditTrimState?.(d);wave()});
  window.addEventListener("message",e=>{const d=e.data;if(e.source!==document.getElementById("zp-engine")?.contentWindow||e.origin!==location.origin||!d||d.type!=="zp-engine-radio-state"||d.protocolVersion!==1||d.source!=="creator.engine")return;window.__zpWavePlayheadStep=Number.isInteger(d.state?.stepIndex)?d.state.stepIndex:-1;wave();window.dispatchEvent(new CustomEvent("zp-agent-runtime-context",{detail:{...d.state,projectId:d.project?.id||null,projectName:d.project?.name||null}}))});
-window.addEventListener("zp-engine-result",e=>{const d=e.detail?.result?.data;if(d?.target==="start"||d?.target==="end"){activeTrimTarget=d.target;window.__zpTrimRotor.target=d.target;if(d.range)window.__zpTrimRotor.range=d.range;document.querySelectorAll("[data-trim-target]").forEach(el=>{const active=el.dataset.trimTarget===d.target;el.classList.toggle("active",active);el.setAttribute("aria-pressed",String(active))})}});
-const selectTrimTarget=marker=>{if(window.__zpTrimPhase===3)return;activeTrimTarget=marker.dataset.trimTarget;const state=window.__zpTrimRotor;state.active=window.__zpTrimPhase===1;state.target=activeTrimTarget;state.range={...(trimState?.range||state.range||{start:0,end:1})};state.lastAngle=null;document.querySelectorAll("[data-trim-target]").forEach(el=>{const active=el.dataset.trimTarget===activeTrimTarget;el.classList.toggle("active",active);el.setAttribute("aria-pressed",String(active))});};
-document.querySelectorAll("[data-trim-target]").forEach(marker=>{marker.addEventListener("click",()=>selectTrimTarget(marker));marker.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selectTrimTarget(marker)}})});
-document.querySelector("[data-trim-target=\"start\"]")?.classList.add("active");
+window.addEventListener("zp-engine-result",e=>{const d=e.detail?.result?.data;if(d?.target==="start"||d?.target==="end"){activeTrimTarget=d.target;window.__zpTrimRotor.target=d.target;if(d.range)window.__zpTrimRotor.range=d.range}});
 trimPhaseButton?.addEventListener("click",()=>setTrimPhase(window.__zpTrimPhase%3+1));
 
 /* El viewport-fit dedicado se inicializa en su propio módulo al final del documento. */
