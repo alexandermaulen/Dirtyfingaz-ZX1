@@ -17,6 +17,8 @@ function makeTransport({tempo=120, order=["PATTERN_01"], looping=true}={}) {
     bpm:tempo, ctx:{currentTime:0}, playing:true, stepIndex:0, loopStart:0, loopEnd:15,
     looping, recording:false, loopRecordEnabled:false, songMode:order.length>1,
     songOrder:order.slice(), songPosition:0, activePatternId:order[0], activeBank:"A",
+    metronomeEnabled:true, timeSignature:"4/4", metronomeBeat:0, metronomeEvents:[],
+    metronomeTick(force, at){this.metronomeEvents.push(at);this.metronomeBeat=(this.metronomeBeat+1)%4;},
     nextStepTime:.06, transportGeneration:1, playheadQueue:[], playheadStep:-1,
     patternData, pianoData:{}, events,
     stepDurationSeconds:undefined,
@@ -54,6 +56,8 @@ for(let i=1;i<64;i++){
 }
 assert.equal(song.activePatternId,"PATTERN_01","Four-pattern song must wrap to its first pattern");
 assert.equal(song.songPosition,0,"Song position must wrap to zero after four patterns");
+assert.ok(song.metronomeEvents.length>=8,"Metronome must schedule from the shared transport timeline");
+for(let i=1;i<8;i++) assert.ok(Math.abs((song.metronomeEvents[i]-song.metronomeEvents[i-1])-.5)<1e-8,"4/4 metronome ticks must stay aligned to each quarter note");
 
 const tempo=makeTransport({tempo:120});
 tickTo(tempo,1.0);
