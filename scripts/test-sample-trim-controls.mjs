@@ -6,9 +6,14 @@ const gui=fs.readFileSync("creator-zx1.html","utf8");
 const engine=fs.readFileSync("creator-engine.html","utf8");
 
 assert.match(gui,/bindTrimEncoder\(lx,"start"\)/,"LX debe controlar SAMPLE IN");
-assert.match(gui,/bindTrimEncoder\(pe,"end"\)/,"RX debe controlar SAMPLE OUT");
-assert.match(gui,/zpBridgeSend\("creator\.sample\.trim\.set",\{target,position:bounded,commit\}\)/,"Los encoders deben enviar el comando de recorte");
-assert.doesNotMatch(gui,/Lx navega el contexto|Rx adaptativo|context-scroll/,"Los encoders ya no deben navegar ni desplazar paneles");
+assert.match(gui,/bindTrimEncoder\(valueEncoder,"end"\)/,"RX debe controlar SAMPLE OUT mediante el handler único");
+assert.match(gui,/const valueEncoder=pe;/,"RX debe enlazar la perilla física correcta");
+assert.doesNotMatch(gui,/const bindTrimEncoder=\(knob,target\)/,"No debe existir un segundo handler de encoder que compita con el handler original");
+assert.match(gui,/data-trim-target="start"/,"Debe existir control táctil IN");
+assert.match(gui,/data-trim-target="end"/,"Debe existir control táctil OUT");
+assert.match(gui,/waveCanvas\.after\(trimTouchControls\)/,"Los controles táctiles deben estar junto a la waveform");
+assert.match(gui,/waveCanvas\.addEventListener\('pointermove'/,"La waveform debe conservar el arrastre táctil");
+assert.match(gui,/setTrimPhase\(window\.__zpTrimPhase%3\+1\)/,"START/END debe conservar los modos de interacción");
 assert.match(engine,/let start=Math\.max\(0,Math\.min\(\.999,r\.start\)\)\*src\.buffer\.duration,end=Math\.max\(r\.start\+\.015,Math\.min\(1,r\.end\)\)\*src\.buffer\.duration/,"La reproducción debe respetar IN/OUT");
 assert.match(engine,/src\.start\(t,start,duration\)/,"El sample debe arrancar desde IN con duración limitada a OUT");
 assert.match(engine,/if\(!samples\[slot\]\)throw Object\.assign\(new Error\("NO HAY SAMPLE EN EL PAD ACTIVO"\)/,"No debe aceptar trim sin sample");
