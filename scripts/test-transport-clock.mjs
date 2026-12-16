@@ -34,7 +34,7 @@ assert.ok(!engine.includes("setTimeout(()=>{if(playing&&generation===transportGe
 const boundaryStart = engine.indexOf("if(stepIndex===loopStart&&songMode&&songOrder.length>1)");
 assert.ok(boundaryStart >= 0, "Song mode must advance at the configured pattern boundary");
 const boundary = engine.slice(boundaryStart, boundaryStart + 450);
-assert.ok(boundary.includes("activePatternId=songOrder[songPosition]"), "Pattern order must advance at the bar boundary");
+assert.ok(boundary.includes("transportPatternId=songOrder[transportSongPosition]"), "Scheduled pattern order must advance at the bar boundary without changing the visible pattern early");
 assert.ok(!boundary.includes("publishPianoState()") && !boundary.includes("refreshSteps()"), "Pattern UI publication must wait for the audio-clock boundary");
 
 console.log("TRANSPORT CLOCK TEST OK: 1/16 timing across 40–240 BPM, 4/4 bar length, loop bounds, and audio-clock playhead/pattern synchronization.");
