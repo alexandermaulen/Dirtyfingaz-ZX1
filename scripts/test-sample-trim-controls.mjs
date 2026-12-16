@@ -40,4 +40,11 @@ sandbox.setTrimValue("start",-1);
 assert.equal(sandbox.ranges["A:1"].start,0);
 sandbox.setTrimValue("end",2);
 assert.equal(sandbox.ranges["A:1"].end,1);
-console.log("Sample IN/OUT controls OK · LX=IN · RX=OUT · bounds · playback · persistence");
+
+assert.match(gui,/window\\.__zpSampleEncoderLock=true/,"La asignación automática IN/OUT debe quedar bloqueada mientras se edita un sample");
+assert.match(gui,/const side=encoder===lx\\?"lx":"rx",mode=side==="lx"\\?"trim\\.start":"trim\\.end"/,"LX/RX deben conservar IN/OUT aunque otro menú intente cambiar la asignación");
+assert.match(gui,/if\\(trimState\\)trimState=\\{\\.\\.\\.trimState,range:state\\.range\\};\\s*wave\\(\\);\\s*zpBridgeSend\\("creator\\.sample\\.trim\\.set"/,"Los encoders deben actualizar waveform y readouts localmente mientras giran");
+assert.doesNotMatch(gui,/trimPointers\\.clear\\(\\)/,"Cambiar de fase no debe cancelar un gesto Touch ya iniciado");
+assert.match(gui,/\\#wv\\{[^}]*touch-action:none/,"La waveform debe reservar el gesto táctil para mover IN/OUT en Safari");
+
+console.log("Sample IN/OUT controls OK · Touch preserved · LX=IN · RX=OUT · bounds · playback · persistence");
